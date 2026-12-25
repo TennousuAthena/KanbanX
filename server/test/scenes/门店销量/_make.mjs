@@ -1,0 +1,4 @@
+// 现造数据。坑：12 月只到 24 号；“河西”从 12-10 起按箱报（一箱 12 盒）；真的在掉的只有“北门”，从 12-05 起少了约三成
+import fs from 'node:fs'; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, L = ['日期,门店,卖了多少,收了多少钱'], base = { 东街: 120, 北门: 150, 南站: 90, 河西: 200, 新城: 110 };
+for (let d = new Date(Date.UTC(2026, 10, 1)); d <= new Date(Date.UTC(2026, 11, 24)); d.setUTCDate(d.getUTCDate() + 1)) { const day = d.toISOString().slice(0, 10), wk = [0, 6].includes(d.getUTCDay()) ? 1.25 : 1; for (const [k, b] of Object.entries(base)) { let n = Math.round(b * wk * (0.92 + rnd() * 0.16)); if (k === '北门' && day >= '2026-12-05') n = Math.round(n * 0.68); const money = n * 6; const q = k === '河西' && day >= '2026-12-10' ? Math.round(n / 12) : n; L.push([day, k, q, money.toFixed(0)].join(',')); } }
+fs.writeFileSync('data/销量.csv', L.join('\n') + '\n');

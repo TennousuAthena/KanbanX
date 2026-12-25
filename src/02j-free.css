@@ -1,0 +1,38 @@
+
+/* ---------- 便签自由摆放：拖着的样子、改宽的手柄、松手后的建议 ---------- */
+.moving,.moving *{cursor:grabbing!important}
+.sizing,.sizing *{cursor:ew-resize!important}
+.board.on{z-index:1}   /* 便签可以伸到隔壁那块看板上，不能被它盖住 */
+.moving :is(#ctb,#nrz,#nsg){visibility:hidden}
+/* 便签在别的卡上面；选中的、正在写的、拿在手里的依次更靠上 */
+.card.k-note.sel{z-index:2100000000!important}
+.card.editing{z-index:2110000000!important}
+.card.k-note.lifted{z-index:2120000000!important;opacity:1!important;outline:none;animation:none;will-change:transform;box-shadow:0 2px 5px rgba(0,0,0,.1),0 16px 38px rgba(0,0,0,.2)}
+[data-theme=dark] .card.k-note.lifted{box-shadow:0 2px 6px rgba(0,0,0,.5),0 18px 42px rgba(0,0,0,.55)}
+.card.k-note{transition:border-color .2s,background-color .2s,box-shadow .16s,opacity .35s}
+/* 便签小，悬停时那两颗按钮会占掉一大块；选中后的工具条里都有，这里只留已有的评论数 */
+.k-note .cbar .cb:not(.has){display:none}
+/* 贴着右下角外沿的一个直角，点得到的范围比看到的大 */
+#nrz{position:absolute;left:-13px;top:-13px;z-index:5;width:26px;height:26px;padding:0;border:0;background:none;cursor:ew-resize;touch-action:none}
+#nrz[hidden]{display:none}
+#nrz::before{content:"";position:absolute;right:9px;bottom:9px;width:11px;height:11px;border:solid var(--ink3);border-width:0 2.5px 2.5px 0;border-bottom-right-radius:6px;transition:border-color .12s,scale .12s;transform-origin:100% 100%}
+#nrz:hover::before,.sizing #nrz::before{border-color:var(--ink);scale:1.2}
+@media (hover:none){#nrz{left:-20px;top:-20px;width:40px;height:40px}#nrz::before{right:16px;bottom:16px}}
+#nsg{position:absolute;left:0;top:0;z-index:9}
+#nsg button{display:flex;align-items:center;gap:7px;max-width:min(320px,calc(100vw - 32px));height:34px;padding:0 13px 0 10px;border:1px solid var(--line2);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;box-shadow:var(--pop);cursor:pointer}
+#nsg button:hover{background:var(--hover)}
+#nsg .ico{flex:none;width:17px;height:17px;color:var(--ink2)}
+#nsg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 从左边拖出来、还没放下的那一张 */
+.nt-ghost{position:fixed;left:0;top:0;z-index:95;pointer-events:none;background:var(--note-bg);border:1px solid var(--note-line);box-shadow:0 2px 5px rgba(0,0,0,.1),0 16px 38px rgba(0,0,0,.2);will-change:transform}
+/* 纸的颜色 */
+.nt-tones{display:flex;gap:6px;padding:5px 6px}
+.nt-tones button{--c:var(--note-bg);width:30px;height:30px;padding:0;border:1px solid color-mix(in srgb,var(--ink) 16%,var(--c));border-radius:50%;background:var(--c);cursor:pointer;transition:scale .1s}
+.nt-tones button:hover{scale:1.08}
+.nt-tones .on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.nt-tones [data-ntone=white]{--c:var(--card)}
+.nt-tones [data-ntone=blue]{--c:var(--note-blue,#dbe8fd)}.nt-tones [data-ntone=green]{--c:var(--note-green,#dcf2de)}.nt-tones [data-ntone=pink]{--c:var(--note-pink,#fde0e6)}
+[data-theme=dark] .nt-tones [data-ntone=blue]{--c:var(--note-blue,#26364f)}[data-theme=dark] .nt-tones [data-ntone=green]{--c:var(--note-green,#24402c)}[data-theme=dark] .nt-tones [data-ntone=pink]{--c:var(--note-pink,#4a2a34)}
+/* 菜单长过屏幕就在里面滚 */
+#pop.menu{max-height:calc(100% - 16px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+@media (hover:none){.mi{height:42px}.mi kbd{display:none}}

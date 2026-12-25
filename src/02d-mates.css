@@ -1,0 +1,51 @@
+
+/* =========================================================
+   agent 的小家伙：头像是定格的脸，白板上那只会动
+   ========================================================= */
+.av.bot{background:none;border-radius:0;color:var(--c);overflow:visible}
+.av.bot.sm{--s:22px}
+.av .face{display:block;width:var(--s);height:var(--s);overflow:visible}
+.frame-hd .av.bot{--s:34px}
+.zm .frame-hd .av.bot{--s:calc(23px / var(--z))}
+.zf .frame-hd .av.bot{--s:calc(20px / var(--z))}
+.zw .frame-hd .av.bot{--s:calc(33px * var(--k))}
+.ag .av.bot{--s:30px}
+.wall .ag .av.bot{--s:28px;width:28px;height:28px}
+#mates{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4;--m:40px}
+.mate{position:absolute;left:0;top:0;width:var(--m);height:var(--m);padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;will-change:transform;outline:none}
+.mate .m-i{display:block;width:100%;height:100%;transform-origin:50% 90%;transition:scale .15s}
+.m-i.air{scale:.92 1.1}                                                  /* 换任务：腾空 */
+.m-i.land{animation:land .2s ease-out}
+.m-i.jump{animation:jump .47s 4}                                         /* 高兴 */
+.m-i.bob{animation:bob .68s ease-in-out infinite,sway 2.72s ease-in-out infinite;animation-delay:var(--p)}   /* 干活 */
+@keyframes land{0%{scale:1 1}45%{scale:1.16 .84}100%{scale:1 1}}
+@keyframes jump{0%,100%{translate:0 0;scale:1.06 .94;animation-timing-function:cubic-bezier(.2,.7,.5,1)}50%{translate:0 -22%;scale:.98 1.03;animation-timing-function:cubic-bezier(.5,0,.8,.3)}}
+@keyframes bob{0%,100%{translate:0 0;scale:1.03 .97}50%{translate:0 -5%;scale:.99 1.01}}
+@keyframes sway{0%,100%{rotate:-3deg}50%{rotate:3deg}}
+.mate svg{display:block;width:100%;height:100%;overflow:visible;transition:scale .16s cubic-bezier(.2,.9,.3,1.6)}
+.mate:hover svg,.mate:focus-visible svg{scale:1.16}
+.m-b{fill:var(--c);stroke:var(--card);stroke-width:17;stroke-linejoin:round;paint-order:stroke}   /* 外面一圈底色，坐在哪都看得清 */
+.m-e{fill:#fff}
+.joy .m-e{fill:none;stroke:#fff;stroke-width:10;stroke-linecap:round}
+/* 头顶的小标记：等你、等别人、休息中 */
+.m-s{--t:max(13px,calc(var(--m) * .42));position:absolute;right:-22%;top:-12%;width:var(--t);height:var(--t);border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--ink2);font:800 calc(var(--t) * .7)/1 system-ui,sans-serif;font-style:normal;box-shadow:0 0 0 1px var(--line2),0 1px 3px rgba(0,0,0,.18)}
+.m-s:empty{display:none}
+.m-s .ico{width:calc(var(--t) * .64);height:calc(var(--t) * .64);--w:2.5}
+.m-s .ico.med{width:calc(var(--t) * .54);height:calc(var(--t) * .54)}
+.m-s.s-wait{background:var(--q);color:#fff;box-shadow:0 0 0 2px var(--card);animation:nudge 1.9s ease-in-out 3}
+.m-s.s-seen{color:var(--dec)}
+.wee .m-s{--t:9px;right:-8%;top:-10%;font-size:0}   /* 离得远，只留一个橙点 */
+.wee .m-s:not(.s-wait){display:none}
+@keyframes nudge{0%,70%,100%{transform:none}78%{transform:translateY(-3px)}86%{transform:translateY(1px)}}
+/* 换形象 */
+#pop.looks{padding:10px;width:max-content}
+.lk-s{display:grid;grid-template-columns:repeat(7,44px);gap:2px}
+.lk-s button{width:44px;height:44px;padding:5px;border:0;border-radius:11px;background:transparent;color:var(--c);cursor:pointer;display:grid;place-items:center}
+.lk-s button:hover{background:var(--hover)}
+.lk-s .on{background:var(--hover);box-shadow:inset 0 0 0 2px var(--c)}
+.lk-s .face{width:34px;height:34px;overflow:visible;transition:transform .18s cubic-bezier(.2,.9,.3,1.7)}
+.lk-s button:hover .face{transform:translateY(-3px) rotate(-5deg)}
+.lk-c{display:flex;justify-content:space-between;margin:9px 4px 2px}
+.lk-c button{width:26px;height:26px;border-radius:50%;border:3px solid var(--card);background:var(--c);cursor:pointer;padding:0;box-shadow:0 0 0 1.5px transparent}
+.lk-c button:hover{transform:scale(1.1)}
+.lk-c .on{box-shadow:0 0 0 2px var(--c)}

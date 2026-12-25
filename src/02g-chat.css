@@ -1,0 +1,115 @@
+/* =========================================================
+   聊天栏和带看
+   ========================================================= */
+/* ---------- 入口 ---------- */
+#btn-chat{margin-right:6px;padding:0 13px 0 10px;border-radius:16px;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+#btn-chat:hover{box-shadow:inset 0 0 0 1px var(--ink3);background:var(--card)}
+#btn-chat.on{background:var(--ink);color:var(--bg);box-shadow:none}
+#btn-chat b:not(:empty){min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:var(--q);color:#fff;font-size:11px;line-height:17px;text-align:center}
+#drawer.talk{--dw:min(440px,46vw)}
+@media (min-width:1900px){#drawer.talk{--dw:470px}}
+.dr-hd{container-type:inline-size;padding:10px 8px 0 10px;gap:0}
+@container (max-width:470px){.dr-tab{padding:8px 8px 10px}.dr-tab:not(.on){font-size:0;gap:0}.dr-tab:not(.on) .ico{width:18px;height:18px}}
+/* 卡片上、视角里的小问句 */
+.qk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.qk button,.td-ask button{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px 0 8px;border:0;border-radius:9px;background:var(--hover);color:var(--ink2);font:inherit;font-size:12.5px;cursor:pointer}
+.qk button:hover,.td-ask button:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.qk .ico{width:15px;height:15px;--w:2.1}
+.td-ask{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:20px;font-size:13.5px;color:var(--ink3)}
+.td-ask>span{display:inline-flex;align-items:center;gap:6px;margin-right:3px}.td-ask .ico{width:17px;height:17px}.td-ask button{height:31px;padding:0 12px;font-size:13.5px}
+
+/* ---------- 聊天栏 ---------- */
+#pane-chat{padding:0;overflow:hidden}#pane-chat.on{display:flex;flex-direction:column;min-height:0}
+.ch-l{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 20px 12px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.ch-top{display:flex;justify-content:center}.ch-top>.lnk{margin:8px 0 2px;color:var(--ink3);opacity:.7}.ch-top>.lnk .ico{width:14px;height:14px}
+.ch-0{width:100%;padding:44px 4px 20px;text-align:center}
+.ch-fs{display:flex;justify-content:center;gap:2px;margin-bottom:14px}.ch-fs .av{--s:40px;width:40px;height:40px}
+.ch-0 h3{margin:0 0 5px;font-size:18px;font-weight:650}.ch-0 p{margin:0 auto 18px;max-width:22em;font-size:14px;line-height:1.7;color:var(--ink2);text-wrap:pretty}
+.ch-0 .btn{height:36px;margin:0 3px 6px;padding:0 15px 0 12px;border-radius:12px;font-size:14px}
+.ch-d{padding:16px 0 2px;text-align:center;font-size:12px;color:var(--ink3)}
+.ex{padding-bottom:22px}.ex.tail{min-height:100%;padding-bottom:4px}
+.ch-u{display:flex;flex-direction:column;align-items:flex-end;gap:5px;margin:14px 0 0 40px}
+.ch-u p{margin:0;padding:9px 14px;border-radius:17px 17px 5px 17px;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:14.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.ch-k{display:inline-flex;align-items:center;gap:5px;max-width:100%;height:26px;padding:0 9px 0 7px;border-radius:8px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink2);font-size:12.5px;cursor:pointer}
+.ch-k:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink3)}.ch-k b{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ch-k .ico{width:14px;height:14px;--w:2.2}
+.ch-k .mini{width:20px;height:20px;margin-right:-5px;border-radius:6px}.ch-k .mini .ico{width:12px;height:12px}
+.ch-q0{display:flex;align-items:center;gap:6px;margin:16px 0 -6px;font-size:13px;color:var(--ink3)}.ch-q0 .ico{flex:none;width:15px;height:15px}
+.ch-a{margin-top:15px}.ch-a.late{padding-top:14px;border-top:1px solid var(--line)}
+.ch-a header{display:flex;align-items:center;gap:7px;min-height:24px;font-size:13px;color:var(--ink3)}.ch-a header b{color:var(--ink);font-weight:600}
+.ch-r{display:inline-flex;align-items:center;gap:2px;margin-left:auto;padding:2px 4px 2px 7px;border:0;border-radius:7px;background:none;color:var(--ink3);font:inherit;font-size:12.5px;cursor:pointer}.ch-r:hover{background:var(--hover);color:var(--ink)}.ch-r .ico{width:14px;height:14px;--w:2.2}
+.ch-l1{display:inline-flex;align-items:center;gap:7px;min-width:0;color:var(--ink3)}
+.ch-m,.ch-mo.on{color:var(--dec)}.ch-m{display:inline-flex;align-items:center;gap:3px;font-size:12px}.ch-m .ico{width:14px;height:14px}
+.ch-see{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 2px}
+.ch-s{margin-top:5px;font-size:14.5px;line-height:1.7;color:var(--ink2)}
+.ch-lead{margin:0;font-size:15px;line-height:1.65;color:var(--ink);text-wrap:pretty}.ch-lead strong{font-weight:650}
+.ch-s .md{margin-top:4px;font-size:14px;line-height:1.72;text-wrap:pretty}.ch-s>.md:first-child{color:var(--ink)}
+.ch-foot{margin:9px 0 0;font-size:14px;line-height:1.65;color:var(--ink)}
+/* 回答里提到的卡：像个小标签，指着就在白板上亮 */
+#pane-chat .mref{padding:1px 6px;border-radius:7px;background:color-mix(in srgb,var(--ink) 6.5%,transparent);color:var(--ink);font-weight:550;text-decoration:none;cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#pane-chat .mref:hover{background:var(--ink);color:var(--bg)}
+.crs{margin-top:9px;border-radius:13px;background:var(--card);box-shadow:0 0 0 1px var(--line);overflow:hidden}
+.cr{display:flex;align-items:flex-start;gap:10px;padding:9px 12px 10px;line-height:1.5}.cr+.cr{border-top:1px solid var(--line)}
+.cr[data-focus],.cr[data-chb]{cursor:pointer}.cr[data-focus]:hover,.cr[data-chb]:hover{background:var(--hover)}
+.cr>div{flex:1;min-width:0}.cr p{margin:0;font-size:14px;line-height:1.55;color:var(--ink);overflow-wrap:anywhere}.cr small{display:block;margin-top:1px;font-size:12.5px;line-height:1.55;color:var(--ink3);text-wrap:pretty}
+.cr .mref{padding:0!important;background:none!important;color:inherit!important}.cr:hover .mref{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line2)}
+.cr em{display:inline-grid;margin-left:5px;color:var(--q);vertical-align:-3px}.cr em .ico{width:15px;height:15px}
+.cr-i{color:var(--ink3);margin-top:2px}.cr-i .ico{width:17px;height:17px}.cr.bad .cr-i,.cr.bad>div>p{color:var(--q)}.cr.bad>div>p{color:var(--ink)}
+.cr-n{flex:none;display:grid;place-items:center;width:19px;height:19px;margin-top:1px;border-radius:6px;background:var(--hover);font-style:normal;font-size:12px;font-weight:600;color:var(--ink2);font-variant-numeric:tabular-nums}
+.cr .btn{height:30px;margin:1px -2px 0 0;border-radius:9px}.cr .btn:disabled{opacity:.4;pointer-events:none}.cr.chosen .btn{opacity:1;border-color:transparent;color:var(--act)}
+.ch-a .acts{margin-top:12px}.ch-a .acts .btn{height:32px;border-radius:10px;font-size:13px}.ch-a .acts .btn:disabled{opacity:.55;pointer-events:none}
+.ch-t{display:flex;align-items:center;gap:3px;margin:8px 0 0 -7px}
+.ch-t button{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 7px;border:0;border-radius:8px;background:none;color:var(--ink3);font:inherit;font-size:12.5px;cursor:pointer}.ch-t button:hover{background:var(--hover);color:var(--ink)}.ch-t .ico{width:15px;height:15px;--w:2.1}
+.ch-nx{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.ch-nx button,.ch-i button{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 12px;border:1px solid var(--line2);border-radius:16px;background:transparent;color:var(--ink2);font:inherit;font-size:13px;line-height:1.4;text-align:left;cursor:pointer}
+.ch-nx button:hover,.ch-i button:hover{border-color:var(--ink3);color:var(--ink);background:var(--card)}
+/* 回答一段一段出来，不逐字蹦 */
+.st-say .ch-s>*,.st-say .cr,.st-say>.acts,.st-say>.ch-t,.st-say>.ch-nx{animation:chin .3s cubic-bezier(.2,.8,.2,1) backwards}
+.st-say .ch-s>:nth-child(2){animation-delay:.07s}.st-say .ch-s>:nth-child(3){animation-delay:.14s}.st-say .ch-s>:nth-child(4){animation-delay:.2s}.st-say .cr{animation-delay:calc(.12s + var(--i,0)*.045s)}.st-say>.acts{animation-delay:.3s}.st-say>.ch-t{animation-delay:.36s}.st-say>.ch-nx{animation-delay:.42s}
+@keyframes chin{from{opacity:0;transform:translateY(6px)}}
+/* 底下写字的地方 */
+.ch-c{flex:none;padding:0 14px 14px}
+.ch-i{display:flex;flex-wrap:wrap;gap:6px;padding:0 2px 10px}.ch-i:empty{display:none}.ch-i .jump{margin:0 auto;background:var(--ink);border-color:var(--ink);color:var(--bg)}.ch-i .jump:hover{background:var(--ink);color:var(--bg)}.ch-i .jump .ico{color:inherit}
+.ch-i .ico{width:16px;height:16px;color:var(--ink3);--w:2.1}
+.ch-b{padding:10px 10px 9px 13px;border-radius:18px;background:var(--card);box-shadow:0 0 0 1px var(--line2),0 6px 20px -12px rgba(0,0,0,.2);cursor:text;transition:box-shadow .14s}
+.ch-b:focus-within{box-shadow:0 0 0 1.5px var(--ink3),0 6px 20px -12px rgba(0,0,0,.2)}
+.ch-x{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 5px -3px}.ch-w{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 4px;color:var(--ink3);font-size:12.5px}.ch-w .ico{width:15px;height:15px;--w:2.1}
+#ch-q{display:block;width:100%;max-height:168px;padding:2px 2px 4px 0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;line-height:1.55;resize:none;outline:none;overflow-y:auto}
+#ch-q::placeholder{color:var(--ink3)}
+.ch-f{display:flex;align-items:center;gap:5px;margin:4px 0 0 -6px}.ch-f .sp{flex:1}
+.ch-to,.ch-mo{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 7px;border:0;border-radius:8px;background:none;color:var(--ink3);font:inherit;font-size:12.5px;cursor:pointer}.ch-to:hover,button.ch-mo:hover{background:var(--hover);color:var(--ink)}.ch-to .ico,.ch-mo .ico{width:15px;height:15px;--w:2.1}
+span.ch-mo{cursor:default}
+.ch-f .send{width:34px;height:34px;border-radius:50%}
+#chto{position:fixed;z-index:60;width:264px;padding:5px;border-radius:14px;background:var(--card);box-shadow:var(--pop),0 0 0 1px var(--line2);animation:tipin .12s ease}
+#chto button{display:flex;align-items:center;gap:10px;width:100%;padding:7px 9px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}#chto button:hover{background:var(--hover)}#chto .on{background:var(--hover)}
+#chto b{display:block;font-size:13.5px;font-weight:600;line-height:1.4}#chto small{display:block;font-size:12.5px;color:var(--ink3)}#chto>button>.ico{width:20px;height:20px;margin:0 1px;color:var(--ink2)}
+
+/* ---------- 指给你看、带看 ---------- */
+.card.peek,.fd.peek>button{outline:3px solid var(--ink);outline-offset:4px;z-index:5}
+.zw .card.peek{outline-width:calc(6px * var(--k));outline-offset:calc(4px * var(--k))}
+.touring .board.on :is(.card:not(.lit),.fd,.tile){opacity:.26;transition:opacity .3s}
+.touring .edges>g:first-child{opacity:.12}
+.card.lit{z-index:5;outline:3px solid var(--ink);outline-offset:4px}
+.touring :is(#timeline,#minimap,#zoombar,#palette,#ctb,#toasts,#away){opacity:0!important;pointer-events:none!important}
+#tour{position:absolute;left:50%;bottom:20px;translate:-50% 0;z-index:12;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 15px;width:min(620px,calc(100% - 28px));padding:17px 16px 13px 18px;border-radius:22px;background:var(--card);box-shadow:var(--pop),0 0 0 1px var(--line2);animation:trayin .24s cubic-bezier(.2,.9,.3,1)}
+#tour>.av{--s:46px;width:46px;height:46px}#tour>.av:not(.bot){border-radius:14px}
+#tour p{margin:0;min-height:50px;font-size:15.5px;line-height:1.65;color:var(--ink);text-wrap:pretty;align-self:center}#tour .mref{font-weight:600;text-decoration:none;cursor:default}
+.to-n{grid-column:1/-1;display:flex;align-items:center;gap:8px}.to-n span{margin-right:auto;font-size:13px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.to-n .btn{height:34px;border-radius:10px}.to-n .btn.icon{width:34px}.to-n .btn:disabled{opacity:.3}.to-n .btn.on .ico{width:15px;height:15px}
+
+/* ---------- 发布在 magpie 里：它自己的浮条占着右下角（离边 16，235×42），给它让位 ---------- */
+.hosted #minimap{bottom:70px}.hosted #lens{padding-bottom:88px}
+.hosted .ch-c{padding-bottom:70px}.hosted .dr-pane:not(#pane-chat){padding-bottom:84px}
+@container vp (max-width:1200px){.hosted #tour{bottom:70px}}
+@container vp (max-width:960px){.hosted #timeline{right:264px}}
+@media (max-width:760px){
+  #app.hosted{height:calc(100dvh - 56px)}.hosted #pills{bottom:56px}.hosted #drawer.open{bottom:114px!important}.hosted .ch-c{padding-bottom:14px}.hosted .dr-pane:not(#pane-chat){padding-bottom:0}.hosted #timeline{right:14px}.hosted #tour{bottom:10px}
+}
+
+@media (max-width:760px){
+  #app:has(#drawer.open) #toasts{display:none}   /* 抽屉占满屏时，弹出来的会盖住页签；底下导航上有数，不会漏 */
+  #btn-chat{margin:0;padding:0 9px;border-radius:9px}#btn-chat .tx0{display:none}
+  .tb-right .tbi:is([data-dr=cmts],[data-dr=agent]){display:none!important}   /* 手机上从聊天栏顶上的页签进 */
+  #drawer.talk{--dw:100vw}.ch-0{padding-top:28px}
+  #tour{bottom:10px;padding:14px 12px 11px 14px}#tour>.av{--s:36px;width:36px;height:36px}#tour p{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){.st-say *{animation:none!important}}

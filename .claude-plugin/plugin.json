@@ -1,0 +1,102 @@
+{
+  "name": "board",
+  "version": "1.0.0",
+  "description": "项目看板：agent 在看板上更新进度、提交结果、提出问题；用户在页面上的回复，agent 执行过程中即可收到",
+  "mcpServers": {
+    "board": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/server/board.mjs"
+      ]
+    }
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:board:board",
+            "tool": "board_peek",
+            "input": {
+              "event": "prompt"
+            },
+            "timeout": 5,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(?!mcp__.*board|ToolSearch).*",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:board:board",
+            "tool": "board_peek",
+            "input": {
+              "event": "pre",
+              "agent": "${agent_id}"
+            },
+            "timeout": 5,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:board:board",
+            "tool": "board_peek",
+            "input": {
+              "event": "work",
+              "agent": "${agent_id}"
+            },
+            "timeout": 5,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact|clear",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:board:board",
+            "tool": "board_peek",
+            "input": {
+              "event": "back",
+              "source": "${source}"
+            },
+            "timeout": 5,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:board:board",
+            "tool": "board_peek",
+            "input": {
+              "event": "stop",
+              "again": "${stop_hook_active}",
+              "busy": "${background_tasks}"
+            },
+            "timeout": 5,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ]
+  }
+}

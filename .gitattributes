@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+demo.html linguist-generated=true
+src/03a-icons.html linguist-generated=true
+src/04a-bloub.js linguist-generated=true
+src/12e-real.js linguist-generated=true
