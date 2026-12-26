@@ -16,5 +16,16 @@
     "bench": "node scripts/bench.mjs",
     "icons": "node scripts/icons.mjs && ./build.sh",
     "bloub": "node scripts/bloub.mjs && ./build.sh"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/node": "^26.6.12",
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^4.2.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
   }
 }

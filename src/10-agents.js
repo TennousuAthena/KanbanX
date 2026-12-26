@@ -14,7 +14,7 @@ let ARM = {}, VISIT = {};
 const TICK = 2200;
 /* 条件持续成立 ms 毫秒后做一次 fn；条件一断就重新计时 */
 function after(key, a, ms, fn, clk = CLK) {
-  const x = ARM[key] || (ARM[key] = { t: clk[a] }); x.p = PASS;
+  const x = ARM[key] || (ARM[key] = { t: clk[a], r: clk === RCLK }); x.p = PASS;
   if (clk[a] - x.t >= ms) { delete ARM[key]; fn(); }
 }
 function tickSim(dt, now) {

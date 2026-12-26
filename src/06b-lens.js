@@ -448,12 +448,12 @@ function stuckDo(b, sid, act) {
 }
 
 /* ---------- 来龙去脉 ---------- */
-function taleSide(g, id, m, depth) {
+function taleSide(s, id, m, depth) {
   const cols = [], got = new Set([id]); let cur = [id];
   for (let d = 0; d < depth && cur.length; d++) {
     const by = new Map(); for (const p of cur) for (const { e, id: x } of m[p] || []) { if (got.has(x)) continue; const o = by.get(x); if (o) o.p.push(p); else by.set(x, { id: x, e, p: [p] }); }
     if (!by.size) break; by.forEach((_, x) => got.add(x));
-    const at = p => cur.indexOf(p), s = g.s, rank = x => { const c = s.cards[x.id]; return troubleOf(s, c) ? 0 : openTask(c) ? 1 : 2; };
+    const at = p => cur.indexOf(p), rank = x => { const c = s.cards[x.id]; return troubleOf(s, c) ? 0 : openTask(c) ? 1 : 2; };
     const col = [...by.values()].sort((x, y) => (d ? x.p.reduce((n, p) => n + at(p), 0) / x.p.length - y.p.reduce((n, p) => n + at(p), 0) / y.p.length : rank(x) - rank(y)) || s.cards[y.id].upd - s.cards[x.id].upd);
     cols.push(col); cur = col.map(x => x.id);
   }
@@ -461,7 +461,7 @@ function taleSide(g, id, m, depth) {
 }
 function lensTale(host) {
   const id = LENS.id, c = V.cards[id]; if (!c) { closeLens(); return; }
-  const g = graphOf(V), W = host.clientWidth || innerWidth, slim = W < 700, MAX = 6, L = taleSide(g, id, g.up, 3), R = taleSide(g, id, g.down, 3), was = {};
+  const g = graphOf(V), W = host.clientWidth || innerWidth, slim = W < 700, MAX = 6, L = taleSide(V, id, g.up, 3), R = taleSide(V, id, g.down, 3), was = {};
   // 放得下几列就摆几列，两边轮着加；一列太窄字就挤坏了
   { const room = slim ? 2 : Math.max(2, Math.floor((W - 64 - 330) / 238)); let l = Math.min(1, L.length), r = Math.min(1, R.length); while (l + r < room && (l < L.length || r < R.length)) { if (l < L.length && (l <= r || r >= R.length)) l++; else r++; } L.length = l; R.length = r; }
   if (host._id && host._id !== id) $$('[data-t]', host).forEach(e => { was[e.dataset.t] = e.getBoundingClientRect(); });

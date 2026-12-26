@@ -482,9 +482,11 @@ function paintBack(dt, now) {
   if (B.moving || edgesDirty) { applyVis(); renderEdges(); edgesDirty = false; }
 }
 let LAST = performance.now(), MMAT = 0, RAF = 0, STARTED_LOOP = false;
-function wake() { if (!RAF && STARTED_LOOP) { LAST = performance.now(); RAF = requestAnimationFrame(frame); } }
+let AWAKE = 0;   // 至少醒到什么时候：刚发生的事，要等下一轮才知道有没有后续
+function wake() { if (!STARTED_LOOP) return; const n = performance.now(); AWAKE = n + 300; if (!RAF) { LAST = n; RAF = requestAnimationFrame(frame); } }
 function matesBusy(now) {
-  if (SPEED > 0 && !LIVE && !CALM) return true;
+  if (now < AWAKE || (SPEED > 0 && !LIVE)) return true;   // 模拟在走，就不能睡
+  for (const id in BOARDS) { const A = BOARDS[id] === B ? ARM : BOARDS[id].ARM; for (const k in A) if (A[k].r) return true; }   // 演示暂停了，评论也照样要回
   for (const id in BOARDS) { const b = BOARDS[id]; if (!b.shown) continue; for (const a in b.mates) { const m = b.mates[a]; if (m.hop || (m.react && m.react.until > now) || (m.st === 'run' && SPEED > 0)) return true; } }
   return false;
 }
@@ -521,7 +523,7 @@ function frame(now) {
   if (minimapDirty && MODE === 'board' && !LENS && now - MMAT > 70) { minimapDirty = false; MMAT = now; drawMinimap(); }
   // 智能休眠：无动画、无拖拽、无待处理重画且模拟暂停时停止 60fps 空转
   if (!READY || camAnim || backBusy || tilesMv || visMv || DRAG || TD || needSync || needLayout || edgesDirty || WDIRTY || minimapDirty || LAB.length || matesBusy(now)) {
-    RAF = requestAnimationFrame(frame);
+    if (!RAF) RAF = requestAnimationFrame(frame);   // 这一帧里可能已经有人唤醒过了，只排一次
   }
 }
 
