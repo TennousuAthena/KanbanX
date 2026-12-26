@@ -1,11 +1,13 @@
+import Inline from '../ui/Inline.svelte';
 import { board, inBoard } from '../../core/context.ts';
-import { icon } from '../../core/icons.ts';
 import { inboxItems } from '../../core/inbox.ts';
 import { kindInfo } from '../../core/labels.ts';
 import { nh } from '../../core/layout.ts';
-import { clamp, esc, shortT } from '../../core/util.ts';
+import { clamp, shortT } from '../../core/util.ts';
 import { flashCard } from '../canvas/cards.ts';
 import { $, vpRect } from '../dom.ts';
+import { show } from '../ui/show.svelte.ts';
+import { ic } from '../ui/views.ts';
 import { switchTo } from './switch.ts';
 import { boardAt, toU } from './wall.ts';
 
@@ -49,7 +51,7 @@ export function tipAt(e) {
   const key = b.id + c.id;
   if (key !== TIP) {
     TIP = key;
-    el.innerHTML = icon(c.k) + esc(shortT(c.t, 22));
+    show(el, Inline, [ic(c.k), shortT(c.t, 22)]);
     el.hidden = false;
   }
   el.style.transform = `translate(${clamp(e.clientX - r.left + 14, 8, r.width - el.offsetWidth - 8)}px,${clamp(e.clientY - r.top + 18, 8, r.height - 40)}px)`;

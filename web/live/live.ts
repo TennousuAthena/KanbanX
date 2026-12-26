@@ -1,3 +1,6 @@
+import Online from './Online.svelte';
+import Upload from './Upload.svelte';
+import Inline from '../ui/Inline.svelte';
 import { allBoards, app, board, inBoard, LISTENERS, nameOf, shelved } from '../../core/context.ts';
 import { icon } from '../../core/icons.ts';
 import { emit, project, setRead } from '../../core/log.ts';
@@ -5,18 +8,17 @@ import { agentOf } from '../../core/lookup.ts';
 import { makeBoard } from '../../core/make.ts';
 import { cloneState, emptyState } from '../../core/state.ts';
 import { agoZh, HOUR } from '../../core/time.ts';
-import { esc, shortT, uid } from '../../core/util.ts';
+import { shortT, uid } from '../../core/util.ts';
 import { saveSoon } from '../canvas/folds.ts';
 import { CH, chatOpen, chatPing, keepChat, renderChat } from '../chat/chat.ts';
 import { $ } from '../dom.ts';
 import { inDoc, renderFile } from '../drawer/file.ts';
 import { boot, start } from '../main/boot.ts';
-import { av } from '../mates/face.ts';
 import { closePop } from '../popover/pop.ts';
 import { ui } from '../state.ts';
-import { note } from '../ui/notes.ts';
-import { setHTML } from '../ui/patch.ts';
+import { show } from '../ui/show.svelte.ts';
 import { say } from '../ui/toast.ts';
+import { avatar, type AvatarView, ic } from '../ui/views.ts';
 import { openBrief } from '../views/brief.ts';
 import { closeHelp } from '../views/help.ts';
 import { renderBoard, settle } from '../wall/make.ts';
@@ -453,20 +455,26 @@ function lvBadge() {
   if (!b || !app.live) return;
   const n = allBoards().reduce((s, x) => s + x.agents.filter((a) => lvOn(a.id, x)).length, 0);
   b.className = 'tag-sim hk-tag' + (LV.down ? ' off' : n ? ' on' : '');
-  setHTML(b, `${icon(LV.down ? 'unlink' : 'agent')}${LV.down ? '连接中断' : n ? `${n} 个在线` : '无 agent 在线'}`);
+  show(b, Inline, [ic(LV.down ? 'unlink' : 'agent'), LV.down ? '连接中断' : n ? `${n} 个在线` : '无 agent 在线']);
   b.dataset.tip = LV.down ? '看板服务已断开' : '在线状态';
   b.dataset.why = LV.down ? '正在重新连接。期间的操作已保存，连接后自动同步' : '查看在线的 agent 及接入方式';
   b.removeAttribute('title');
 }
 
-const HOOKUP = () =>
+export type Hookup = { t: string; cmd: string; short: string };
+export const hookups = (): Hookup[] =>
   [
     ['Claude Code', 'claude'],
     ['Codex', 'codex'],
     ['OpenCode', 'opencode'],
     ['Cursor', 'cursor'],
-  ].map(([t, k]) => [t, `${app.live.run} install ${k}`]);
+  ].map(([t, k]) => ({ t, cmd: `${app.live.run} install ${k}`, short: `node …/board.mjs install ${k}` }));
 
+export type OnlineView = {
+  list: { b: string; on: boolean; who: AvatarView; t: string; d: string; st: string }[];
+  hooks: Hookup[];
+  home: string;
+};
 export function openLive() {
   if (ui.help) {
     closeHelp();
@@ -478,36 +486,23 @@ export function openLive() {
   const on = allBoards()
     .flatMap((b) => b.agents.map((a) => ({ b, a, x: (LV.on[b.id] || {})[a.id] || {} })))
     .sort((p, q) => !!q.x.on - !!p.x.on || (q.x.at || 0) - (p.x.at || 0));
-  $('#help').innerHTML =
-    `<div class="hp hk-p"><header><h2>在线状态</h2><button class="tbi" data-hp="x" title="关闭 Esc">${icon('x')}</button></header><div class="hk-l">${
-      on
-        .filter((o) => !isGhost(o.b))
-        .slice(0, 12)
-        .map(
-          ({ b, a, x }) =>
-            `<button data-lvgo="${b.id}"><i class="${x.on ? 'on' : ''}"></i>${inBoard(b, () => av(a.id, false, '', x.on ? '' : 'sleepy'))}<span><b>${esc(a.name)}</b><small>${esc(b.name)}${x.by ? ' · ' + esc(x.by) : ''}</small></span><em>${x.on ? '在线' : x.at ? agoZh(x.at) + '离线' : '离线'}</em></button>`,
-        )
-        .join('') || `<p class="nt">暂无 agent 接入</p>`
-    }</div><h3>接入 agent</h3><p class="nt">接入后，在项目文件夹中照常描述任务即可，agent 开始工作时将自动创建看板</p>${HOOKUP()
-      .map(
-        ([t, c]) =>
-          `<div class="hk-c"><b>${t}</b><code title="${esc(c)}">node …/board.mjs${esc(c.slice(app.live.run.length))}</code><button class="btn icon" data-lvcopy="${esc(c)}" title="复制">${icon('copy')}</button></div>`,
-      )
-      .join(
-        '',
-      )}<p class="nt">在终端中粘贴并运行，仅需安装一次。如需卸载，将 install 改为 uninstall。看板数据保存在 ${esc(app.live.home || '')}，仅存于本机</p></div>`;
+  show($('#help'), Online, {
+    list: on
+      .filter((o) => !isGhost(o.b))
+      .slice(0, 12)
+      .map(({ b, a, x }) => ({
+        b: b.id,
+        on: !!x.on,
+        who: inBoard(b, () => avatar(a.id, false, '', x.on ? '' : 'sleepy')),
+        t: a.name,
+        d: b.name + (x.by ? ' · ' + x.by : ''),
+        st: x.on ? '在线' : x.at ? agoZh(x.at) + '离线' : '离线',
+      })),
+    hooks: hookups(),
+    home: app.live.home || '',
+  });
   $('#help').hidden = false;
 }
-
-/* 还没有看板时的那一页 */
-export const lvStart = () =>
-  `<div class="st-m">${icon('wall')}</div><h2>暂无看板</h2>${note('请先接入一个 agent，再在项目文件夹中描述任务。agent 开始工作后，看板将显示在此处')}<div class="hk-s">${HOOKUP()
-    .slice(0, 2)
-    .map(
-      ([t, c]) =>
-        `<div class="hk-c"><b>${t}</b><code title="${esc(c)}">node …/board.mjs${esc(c.slice(app.live.run.length))}</code><button class="btn icon" data-lvcopy="${esc(c)}" title="复制">${icon('copy')}</button></div>`,
-    )
-    .join('')}</div>`;
 
 /* ---------- 打开页面 ---------- */
 export async function bootLive() {
@@ -518,7 +513,7 @@ export async function bootLive() {
       d = await lvReq('/api/state');
       break;
     } catch (e) {
-      $('#intro h1').innerHTML = '看板服务未启动';
+      $('#intro h1').textContent = '看板服务未启动';
       $('#intro .lead').textContent = '正在等待连接，也可在终端运行：' + app.live.run + ' open';
       $('#intro .ges').hidden = true;
       $('.intro-act').hidden = true;
@@ -780,13 +775,9 @@ function lvUpShow() {
     $('#say').parentElement.append(el);
   }
   const M = bad.length ? bad : L,
-    who = M.length > 1 ? `${M.length} 个文件` : esc(shortT(M[0].name || '文件', 22));
-  setHTML(
-    el,
-    bad.length
-      ? `${icon('unlink')}<span style="overflow:hidden;text-overflow:ellipsis">${esc(bad[0].why)}，${who}尚未上传</span><button class="btn" data-up="go" title="重试" data-why="重新连接后也会自动重试">${icon('again')}重试</button><button class="btn" data-up="stop" title="取消上传">${icon('x')}取消</button>`
-      : `${icon('need')}<span style="overflow:hidden;text-overflow:ellipsis">正在上传 ${who}</span><b style="font-variant-numeric:tabular-nums;padding-right:6px">${Math.round((L.reduce((s, j) => s + j.p, 0) / L.length) * 100)}%</b>`,
-  );
+    who = M.length > 1 ? `${M.length} 个文件` : shortT(M[0].name || '文件', 22),
+    pct = Math.round((L.reduce((s, j) => s + j.p, 0) / L.length) * 100);
+  show(el, Upload, { why: bad.length ? bad[0].why : '', who, pct });
 }
 
 /* 用电脑上的程序打开，或者在文件夹里指给你看 */

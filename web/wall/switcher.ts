@@ -1,5 +1,6 @@
+import Switcher from './Switcher.svelte';
 import { allBoards, app, board, inBoard, shelved } from '../../core/context.ts';
-import { bIcon, guessIcon, icon, pIcon } from '../../core/icons.ts';
+import { bIcon, guessIcon, pIcon } from '../../core/icons.ts';
 import { pending } from '../../core/inbox.ts';
 import { kindInfo } from '../../core/labels.ts';
 import { stanceOf } from '../../core/lookup.ts';
@@ -7,18 +8,15 @@ import { mdPlain } from '../../core/md.ts';
 import { STANCE } from '../../core/stance.ts';
 import { threadsOf } from '../../core/threads.ts';
 import { agoZh } from '../../core/time.ts';
-import { clamp, esc, shortT } from '../../core/util.ts';
+import { clamp, shortT } from '../../core/util.ts';
 import { focusCard } from '../canvas/camera.ts';
 import { kindVar } from '../canvas/minimap.ts';
 import { $, $$ } from '../dom.ts';
 import { commitEdit } from '../edit/form.ts';
 import { CALM } from '../env.ts';
 import { closePop } from '../popover/pop.ts';
-import { none } from '../sidebar/inbox.ts';
 import { ui } from '../state.ts';
-import { solid } from '../ui/icon.ts';
-import { note } from '../ui/notes.ts';
-import { setHTML } from '../ui/patch.ts';
+import { clear, show } from '../ui/show.svelte.ts';
 import { freshen } from './make.ts';
 import { TPL, unshelve } from './manage.ts';
 import { paintThumb, renaming } from './paint.ts';
@@ -34,7 +32,6 @@ export function openSwitch(tpl) {
   freshen();
   ui.switcher = { q: '', cur: board.id, tpl: tpl || null };
   const el = $('#switch');
-  el.innerHTML = `<div class="sw-top">${icon('find')}<input id="sw-q" placeholder="搜索看板、卡片、评论" autocomplete="off">${app.mode === 'board' ? `<button class="btn sw-st" data-sw="st" title="关注级别">${icon(STANCE[stanceOf(board.state)][1])}${STANCE[stanceOf(board.state)][0]}</button>` : ''}<button class="btn icon" data-sw="wall" title="全部看板">${icon('wall')}</button></div><div class="sw-list"></div><button class="sw-np" data-sw="proj">${icon('plus')}项目</button>`;
   el.hidden = false;
   $('#btn-switch').classList.add('on');
   renderSwitch();
@@ -64,58 +61,69 @@ export function closeSwitch() {
   ui.switcher = null;
   const el = $('#switch');
   el.hidden = true;
-  el.innerHTML = '';
+  clear(el);
   $('#btn-switch').classList.remove('on');
 }
 
-export function renderSwitch() {
-  const list = $('.sw-list');
-  if (!ui.switcher || !list || renaming(list)) return;
-  const q = ui.switcher.q.trim().toLowerCase(),
-    hit = (p, b) => !q || (p.name + b.name).toLowerCase().includes(q),
-    shown = [];
-  setHTML(
-    list,
-    app.projects
-      .map((p) => {
-        const bs = p.boards.map((id) => app.boards[id]).filter((b) => hit(p, b));
-        if (q && !bs.length) return '';
-        shown.push(...bs.map((b) => b.id));
-        return (
-          `<section><h4><span style="color:${p.color}">${solid(pIcon(p))}</span><span data-swp="${p.id}">${esc(p.name)}</span><button class="mini" data-sw="tpl" data-p="${p.id}" title="新看板">${icon('plus')}</button></h4>` +
-          (ui.switcher.tpl === p.id
-            ? `<div class="sw-tpl">${Object.keys(TPL)
-                .map(
-                  (t) =>
-                    `<button data-sw="new" data-p="${p.id}" data-t="${t}">${icon(guessIcon(t, 'Kanban'))}${t}</button>`,
-                )
-                .join('')}</div>`
-            : '') +
-          `<div class="sw-grid">${bs
-            .map((b) => {
-              const n = pending(b);
-              return `<div class="sw-b${b === board && app.mode === 'board' ? ' here' : ''}" data-sw="go" data-swb="${b.id}" style="--pc:${p.color}"><canvas></canvas><span class="sw-nm">${icon(bIcon(b))}<span>${esc(b.name)}</span></span>${n ? `<em>${n}</em>` : ''}<span class="sw-x"><button class="mini" data-sw="ren" data-swb="${b.id}" title="重命名">${icon('edit')}</button><button class="mini" data-sw="del" data-swb="${b.id}" title="删除">${icon('trash')}</button></span></div>`;
-            })
-            .join('')}</div></section>`
-        );
-      })
-      .join('') +
-      shelfHits(q) +
-      cardHits(q, shown) || none('find', '未找到') + note('请更换关键词。支持搜索标题、理由和评论内容'),
-  );
-  if (!shown.includes(ui.switcher.cur)) ui.switcher.cur = shown[0] || null;
-  $$('.sw-b canvas', list).forEach((x) => paintThumb(x, app.boards[x.parentNode.dataset.swb]));
-  markSwitch();
+/* 一段字里命中的那几个字 */
+export type Mark = { a: string; m: string; z: string };
+type Tag = { ic: string; t: string };
+export type SwitchView = {
+  stance: Tag | null;
+  projects: {
+    id: string;
+    c: string;
+    ic: string;
+    t: string;
+    tpl: Tag[];
+    boards: { id: string; ic: string; t: string; n: number; here: boolean }[];
+  }[];
+  shelf: { id: string; ic: string; t: string; d: string }[];
+  hits: { key: string; c: string; ic: string; t: Mark; d: Mark | null; from: Tag }[];
+  nHits: number;
+};
+function switchView(q: string): SwitchView {
+  const st = STANCE[stanceOf(board.state)],
+    found = cardHits(q);
+  return {
+    stance: app.mode === 'board' ? { ic: st[1], t: st[0] } : null,
+    projects: app.projects
+      .map((p) => ({
+        id: p.id,
+        c: p.color,
+        ic: pIcon(p),
+        t: p.name,
+        tpl: ui.switcher.tpl === p.id ? Object.keys(TPL).map((t) => ({ ic: guessIcon(t, 'Kanban'), t })) : [],
+        boards: p.boards
+          .map((id) => app.boards[id])
+          .filter((b) => !q || (p.name + b.name).toLowerCase().includes(q))
+          .map((b) => ({
+            id: b.id,
+            ic: bIcon(b),
+            t: b.name,
+            n: pending(b),
+            here: b === board && app.mode === 'board',
+          })),
+      }))
+      .filter((p) => !q || p.boards.length),
+    shelf: Object.values<any>(app.shelf)
+      .filter((x) => !q || x.b.name.toLowerCase().includes(q))
+      .sort((x, y) => y.t - x.t)
+      .map(({ b, t }) => ({ id: b.id, ic: bIcon(b), t: b.name, d: agoZh(t) + '归档' })),
+    hits: found.list,
+    nHits: found.n,
+  };
 }
 
-/* 收起来的也列在这里 */
-function shelfHits(q) {
-  const a = Object.values(app.shelf)
-    .filter((x) => !q || x.b.name.toLowerCase().includes(q))
-    .sort((x, y) => y.t - x.t);
-  return a.length
-    ? `<section><h4>${icon('park')}已归档</h4><div class="sw-sh">${a.map(({ b, t }) => `<button data-shelf="${b.id}">${icon(bIcon(b))}<span>${esc(b.name)}</span><small>${agoZh(t)}归档</small></button>`).join('')}</div></section>`
-    : '';
+export function renderSwitch() {
+  const el = $('#switch');
+  if (!ui.switcher || renaming(el)) return;
+  const m = switchView(ui.switcher.q.trim().toLowerCase()),
+    shown = [...m.projects.flatMap((p) => p.boards.map((b) => b.id)), ...m.hits.map((x) => x.key)];
+  show(el, Switcher, m);
+  if (!shown.includes(ui.switcher.cur)) ui.switcher.cur = shown[0] || null;
+  $$('.sw-b canvas', el).forEach((x) => paintThumb(x, app.boards[x.parentNode.dataset.swb]));
+  markSwitch();
 }
 
 const swItems = () => $$('.sw-b, .sw-c');
@@ -125,61 +133,49 @@ const swKey = (x) => (x.dataset.swb && x.classList.contains('sw-b') ? x.dataset.
 const markSwitch = () => swItems().forEach((x) => x.classList.toggle('cur', swKey(x) === ui.switcher.cur));
 
 /* 搜卡片：标题、理由、结论、评论都算，收着的也找得到；当前看板的排前面 */
-function cardHits(q, shown) {
-  if (!q) return '';
-  const out = [];
+function cardHits(q: string): { list: SwitchView['hits']; n: number } {
+  if (!q) return { list: [], n: 0 };
+  const out = [],
+    has = (x: string) => x.toLowerCase().includes(q);
   for (const b of [...allBoards(), ...shelved()])
     inBoard(b, () => {
-      for (const id in board.state.cards) {
-        const c = board.state.cards[id],
-          T = c.title || mdPlain(c.text),
-          more = [
-            c.why,
-            c.body,
-            c.sub,
-            c.look,
-            c.doneLine,
-            c.context,
-            c.crit,
-            c.summary,
-            c.text,
-            ...(c.rejected || []),
-            ...(c.steps || []).map((s) => s.t),
-            ...(c.files || []),
-          ]
-            .filter(Boolean)
-            .map(mdPlain)
-            .concat((c.media || []).map((m) => m.name || '')),
-          said = threadsOf(board.state, id).flatMap((t) => t.msgs.map((m) => mdPlain(m.text)));
+      for (const c of Object.values<any>(board.state.cards)) {
+        const T = c.title || mdPlain(c.text),
+          fields = [c.why, c.body, c.sub, c.look, c.doneLine, c.context, c.crit, c.summary, c.text],
+          lists = [...(c.rejected || []), ...(c.steps || []).map((s) => s.t), ...(c.files || [])],
+          names = (c.media || []).map((m) => m.name || ''),
+          said = threadsOf(board.state, c.id).flatMap((t) => t.msgs.map((m) => mdPlain(m.text)));
         const i = T.toLowerCase().indexOf(q),
-          m = i < 0 ? [...more, ...said].find((x) => x.toLowerCase().includes(q)) : '';
-        if (i < 0 && !m) continue;
-        out.push({
-          b,
-          c,
-          T,
-          m,
-          k: kindInfo(c)[0],
-          r: (i === 0 ? 0 : i > 0 ? 1 : 2) + (b === board ? 0 : app.shelf[b.id] ? 0.8 : 0.5),
-          at: c.upd,
-        });
+          more = i < 0 ? [...[...fields, ...lists].filter(Boolean).map(mdPlain), ...names, ...said].find(has) : '';
+        if (i < 0 && !more) continue;
+        const near = b === board ? 0 : app.shelf[b.id] ? 0.8 : 0.5;
+        out.push({ b, c, T, more, rank: (i === 0 ? 0 : i > 0 ? 1 : 2) + near });
       }
     });
-  if (!out.length) return '';
-  const hl = (s) => {
+  const mark = (s: string): Mark => {
       const i = s.toLowerCase().indexOf(q);
       return i < 0
-        ? esc(s)
-        : esc(s.slice(0, i)) + `<mark>${esc(s.slice(i, i + q.length))}</mark>` + esc(s.slice(i + q.length));
+        ? { a: s, m: '', z: '' }
+        : { a: s.slice(0, i), m: s.slice(i, i + q.length), z: s.slice(i + q.length) };
     },
-    around = (s) => {
-      const i = s.toLowerCase().indexOf(q),
-        a = Math.max(0, i - 12);
-      return hl((a ? '…' : '') + s.slice(a, a + 40));
+    around = (s: string) => {
+      const a = Math.max(0, s.toLowerCase().indexOf(q) - 12);
+      return mark((a ? '…' : '') + s.slice(a, a + 40));
     };
-  const a = out.sort((x, y) => x.r - y.r || y.at - x.at).slice(0, 12);
-  shown.push(...a.map((x) => x.b.id + '/' + x.c.id));
-  return `<section><h4>${icon('find')}卡片<em>${out.length}</em></h4>${a.map((x) => `<button class="sw-c" data-hit="${x.b.id}/${x.c.id}"><span style="color:var(${kindVar(x.c)})">${icon(x.k)}</span><span><b>${hl(shortT(x.T, 34))}</b>${x.m ? `<small>${around(x.m)}</small>` : ''}</span><em>${icon(app.shelf[x.b.id] ? 'park' : bIcon(x.b))}${esc(x.b.name)}</em></button>`).join('')}${out.length > 12 ? `<p class="sw-more">其余 ${out.length - 12} 张未显示，请输入更具体的关键词</p>` : ''}</section>`;
+  return {
+    n: out.length,
+    list: out
+      .sort((x, y) => x.rank - y.rank || y.c.upd - x.c.upd)
+      .slice(0, 12)
+      .map(({ b, c, T, more }) => ({
+        key: b.id + '/' + c.id,
+        c: kindVar(c),
+        ic: kindInfo(c)[0],
+        t: mark(shortT(T, 34)),
+        d: more ? around(more) : null,
+        from: { ic: app.shelf[b.id] ? 'park' : bIcon(b), t: b.name },
+      })),
+  };
 }
 
 export const goHit = (k) => {

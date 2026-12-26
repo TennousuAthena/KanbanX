@@ -1,45 +1,49 @@
+import LaneHead from './LaneHead.svelte';
+import Inline from '../ui/Inline.svelte';
 import { agentState } from '../../core/agents.ts';
-import { board, live, nameOf } from '../../core/context.ts';
-import { icon } from '../../core/icons.ts';
+import { board, live } from '../../core/context.ts';
 import { ST } from '../../core/labels.ts';
 import { nh } from '../../core/layout.ts';
 import { isUnread, laneThreads, msgCount, openOnly } from '../../core/threads.ts';
-import { esc } from '../../core/util.ts';
-import { av, MOOD_OF } from '../mates/face.ts';
-import { LANE_WHY, word } from '../ui/notes.ts';
-import { setHTML } from '../ui/patch.ts';
+import { MOOD_OF } from '../mates/face.ts';
+import { LANE_WHY } from '../ui/notes.ts';
+import { show } from '../ui/show.svelte.ts';
+import { avatar, ic, tag } from '../ui/views.ts';
 
-function headHTML(k) {
+/* 工作线的标题：头像、名字、现在在做什么，指着时露出留言、暂停、收起 */
+export type LaneView = ReturnType<typeof laneView>;
+function laneView(k: string) {
   const L = board.laneDef[k],
     m = board.view.meta[k],
-    on = live(),
-    ts = openOnly(laneThreads(board.view, k)),
-    n = msgCount(ts);
-  let sub = '';
-  if (L.agent) {
-    const st = agentState(board.view, L.agent),
-      [, t, ic] = ST[st.state],
-      tx =
-        { run: st.text + (st.more > 0 ? ` · 另有 ${st.more}` : ''), wait: st.text, blocked: st.text }[st.state] || '';
-    sub = `<span class="frame-s fs-${st.state}" title="${t}">${st.state === 'run' ? '' : icon(ic)}${esc(tx)}</span>${tx || !board.actors[k].job ? '' : `<span class="frame-n kl">${esc(board.actors[k].job)}</span>`}`;
+    job = (L.agent && board.actors[k].job) || '',
+    st = L.agent ? agentState(board.view, L.agent) : null,
+    open = openOnly(laneThreads(board.view, k));
+  let now = null;
+  if (st) {
+    const [, t, ic] = ST[st.state],
+      more = st.state === 'run' && st.more > 0 ? ` · 另有 ${st.more}` : '';
+    now = {
+      st: st.state as string,
+      title: t as string,
+      ic: st.state === 'run' ? '' : (ic as string),
+      t: ['run', 'wait', 'blocked'].includes(st.state) ? (st.text || '') + more : '',
+    };
   }
-  const stNow = L.agent ? agentState(board.view, L.agent) : null;
-  return (
-    (L.agent
-      ? `<button class="av-b" data-pick="a:${k}" title="${esc(nameOf(k))}" data-why="${esc((board.actors[k].job ? '负责' + board.actors[k].job + '。' : '') + '点击更换形象')}">${av(k, false, '', MOOD_OF[stNow.state]).replace(/ title="[^"]*"/, '')}</button>`
-      : `<span class="fi">${icon(k === 'anchor' ? 'goal' : 'decision')}</span>`) +
-    `<span class="frame-t" data-lt="${k}" title="双击重命名">${esc(m.title)}</span>${L.agent ? '' : `<span class="frame-n kl">${LANE_WHY[k]}</span>`}${sub}` +
-    (on
-      ? `<span class="frame-tools"><button class="ft${ts.some(isUnread) ? ' new' : ''}" data-lact="comment" data-lane="${k}" title="${L.agent ? '留言' : '评论'}">${icon('comment')}${n || ''}</button>` +
-        (L.agent
-          ? `<button class="ft${m.paused ? ' on' : ''}" data-lact="pause" data-lane="${k}" title="${m.paused ? '继续' : '暂停'}">${icon(m.paused ? 'play' : 'pause')}</button>`
-          : '') +
-        (k !== 'anchor' && board.view.lanes[k].length
-          ? `<button class="ft fs" data-fold="row:${k}" title="${board.shut[k] ? '展开此工作线' : '收起此工作线'}">${icon(board.shut[k] ? 'down' : 'upc')}</button>`
-          : '') +
-        '</span>'
-      : '')
-  );
+  return {
+    k,
+    who: st ? avatar(k, false, '', MOOD_OF[st.state]) : null,
+    ic: k === 'anchor' ? 'goal' : 'decision',
+    t: m.title as string,
+    why: st ? '' : (LANE_WHY[k] as string),
+    now,
+    job,
+    on: live(),
+    n: msgCount(open),
+    fresh: open.some(isUnread),
+    paused: !!m.paused,
+    fold: k !== 'anchor' && board.view.lanes[k].length > 0,
+    shut: !!board.shut[k],
+  };
 }
 
 export function renderFrames() {
@@ -67,13 +71,12 @@ export function renderFrames() {
       host.append(el, tile);
       f = board.frameEls[k] = { el, hd: el.firstChild, tile };
     }
-    const h = headHTML(k);
-    if (!f.renaming) setHTML(f.hd, h);
+    if (!f.renaming) show(f.hd, LaneHead, laneView(k));
     const add =
       k === 'anchor' && noGoal
         ? ['goal', '目标']
         : [board.laneDef[k].kind === 'plan' ? 'task' : board.laneDef[k].kind, board.laneDef[k].add];
-    setHTML(f.tile, icon('plus') + icon(add[0]) + word(add[1]));
+    show(f.tile, Inline, [ic('plus'), ic(add[0]), tag('b', add[1], 'kl')]);
     if (f.tile._t !== add[1]) {
       f.tile._t = add[1];
       f.tile.title = '添加' + add[1];
@@ -90,7 +93,7 @@ export function renderFrames() {
     const tile = document.createElement('button');
     tile.className = 'tile plus';
     tile.dataset.lact = 'agent';
-    tile.innerHTML = icon('plus') + icon('agent') + word('Agent');
+    show(tile, Inline, [ic('plus'), ic('agent'), tag('b', 'Agent', 'kl')]);
     tile.title = '添加 Agent';
     tile.dataset.why = '为此看板添加一个 agent';
     host.append(tile);

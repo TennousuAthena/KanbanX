@@ -1,3 +1,4 @@
+import Inline from '../ui/Inline.svelte';
 import { board, live } from '../../core/context.ts';
 import { verb } from '../../core/describe.ts';
 import { icon } from '../../core/icons.ts';
@@ -9,9 +10,10 @@ import { commitEdit } from '../edit/form.ts';
 import { av } from '../mates/face.ts';
 import { closePop } from '../popover/pop.ts';
 import { ui } from '../state.ts';
-import { solid } from '../ui/icon.ts';
 import { setHTML, setText } from '../ui/patch.ts';
+import { show } from '../ui/show.svelte.ts';
 import { verbIc } from '../ui/verbs.ts';
+import { ic } from '../ui/views.ts';
 import { endTour } from '../views/tour.ts';
 import { fitAll } from './camera.ts';
 import { scheduleRender } from './flags.ts';
@@ -86,7 +88,7 @@ export function stopPlay() {
   if (ui.playing) {
     clearInterval(ui.playing);
     ui.playing = null;
-    $('#tl-play').innerHTML = solid('play');
+    show($('#tl-play'), Inline, [ic('play', true)]);
   }
 }
 
@@ -97,7 +99,7 @@ export function togglePlay() {
   }
   let k = live() ? 0 : board.histAt;
   if (k >= board.log.length - 1) k = 0;
-  $('#tl-play').innerHTML = solid('pause');
+  show($('#tl-play'), Inline, [ic('pause', true)]);
   ui.playing = -1;
   enterHistory(k);
   fitAll(500);

@@ -1,8 +1,9 @@
+import Inline from '../ui/Inline.svelte';
 import { pauseAgent } from '../../core/actions.ts';
 import { pickUp, putDown, whenPicks } from '../../core/calls.ts';
 import { allBoards, app, board, inBoard, laneSetup, later, nameOf, projOf } from '../../core/context.ts';
 import { openTask } from '../../core/graph.ts';
-import { bIcon, guessIcon, icon, pIcon } from '../../core/icons.ts';
+import { bIcon, guessIcon, pIcon } from '../../core/icons.ts';
 import { LX } from '../../core/layout.ts';
 import { emit, project, setRead, snapshot } from '../../core/log.ts';
 import { shapesFor } from '../../core/looks.ts';
@@ -28,8 +29,9 @@ import { closePop } from '../popover/pop.ts';
 import { openThread } from '../popover/thread.ts';
 import { openStance } from '../sidebar/keep.ts';
 import { ui } from '../state.ts';
-import { setHTML } from '../ui/patch.ts';
+import { show } from '../ui/show.svelte.ts';
 import { say } from '../ui/toast.ts';
+import { ic, tag } from '../ui/views.ts';
 import { renderBoard, settle } from './make.ts';
 import { paintSheets } from './paint.ts';
 import { pickFor, renameBoard, renameLane, renameProj } from './rename.ts';
@@ -165,7 +167,7 @@ export function paintShelf() {
   const n = Object.keys(app.shelf).length,
     el = $('#shelf');
   el.hidden = !n || app.mode !== 'wall';
-  if (n) setHTML(el, `${icon('park')}<span>已归档</span>${n}<span>个</span>`);
+  if (n) show(el, Inline, [ic('park'), tag('span', '已归档'), String(n), tag('span', '个')]);
 }
 
 export function delBoard(b) {

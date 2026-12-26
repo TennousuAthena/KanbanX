@@ -11,7 +11,6 @@ import { $ } from '../dom.ts';
 import { liveDoc } from '../live/live.ts';
 import { noteDoc } from '../notes/play.ts';
 import { samples } from '../samples.ts';
-import { none } from '../sidebar/inbox.ts';
 import { ui } from '../state.ts';
 import { show } from '../ui/show.svelte.ts';
 import { say } from '../ui/toast.ts';

@@ -17,3 +17,16 @@ export const spent = (at: number): AgoView => ({ at, t: fmtSpan(nowView() - at),
 /* 卡片上的按钮：做什么、带什么值、图标、名字、是不是首选 */
 export type ActView = { a: string; v: string | number; ic: string; t: string; on?: boolean };
 export const act = (a: string, v: string | number, ic: string, t: string, on = false): ActView => ({ a, v, ic, t, on });
+
+/* 图标、文字、带标签的文字，按次序排成一小段，给 Inline.svelte 用 */
+export type Bit =
+  | string
+  | { ic: string; solid?: boolean; cls?: string }
+  | { tag: 'b' | 'span' | 'kbd' | 'i' | 'small'; t: string; cls?: string }
+  | { undo: true }; // undo 是“撤销”按钮
+export const ic = (k: string, solid = false, cls?: string): Bit => ({ ic: k, solid, cls });
+export const tag = (tag: 'b' | 'span' | 'kbd' | 'i' | 'small', t: string | number = '', cls?: string): Bit => ({
+  tag,
+  t: String(t),
+  cls,
+});

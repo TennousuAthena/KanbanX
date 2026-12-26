@@ -15,7 +15,6 @@ import { kindVar } from '../canvas/minimap.ts';
 import { links } from '../cards/view.ts';
 import { $, vpRect } from '../dom.ts';
 import { commitEdit } from '../edit/form.ts';
-import { none } from '../sidebar/inbox.ts';
 import { show } from '../ui/show.svelte.ts';
 import { say } from '../ui/toast.ts';
 import { switchTo } from '../wall/switch.ts';

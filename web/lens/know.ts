@@ -1,3 +1,4 @@
+import Policy from './Policy.svelte';
 import { oneLine } from '../../core/cards.ts';
 import { app, board, inBoard, nameOf } from '../../core/context.ts';
 import { bIcon, icon } from '../../core/icons.ts';
@@ -13,14 +14,12 @@ import { closePop } from '../popover/pop.ts';
 import { ui } from '../state.ts';
 import { note } from '../ui/notes.ts';
 import { setHTML } from '../ui/patch.ts';
+import { show } from '../ui/show.svelte.ts';
 import { closeHelp } from '../views/help.ts';
 import { closeSwitch } from '../wall/switcher.ts';
 import { each, keyed } from './lens.ts';
 
 /* ---------- 要你知道：一页看完，不用一件一件点 ---------- */
-const polSeg = (k) =>
-  `<span class="seg2 pol">${POL.map(([v, t]) => `<button data-pol="${k}" data-v="${v}" class="${polOf(k) === v ? 'on' : ''}">${t}</button>`).join('')}</span>`;
-
 export function lensKnow(host) {
   const list = each((b) => knowOf(board.state).map((n) => ({ b, n })))
       .flat()
@@ -71,19 +70,19 @@ export function lensKnow(host) {
   );
 }
 
+export type PolicyView = { k: string; t: string; d: string; pick: { v: string; t: string; on: boolean }[] }[];
 /* 什么事要找我：每一类自己定。写进摘要，agent 照着做 */
 export function paintPolicy() {
-  $('#help').innerHTML =
-    `<div class="hp pl"><header><h2>通知规则</h2><button class="tbi" data-hp="x" title="关闭 Esc">${icon('x')}</button></header><p class="pl-n">存在疑问或需要提供材料时，始终会事先确认。以下类别可自行设定。</p><div class="pl-b">${Object.entries(
-      TELL,
-    )
-      .map(
-        ([k, [t, d]]) =>
-          `<div class="pl-r"><span>${icon(k)}</span><div><b>${t}</b><small>${d}</small></div>${polSeg(k)}</div>`,
-      )
-      .join(
-        '',
-      )}</div><footer><p class="pl-n"><b>事先确认</b>：暂停执行，等待确认。<b>事后告知</b>：执行后通知。<b>仅作记录</b>：不通知，仅保留记录。</p></footer></div>`;
+  show(
+    $('#help'),
+    Policy,
+    Object.entries<any>(TELL).map(([k, [t, d]]) => ({
+      k,
+      t,
+      d,
+      pick: POL.map(([v, t]) => ({ v, t, on: polOf(k) === v })),
+    })),
+  );
   $('#help').hidden = false;
 }
 

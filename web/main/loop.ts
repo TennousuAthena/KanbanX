@@ -17,12 +17,13 @@ import { renderRel } from '../popover/rel.ts';
 import { renderThread } from '../popover/thread.ts';
 import { placeToolbar, renderToolbar } from '../popover/toolbar.ts';
 import { tickCalls } from '../sidebar/keep.ts';
+import { renderPanel } from '../sidebar/sidebar.ts';
 import { ui } from '../state.ts';
 import { HT, tipHide } from '../ui/tips.ts';
 import { markSeen } from '../views/away.ts';
 import { applyCam, camFromU, landLabels, paintCam, uFromCam } from '../wall/camera.ts';
 import { renderBoard } from '../wall/make.ts';
-import { refreshWall, renderPanel } from '../wall/paint.ts';
+import { refreshWall } from '../wall/paint.ts';
 import { seatPlus, stepTiles } from '../wall/wall.ts';
 
 export function relayout() {

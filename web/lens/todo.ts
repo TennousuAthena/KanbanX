@@ -34,13 +34,13 @@ import { $$ } from '../dom.ts';
 import { CALM } from '../env.ts';
 import { av } from '../mates/face.ts';
 import { REL_H, relDesc, relGroups } from '../popover/rel.ts';
+import { elsewhere } from '../sidebar/sidebar.ts';
 import { ui } from '../state.ts';
 import { solid } from '../ui/icon.ts';
 import { note } from '../ui/notes.ts';
 import { setHTML } from '../ui/patch.ts';
 import { say } from '../ui/toast.ts';
 import { checkDo, checkEnd, checkGo, checkHTML } from '../views/check.ts';
-import { elsewhere } from '../wall/paint.ts';
 import { each, renderLens, scope } from './lens.ts';
 
 /* ---------- 待处理：一次只看一件，处理完自动到下一件 ---------- */

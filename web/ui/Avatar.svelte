@@ -6,6 +6,6 @@
   let { m }: { m: AvatarView } = $props();
 </script>
 
-<i class={['av', m.face && 'bot', m.sm && 'sm', m.cls]} style="--c:{m.c}" title={m.t}>
+<i class={['av', m.face && 'bot', m.sm && 'sm', m.cls]} style="--c:{m.c}" title={m.t || undefined}>
   {#if m.face}<svg class="face" aria-hidden="true"><use href="#{m.face}" /></svg>{:else}<Icon k={m.ic} solid />{/if}
 </i>

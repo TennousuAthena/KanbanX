@@ -4,13 +4,44 @@ import { emit } from '../../core/log.ts';
 import { did } from '../../core/undo.ts';
 import { wDid } from '../actions/undo.ts';
 import { scheduleRender } from '../canvas/flags.ts';
-import { $, $$ } from '../dom.ts';
+import { $ } from '../dom.ts';
 import { saveIndex } from '../main/boot.ts';
 import { pickLook } from '../mates/look.ts';
 import { pickIcon } from '../popover/icon.ts';
-import { dropHTML } from '../ui/patch.ts';
+import { ui } from '../state.ts';
 import { renderCrumb } from './crumb.ts';
+import { paintSheets } from './paint.ts';
+import { renderSwitch } from './switcher.ts';
 import { PDOM } from './wall.ts';
+
+/* 就地改名：元素自己变成输入框。回车、点别处是确定，Esc 是算了。
+   改完把组件原来的文字节点还回去，之后它照常更新 */
+function editName(el: HTMLElement, was: string, max: number, done: (v: string) => void) {
+  const kids = [...el.childNodes];
+  el.contentEditable = 'true';
+  el.textContent = was;
+  el.focus({ preventScroll: true });
+  getSelection().selectAllChildren(el);
+  let over = false;
+  const end = (ok: boolean) => {
+    if (over) return;
+    over = true;
+    el.onkeydown = el.onblur = null;
+    el.contentEditable = 'false';
+    const v = el.textContent.trim().slice(0, max);
+    el.replaceChildren(...kids);
+    done((ok && v) || was);
+  };
+  el.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault();
+      end(e.key === 'Enter');
+    }
+  };
+  el.onblur = () => end(true);
+}
 
 /* ---------- 工作线改名 ---------- */
 export function renameLane(k) {
@@ -19,16 +50,9 @@ export function renameLane(k) {
   if (!el || f.renaming || !live() || app.inBack || app.mode === 'wall') return;
   const old = board.state.meta[k].title;
   f.renaming = true;
-  el.contentEditable = 'true';
-  el.focus({ preventScroll: true });
-  getSelection().selectAllChildren(el);
-  const end = (ok) => {
-    if (!f.renaming) return;
+  editName(el, old, 16, (v) => {
     f.renaming = false;
-    dropHTML(f.hd);
-    el.contentEditable = 'false';
-    const v = el.textContent.trim().slice(0, 16);
-    if (ok && v && v !== old) {
+    if (v !== old) {
       const go = (x) => emit({ type: 'lane', by: 'user', lane: k, patch: { title: x } });
       go(v);
       did(
@@ -38,54 +62,20 @@ export function renameLane(k) {
       );
     }
     scheduleRender();
-  };
-  el.onkeydown = (e) => {
-    e.stopPropagation();
-    if (e.isComposing || e.keyCode === 229) return;
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      end(true);
-    }
-    if (e.key === 'Escape') end(false);
-  };
-  el.onblur = () => end(true);
+  });
 }
 
-/* ---------- 改名：双击名字，或者点铅笔 ---------- */
+/* ---------- 看板、项目改名：双击名字，或者点铅笔 ---------- */
 function inlineRename(el, old, set) {
-  if (!el || el.isContentEditable) return;
-  el.contentEditable = 'true';
-  el.textContent = old;
-  el.focus({ preventScroll: true });
-  getSelection().selectAllChildren(el);
-  const end = (ok) => {
-    if (!el.isContentEditable) return;
-    el.onkeydown = el.onblur = null;
-    el.contentEditable = 'false';
-    const v = el.textContent.trim().slice(0, 14);
-    el.textContent = ok && v ? v : old;
-    set(ok && v ? v : old);
-  };
-  el.onkeydown = (e) => {
-    e.stopPropagation();
-    if (e.isComposing || e.keyCode === 229) return;
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      end(true);
-    }
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      end(false);
-    }
-  };
-  el.onblur = () => end(true);
+  if (el && !el.isContentEditable) editName(el, old, 14, set);
 }
 
 export const redrawNames = () => {
-  for (const e of [...$$('.sheet-hd'), ...$$('.plabel'), $('#cr-in')]) e._h = '';
   app.wallDirty = true;
   app.wallAt = 0;
   renderCrumb();
+  paintSheets();
+  if (ui.switcher) renderSwitch();
   saveIndex();
 };
 

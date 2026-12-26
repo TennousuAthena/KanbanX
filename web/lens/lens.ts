@@ -24,6 +24,7 @@ import { cardAct } from '../main/actions.ts';
 import { closePop } from '../popover/pop.ts';
 import { openRel } from '../popover/rel.ts';
 import { openThread } from '../popover/thread.ts';
+import { paintPills } from '../sidebar/pills.ts';
 import { ui } from '../state.ts';
 import { note } from '../ui/notes.ts';
 import { putBefore, setHTML } from '../ui/patch.ts';
@@ -76,7 +77,7 @@ export const scope = () => (ui.lens.all || app.mode === 'wall' ? allBoards() : [
 export const each = (fn) => scope().map((b) => inBoard(b, () => fn(b)));
 
 /* 一排选项里，高亮块从原来那格滑到现在这格 */
-function thumb(btn, was) {
+export function thumb(btn, was) {
   if (!btn || !was || CALM) return;
   const r = btn.getBoundingClientRect(),
     l = was.left - r.left,
@@ -161,7 +162,7 @@ export function openLens(k, o = {}) {
     lensLeave(shot, dir);
     lensEnter(dir, (x) => shot.at[x]);
   } else lensEnter(dir, boardRect, { cover: 1 });
-  pillsOn();
+  paintPills();
   L.focus({ preventScroll: true });
 }
 
@@ -181,7 +182,7 @@ export function closeLens(quick) {
   if (document.activeElement && L.contains(document.activeElement)) document.activeElement.blur();
   ui.lens = null;
   $('#app').classList.remove('lens');
-  pillsOn();
+  paintPills();
   renderAway();
   scheduleRender();
   wasGone();
@@ -215,22 +216,6 @@ export function closeLens(quick) {
     for (const x of restIn(el)) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: 'forwards' });
   } // 白板在菜单最左边，内容往右边退
   setTimeout(end, 310);
-}
-
-export function pillsOn() {
-  const P = $('#pills'),
-    k = ui.lens ? ui.lens.k : 'board',
-    old = $('.on', P);
-  if (old && old.dataset.lens === k) return;
-  const was = old && old.getBoundingClientRect();
-  let cur = null;
-  $$('[data-lens]', P).forEach((p) => {
-    const on = p.dataset.lens === k;
-    if (on) cur = p;
-    p.classList.toggle('on', on);
-    p.setAttribute('aria-pressed', on);
-  });
-  thumb(cur, was);
 }
 
 export function renderLens() {

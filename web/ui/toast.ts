@@ -1,18 +1,21 @@
+import Toast from './Toast.svelte';
+import Inline from './Inline.svelte';
 import { app, board, LISTENERS } from '../../core/context.ts';
 import { addedText } from '../../core/describe.ts';
-import { bIcon, icon } from '../../core/icons.ts';
+import { bIcon } from '../../core/icons.ts';
 import { setRead } from '../../core/log.ts';
 import { mdPlain } from '../../core/md.ts';
 import { firstSay, TELL } from '../../core/tells.ts';
 import { undoOn } from '../../core/undo.ts';
-import { esc, shortT } from '../../core/util.ts';
+import { shortT } from '../../core/util.ts';
 import { focusCard } from '../canvas/camera.ts';
 import { $, $$ } from '../dom.ts';
 import { openLens } from '../lens/lens.ts';
-import { av } from '../mates/face.ts';
 import { openTid, threadShown } from '../popover/thread.ts';
 import { switchTo } from '../wall/switch.ts';
 import { HELD, holdIt } from './quiet.ts';
+import { clear, show } from './show.svelte.ts';
+import { avatar, type AvatarView, type Bit, tag } from './views.ts';
 
 /* ---------- 提示：右上角是 agent 的消息，底部是你刚做的操作 ---------- */
 /* 你正忙着就先攒着，闲下来再弹 */
@@ -23,27 +26,45 @@ export function toast(o) {
   } else showToast(o);
 }
 
+export type ToastView = { ic: string; t: string; who: AvatarView; from: { ic: string; t: string } | null; d: string };
 export function showToast(o) {
   const el = document.createElement('div');
   el.className = 'toast';
   el.style.setProperty('--c', o.c);
-  el.innerHTML = `<div class="tt"><span class="kd" style="--acc:var(--c)">${icon(o.ic)}</span>${o.title}${av(o.by, true)}${o.at ? `<span class="at-b">${icon(bIcon(o.b))}${esc(o.at)}</span>` : ''}<button class="mini" data-x title="关闭">${icon('x')}</button></div><div class="tb"><span>${esc(shortT(o.body, 46))}</span><button class="btn icon" data-go title="查看">${icon('go')}</button></div>`;
-  const kill = () => {
-    el.classList.add('out');
-    setTimeout(() => el.remove(), 300);
-  };
-  el.querySelector('[data-x]').onclick = kill;
-  el.querySelector('[data-go]').onclick = () => {
-    kill();
-    o.go();
+  show(el, Toast, {
+    ic: o.ic,
+    t: o.title,
+    who: avatar(o.by, true),
+    from: o.at ? { ic: bIcon(o.b), t: o.at } : null,
+    d: shortT(o.body, 46),
+  });
+  const drop = () => {
+      clear(el);
+      el.remove();
+    },
+    kill = () => {
+      el.classList.add('out');
+      setTimeout(drop, 300);
+    };
+  el.onclick = (e) => {
+    const t = e.target as Element;
+    if (t.closest('[data-x]')) kill();
+    if (t.closest('[data-go]')) {
+      kill();
+      o.go();
+    }
   };
   $('#toasts').prepend(el);
   setTimeout(kill, 8000);
   $$('.toast')
     .slice(3)
-    .forEach((x) => x.remove());
+    .forEach((x) => {
+      clear(x);
+      x.remove();
+    });
 }
 
+const UNDO_BTN: Bit = { undo: true };
 let SAY_T = 0;
 
 export let SAY_UNDO = null;
@@ -58,7 +79,7 @@ export function say(text, canUndo) {
           if (app.boards[b.id]) undoOn(b);
         }; // 哪怕已经换了看板，撤的也是当时那件事
   const el = $('#say');
-  el.innerHTML = `<span>${esc(text)}</span>${canUndo ? `<button data-undo="1">${icon('undo')}撤销</button>` : ''}`;
+  show(el, Inline, [tag('span', text), ...(canUndo ? [UNDO_BTN] : [])]);
   el.hidden = true;
   void el.offsetWidth;
   el.hidden = false;
