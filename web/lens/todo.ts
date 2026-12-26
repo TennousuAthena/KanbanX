@@ -29,7 +29,7 @@ import { kindVar } from '../canvas/minimap.ts';
 import { metricsHTML, needHTML, outHTML } from '../cards/card.ts';
 import { barChart } from '../cards/chart.ts';
 import { diffHTML } from '../cards/parts.ts';
-import { filesHTML } from '../cards/text.ts';
+import { filesHTML } from '../cards/old-text.ts';
 import { $$ } from '../dom.ts';
 import { msgHTML } from '../drawer/detail.ts';
 import { CALM } from '../env.ts';

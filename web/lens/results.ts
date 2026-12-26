@@ -11,7 +11,7 @@ import { DAYS, fmtDur, fmtNear, inDay, mmdd } from '../../core/time.ts';
 import { esc, last } from '../../core/util.ts';
 import { metricsHTML } from '../cards/card.ts';
 import { barChart } from '../cards/chart.ts';
-import { filesHTML } from '../cards/text.ts';
+import { filesHTML } from '../cards/old-text.ts';
 import { each, keyed, packGrid } from './lens.ts';
 import { av } from '../mates/face.ts';
 import { ui } from '../state.ts';

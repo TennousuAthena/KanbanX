@@ -14,7 +14,6 @@ import { placeNew } from './new.ts';
 import { relayout, renderAll } from '../main/loop.ts';
 import { av } from '../mates/face.ts';
 import { finishNote, noteKey, seeEdit } from '../notes/edit.ts';
-import { noteEditHTML } from '../notes/note.ts';
 import { openMedia } from '../notes/viewer.ts';
 import { closePop } from '../popover/pop.ts';
 import { ui } from '../state.ts';
@@ -83,7 +82,6 @@ function rowHTML(type, v, i) {
 const ADD_ZH = { steps: '步骤', opts: '选项', list: '方案' };
 
 export function editHTML(c) {
-  if (c.kind === 'note') return noteEditHTML(c);
   const [ik, label] = kindInfo(c),
     nw = c.id === 'new',
     v = board.edit.orig;

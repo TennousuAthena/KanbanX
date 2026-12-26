@@ -18,7 +18,7 @@ import { fmtDur } from '../../core/time.ts';
 import { undoOn } from '../../core/undo.ts';
 import { esc, shortT } from '../../core/util.ts';
 import { needHTML } from '../cards/card.ts';
-import { para, txt } from '../cards/text.ts';
+import { para, txt } from '../cards/old-text.ts';
 import { $, $$ } from '../dom.ts';
 import { each, keyed, renderLens, scope } from './lens.ts';
 import { av } from '../mates/face.ts';

@@ -24,6 +24,7 @@
     "bloub": "node scripts/bloub.mjs && vite build"
   },
   "devDependencies": {
+    "@sveltejs/ts-content-mapper": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/node": "^26.6.12",
     "prettier": "^3.10.3",

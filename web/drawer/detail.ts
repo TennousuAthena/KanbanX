@@ -13,7 +13,7 @@ import { kindVar } from '../canvas/minimap.ts';
 import { outHTML } from '../cards/card.ts';
 import { diffHTML, kd } from '../cards/parts.ts';
 import { tellBtns } from '../cards/tell.ts';
-import { para } from '../cards/text.ts';
+import { para } from '../cards/old-text.ts';
 import { $ } from '../dom.ts';
 import { ctHTML } from './comments.ts';
 import { av } from '../mates/face.ts';

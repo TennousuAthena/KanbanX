@@ -1,7 +1,6 @@
 import { what } from '../../core/cards.ts';
 import { app, board } from '../../core/context.ts';
 import { FOLD_ZH, foldsOf, spanOf } from '../../core/folds.ts';
-import { icon } from '../../core/icons.ts';
 import { esc, last } from '../../core/util.ts';
 import { CAM, flyTo } from './camera.ts';
 import { redraw, view } from './cards.ts';
@@ -101,26 +100,53 @@ export const saveSoon = () => {
   }, 600);
 };
 
-export function itemHTML(it) {
+export type FoldView = {
+  k: string;
+  key: string;
+  shape: 'grip' | 'bar' | 'row' | 'stack';
+  title: string;
+  why: string;
+  cls: string;
+  n: number;
+  t: string;
+  more: string;
+  ic: string;
+  dots: string[];
+};
+export function foldView(it): FoldView {
   const C = it.ids.map((id) => board.view.cards[id]).filter(Boolean),
-    n = C.length;
+    n = C.length,
+    col = it.lane === 'anchor',
+    names = (L) => L.map(what).join('、'),
+    dots = () => C.slice(-60).map(kindVar),
+    v: FoldView = {
+      k: it.k,
+      key: it.key,
+      shape: 'stack',
+      title: `展开 ${n} 张`,
+      why: '',
+      cls: '',
+      n,
+      t: '',
+      more: '',
+      ic: '',
+      dots: [],
+    };
   if (it.k === 'grip')
-    return `<button class="gr" data-fold="${it.key}" title="收起 ${n} 张">${icon(it.lane === 'anchor' ? 'upc' : 'left')}<span>${it.day ? spanOf(C) : '收起'}</span></button>`;
-  const dots = C.slice(-60)
-    .map((c) => `<i style="--c:var(${kindVar(c)})"></i>`)
-    .join('');
-  if (it.k === 'bar') return `<button class="br" data-fold="${it.key}" title="展开此工作线">${dots}</button>`;
-  const names = C.slice(-4).reverse().map(what).join('、'),
-    tip = `title="展开 ${n} 张" data-why="${esc(it.type === 'q' ? '后续：' + C.slice(0, 4).map(what).join('、') : '最近：' + names)}"`;
-  if (it.lane === 'anchor')
-    return `<button class="sk row" data-fold="${it.key}" ${tip}>${icon('fold')}<span class="sk-t">其余 ${n} 条</span>${icon('down')}</button>`;
-  const k = (x) => C.filter((c) => c.kind === x).length,
-    nr = k('result');
-  return (
-    `<button class="sk${it.day ? ' day' : ''}${it.type === 'z' ? ' aside' : ''}" data-fold="${it.key}" ${tip}><span class="sk-h">${it.day ? '' : icon('fold')}<b>${n}</b>${icon('right', 'go')}</span><span class="sk-t">${it.day ? spanOf(C) : FOLD_ZH[it.type]}</span>` +
-    (it.day
+    return { ...v, shape: 'grip', title: `收起 ${n} 张`, t: it.day ? spanOf(C) : '收起', ic: col ? 'upc' : 'left' };
+  if (it.k === 'bar') return { ...v, shape: 'bar', title: '展开此工作线', dots: dots() };
+  v.why = it.type === 'q' ? '后续：' + names(C.slice(0, 4)) : '最近：' + names(C.slice(-4).reverse());
+  if (col) return { ...v, shape: 'row', t: `其余 ${n} 条` };
+  const nr = C.filter((c) => c.kind === 'result').length;
+  return {
+    ...v,
+    cls: [it.day && 'day', it.type === 'z' && 'aside'].filter(Boolean).join(' '),
+    t: it.day ? spanOf(C) : FOLD_ZH[it.type],
+    ic: it.day ? '' : 'fold',
+    more: it.day
       ? ''
-      : `<span class="sk-d">${it.type === 'q' ? `下一项：${esc(what(C[0]))}` : it.type === 'z' ? esc(what(C[0])) : spanOf(C)}${it.type === 'h' && nr ? ` · ${nr} 个结果` : ''}</span>`) +
-    `<span class="sk-m">${dots}</span></button>`
-  );
+      : (it.type === 'q' ? `下一项：${what(C[0])}` : it.type === 'z' ? what(C[0]) : spanOf(C)) +
+        (it.type === 'h' && nr ? ` · ${nr} 个结果` : ''),
+    dots: dots(),
+  };
 }

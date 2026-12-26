@@ -14,5 +14,6 @@
     "skipLibCheck": true,
     "strict": false
   },
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "include": ["core", "web", "demo", "server", "vite.config.ts"]
 }

@@ -8,7 +8,7 @@ import { mdPlain } from '../../core/md.ts';
 import { firstSay } from '../../core/tells.ts';
 import { isUnread, msgCount } from '../../core/threads.ts';
 import { esc, shortT } from '../../core/util.ts';
-import { isLong, txt } from './text.ts';
+import { isLong, txt } from './old-text.ts';
 import { av } from '../mates/face.ts';
 import { solid } from '../ui/icon.ts';
 import { note, word } from '../ui/notes.ts';

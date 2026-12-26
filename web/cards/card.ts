@@ -19,7 +19,7 @@ import { relN, waitRow } from './deps.ts';
 import { farLead, fld, footHTML, impactHTML, kd, lbl, okBtn, ownBox, pa, pin } from './parts.ts';
 import { stepsFlow } from './steps.ts';
 import { tellHTML } from './tell.ts';
-import { filesHTML, isLong, para, txt } from './text.ts';
+import { filesHTML, isLong, para, txt } from './old-text.ts';
 import { av } from '../mates/face.ts';
 import { noteHTML, stripHTML } from '../notes/note.ts';
 import { solid } from '../ui/icon.ts';

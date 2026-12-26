@@ -1,3 +1,6 @@
+import NoteEdit from './NoteEdit.svelte';
+import { noteEdit } from './view.ts';
+import { show } from '../ui/show.svelte.ts';
 import { removeCard, userEdit } from '../../core/actions.ts';
 import { board, live } from '../../core/context.ts';
 import { emit, snapshot } from '../../core/log.ts';
@@ -8,7 +11,6 @@ import { clamp, same, uid } from '../../core/util.ts';
 import { CAM } from '../canvas/camera.ts';
 import { $, $$, vpRect } from '../dom.ts';
 import { commitEdit, sizeEdit } from '../edit/form.ts';
-import { NOTE_PH, mediaHTML } from './note.ts';
 import { pickMedia } from './place.ts';
 import { ui } from '../state.ts';
 import { applyCam } from '../wall/camera.ts';
@@ -52,10 +54,7 @@ export function paintNoteEdit() {
   const el = board.edit && board.els[board.edit.id],
     c = board.edit && (board.edit.id === 'new' ? board.fresh && board.fresh.card : board.state.cards[board.edit.id]);
   if (!el || !c || !$('.np.ed', el)) return;
-  $('.np-med', el).innerHTML = mediaHTML(c, board.edit.media, true);
-  $('.np', el).className = 'np ed' + toneCls(board.edit.tone);
-  $('textarea', el).placeholder = board.edit.media.length ? '添加说明，支持 Markdown' : NOTE_PH;
-  $$('.np-tn button', el).forEach((b) => b.classList.toggle('on', b.dataset.v === (board.edit.tone || '')));
+  show(el, NoteEdit, noteEdit(c, noteTall()));
   sizeEdit();
   seeEdit();
 }

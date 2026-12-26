@@ -41,7 +41,7 @@ export function stillOf(eng, t) {
 /* 定格的脸：同一个造型加表情只画一次，到处引用 */
 const FACES = {};
 
-function faceId(shape, mood = 'face') {
+export function faceId(shape, mood = 'face') {
   const id = `f-${shape}-${mood}`;
   if (FACES[id]) return id;
   FACES[id] = 1;

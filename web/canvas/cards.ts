@@ -1,3 +1,13 @@
+import Card from '../cards/Card.svelte';
+import { cardView } from '../cards/view.ts';
+import Note from '../notes/Note.svelte';
+import NoteEdit from '../notes/NoteEdit.svelte';
+import { noteEdit, noteView } from '../notes/view.ts';
+import { noteTall } from '../notes/edit.ts';
+import { seatVideo } from '../notes/play.ts';
+import { clear, show, together } from '../ui/show.svelte.ts';
+import Fold from './Fold.svelte';
+import { foldView } from './folds.ts';
 import { agentOff } from '../../core/cards.ts';
 import { app, board, later, live } from '../../core/context.ts';
 import { itemW } from '../../core/folds.ts';
@@ -6,14 +16,12 @@ import { agentOf, idxOf } from '../../core/lookup.ts';
 import { cardW } from '../../core/sizes.ts';
 import { laneInsert } from '../../core/state.ts';
 import { scheduleRender } from './flags.ts';
-import { itemHTML } from './folds.ts';
-import { cardHTML, changed } from '../cards/card.ts';
+import { changed } from '../cards/view.ts';
 import { $ } from '../dom.ts';
 import { editHTML } from '../edit/form.ts';
 import { CALM } from '../env.ts';
 import { noteZ } from '../notes/free.ts';
 import { ui } from '../state.ts';
-import { dropHTML, setHTML } from '../ui/patch.ts';
 import { FF } from '../views/away.ts';
 
 export const legendKey = (c) => (c.kind === 'activity' && c.status === 'done' ? 'done' : c.kind);
@@ -68,8 +76,6 @@ function cardSig(c, ix, g) {
   return h | 0;
 }
 
-const around = (c) => cardSig(c, idxOf(board.view), graphOf(board.view));
-
 const pseudo = (id) => id[0] === '§' || id[0] === '¤'; // 一叠、把手：和卡片一起摆放，但不是卡
 
 /* 卡片用 transform 定位，所以缩放要加在它后面，不能用单独的 scale 属性，那样连位置也会被缩 */
@@ -78,174 +84,180 @@ const grow = (el, k, o) => {
   el.animate([{ transform: `scale(${k})` }, { transform: 'scale(1)' }], { ...o, composite: 'add' });
 };
 
-export function syncCards(R, was) {
-  const host = board.dom.cards,
-    F = board.fl,
-    anim = ui.ready && !CALM && !app.inBack && app.mode === 'board',
-    dirty = new Set(),
-    ix = idxOf(board.view),
-    g = graphOf(board.view),
-    bk = `${board.histAt}|${ui.notes ? 1 : 0}|${board._foldVer || 0}|${board._actorSig || ''}`;
-  let nth = 0;
-  const gone = (id) => {
-    board.els[id].remove();
-    delete board.els[id];
-    delete board.vis[id];
-    delete board.heights[id];
-    delete board.natural[id];
-  };
-  for (const id in R.cards) {
-    if (F.by[id]) continue;
-    const c = R.cards[id];
-    let el = board.els[id],
-      fresh = false;
-    if (!el) {
-      el = document.createElement('div');
-      el.dataset.id = id;
+/* 画一张卡，返回内容有没有变 */
+function draw(el, c) {
+  if (c.kind !== 'note') return show(el, Card, cardView(c));
+  const fresh = show(el, Note, noteView(c));
+  if (fresh && ui.video) seatVideo(); // 正在播的视频坐回原来那一格
+  return fresh;
+}
+function openForm(el, c) {
+  if (c.kind === 'note') return show(el, NoteEdit, noteEdit(c, noteTall()));
+  clear(el);
+  el.innerHTML = editHTML(c);
+}
+
+/* 卡片外层的类名：种类、状态，加上选中、正在改、被筛掉这些临时的样子 */
+function classOf(id, c, el, ed) {
+  const pop = board.pop && board.pop.can && id !== board.pop.rel;
+  return [
+    `card k-${c.kind} s-${agentOff(c) ? 'paused' : c.status || 'none'}`,
+    board.sel === id && 'sel',
+    ((ui.tour && ui.tour.id === id) || (FF && FF.b === board && FF.id === id)) && 'lit',
+    changed(id) && 'chg',
+    ed && 'editing',
+    board.drag && board.drag.moved && board.drag.id === id && 'lifted',
+    nowish(c) && 'now',
+    c.quietAt && c.status === 'running' && 'quiet',
+    board.filter && legendKey(c) !== board.filter && 'dim',
+    pop && (board.pop.can.has(id) ? 'pickme' : 'unpick'),
+    c.parked && 'parked',
+    c.ext && c.status !== 'done' && 'ext',
+    c.need && c.status === 'open' && 'need',
+    graphOf(board.view).roots[id] && openTask(c) && 'held',
+    el._tight && 'tight',
+    el._flash && 'flash',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+const create = (key, id) => {
+  const el = document.createElement('div');
+  el.dataset[key] = id;
+  board.dom.cards.appendChild(el);
+  return (board.els[id] = el);
+};
+function gone(id) {
+  clear(board.els[id]);
+  board.els[id].remove();
+  for (const m of [board.els, board.vis, board.heights, board.natural]) delete m[id];
+}
+
+/* 一张卡：外层的类名、宽度、层次直接写在元素上，里面交给组件。返回要不要重新量高度 */
+function syncCard(id, c, el, seen) {
+  let dirty = false;
+  if (el._tuck) {
+    el._tuck = 0;
+    el._cls = '';
+  }
+  const ed = !!(board.edit && board.edit.id === id),
+    cls = classOf(id, c, el, ed);
+  if (el._cls !== cls) {
+    el.className = el._cls = cls;
+    el._tilt = c.kind === 'note';
+  }
+  if (ed) {
+    if (!el._ed) {
+      openForm(el, c);
+      el._ed = true;
       el._v = -1;
-      host.appendChild(el);
-      board.els[id] = el;
-      fresh = true;
+      dirty = true;
     }
-    if (el._tuck) {
-      el._tuck = 0;
-      el._cls = '';
-    }
-    const ed = !!(board.edit && board.edit.id === id);
-    const cls =
-      `card k-${c.kind} s-${agentOff(c) ? 'paused' : c.status || 'none'}` +
-      (board.sel === id ? ' sel' : '') +
-      ((ui.tour && ui.tour.id === id) || (FF && FF.b === board && FF.id === id) ? ' lit' : '') +
-      (changed(id) ? ' chg' : '') +
-      (ed ? ' editing' : '') +
-      (board.drag && board.drag.moved && board.drag.id === id ? ' lifted' : '') +
-      (nowish(c) ? ' now' : '') +
-      (c.quietAt && c.status === 'running' ? ' quiet' : '') +
-      (board.filter && legendKey(c) !== board.filter ? ' dim' : '') +
-      (board.pop && board.pop.can && id !== board.pop.rel ? (board.pop.can.has(id) ? ' pickme' : ' unpick') : '') +
-      (c.parked ? ' parked' : '') +
-      (c.ext && c.status !== 'done' ? ' ext' : '') +
-      (c.need && c.status === 'open' ? ' need' : '') +
-      (graphOf(board.view).roots[id] && openTask(c) ? ' held' : '') +
-      (el._tight ? ' tight' : '') +
-      (el._flash ? ' flash' : '');
-    if (el._cls !== cls) {
-      el.className = cls;
-      el._cls = cls;
-      el._tilt = c.kind === 'note';
-    }
-    if (ed) {
-      if (!el._ed) {
-        el.innerHTML = editHTML(c);
-        dropHTML(el);
-        el._ed = true;
-        el._v = -1;
-        dirty.add(id);
-      }
-    } else {
-      const sv = el._ed ? -1 : cardSig(c, ix, g);
-      if (el._ed || el._v !== sv || el._bk !== bk) {
-        const f = document.activeElement;
-        if (el._ed || !(el.contains(f) && f.tagName === 'INPUT')) {
-          if (setHTML(el, cardHTML(c))) dirty.add(id);
-          el._ed = false;
-          el._v = sv;
-          el._bk = bk;
-          el._hist = board.histAt;
-        }
+  } else {
+    const sig = el._ed ? -1 : cardSig(c, seen.ix, seen.g);
+    if (el._ed || el._v !== sig || el._bk !== seen.key) {
+      const f = document.activeElement;
+      if (el._ed || !(el.contains(f) && f.tagName === 'INPUT')) {
+        // 正在卡片里打字，先不动它
+        if (draw(el, c)) dirty = true;
+        el._ed = false;
+        el._v = sig;
+        el._bk = seen.key;
       }
     }
-    const run =
-      c.kind === 'activity' && c.status === 'running' && !ed ? (c.steps || []).length + '/' + (c.focus || 0) : null;
-    if (el._run !== run) {
-      el._run = run;
-      if (el._hold) el.style.removeProperty('--mh');
-      el._hold = run === null ? undefined : 0;
-      dirty.add(id);
-    }
-    const pg = c.kind === 'activity' && c.status !== 'done' ? Math.round((c.progress || 0) * 100) : 0;
-    if (el._pg !== pg) {
-      el.style.setProperty('--pg', pg + '%');
-      el._pg = pg;
-    }
-    const w = cardW(c);
-    if (el._w !== w) {
-      el.style.width = w + 'px';
-      el._w = w;
-      dirty.add(id);
-    }
-    const z = noteZ(c);
-    if ((el._z || '') !== z) {
-      el.style.zIndex = z;
-      el._z = z;
-    }
-    const from = fresh && was && was.by[id] && board.vis[was.by[id]];
-    if (from) {
-      board.vis[id] = { x: from.x, y: from.y };
-      if (anim)
+  }
+  const busy = c.kind === 'activity' && c.status === 'running' && !ed,
+    run = busy ? (c.steps || []).length + '/' + (c.focus || 0) : null;
+  if (el._run !== run) {
+    el._run = run;
+    if (el._hold) el.style.removeProperty('--mh');
+    el._hold = run === null ? undefined : 0;
+    dirty = true;
+  }
+  const pg = c.kind === 'activity' && c.status !== 'done' ? Math.round((c.progress || 0) * 100) : 0;
+  if (el._pg !== pg) {
+    el.style.setProperty('--pg', pg + '%');
+    el._pg = pg;
+  }
+  const z = noteZ(c);
+  if ((el._z || '') !== z) el.style.zIndex = el._z = z;
+  return resize(el, cardW(c)) || dirty;
+}
+function resize(el, w) {
+  if (el._w === w) return false;
+  el.style.width = w + 'px';
+  el._w = w;
+  return true;
+}
+
+/* 一叠收起来的卡，或者收起它们的把手 */
+function syncFold(id, it, R, was, anim) {
+  let el = board.els[id],
+    dirty = !el;
+  if (!el) {
+    el = create('fid', id);
+    el.className = 'fd fd-' + it.k + (it.lane === 'anchor' ? ' col' : '');
+    const from = was && was.by[it.ids[0]],
+      p = board.vis[(it.k === 'grip' ? '§' : '¤') + it.key] || (from && board.vis[from]);
+    if (p) board.vis[id] = { x: p.x, y: p.y };
+    if (anim) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240 });
+  }
+  el.classList.toggle(
+    'dim',
+    !!board.filter && !it.ids.some((x) => R.cards[x] && legendKey(R.cards[x]) === board.filter),
+  );
+  if (show(el, Fold, foldView(it))) {
+    const n = it.ids.length;
+    if (anim && el._n && n > el._n)
+      el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }, { transform: 'scale(1)' }], {
+        duration: 320,
+        composite: 'add',
+      });
+    el._n = n;
+    dirty = true;
+  }
+  return resize(el, itemW(R, it)) || dirty;
+}
+
+export function syncCards(R, was) {
+  const F = board.fl,
+    anim = ui.ready && !CALM && !app.inBack && app.mode === 'board',
+    dirty = new Set<string>(),
+    seen = {
+      ix: idxOf(board.view),
+      g: graphOf(board.view),
+      key: `${board.histAt}|${ui.notes ? 1 : 0}|${board._foldVer || 0}|${board._actorSig || ''}`,
+    };
+  let nth = 0;
+  together(() => {
+    for (const id in R.cards) {
+      if (F.by[id]) continue;
+      const fresh = !board.els[id],
+        el = board.els[id] || create('id', id);
+      if (syncCard(id, R.cards[id], el, seen)) dirty.add(id);
+      if (!fresh) continue;
+      const from = was && was.by[id] && board.vis[was.by[id]];
+      if (from) board.vis[id] = { x: from.x, y: from.y }; // 从那一叠里出来的
+      if (from && anim)
         grow(el, 0.8, {
           duration: 300,
           delay: Math.min(nth++, 14) * 16,
           easing: 'cubic-bezier(.2,.9,.3,1)',
           fill: 'backwards',
         });
-    } else if (fresh && ui.ready && (live() || ui.playing))
-      grow(el, 0.9, { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.25)' });
-  }
-  for (const id in F.items) {
-    const it = F.items[id],
-      h = itemHTML(it),
-      w = itemW(R, it);
-    let el = board.els[id];
-    if (!el) {
-      el = document.createElement('div');
-      el.className = 'fd fd-' + it.k + (it.lane === 'anchor' ? ' col' : '');
-      el.dataset.fid = id;
-      host.appendChild(el);
-      board.els[id] = el;
-      dirty.add(id);
-      const p =
-        board.vis[(it.k === 'grip' ? '§' : '¤') + it.key] || (was && was.by[it.ids[0]] && board.vis[was.by[it.ids[0]]]);
-      if (p) board.vis[id] = { x: p.x, y: p.y };
-      if (anim) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240 });
+      else if (!from && ui.ready && (live() || ui.playing))
+        grow(el, 0.9, { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.25)' });
     }
-    const dim = !!(board.filter && !it.ids.some((x) => R.cards[x] && legendKey(R.cards[x]) === board.filter));
-    if (el._dim !== dim) {
-      el._dim = dim;
-      el.classList.toggle('dim', dim);
-    }
-    if (el._h !== h) {
-      const n = it.ids.length;
-      if (anim && el._n && n > el._n)
-        el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07)' }, { transform: 'scale(1)' }], {
-          duration: 320,
-          composite: 'add',
-        });
-      el._n = n;
-      setHTML(el, h);
-      dirty.add(id);
-    }
-    if (el._w !== w) {
-      el.style.width = w + 'px';
-      el._w = w;
-      dirty.add(id);
-    }
-  }
+    for (const id in F.items) if (syncFold(id, F.items[id], R, was, anim)) dirty.add(id);
+  });
   for (const id in board.els) {
     const el = board.els[id];
-    if (pseudo(id)) {
-      if (!F.items[id]) gone(id);
-      continue;
-    }
-    if (!R.cards[id]) {
+    if (pseudo(id) ? !F.items[id] : !R.cards[id] || (F.by[id] && !anim)) {
       gone(id);
       continue;
     }
-    if (!F.by[id] || el._tuck) continue;
-    if (!anim) {
-      gone(id);
-      continue;
-    }
+    if (pseudo(id) || !F.by[id] || el._tuck) continue;
     el._tuck = 1;
     el.classList.add('tuck');
     later(() => {

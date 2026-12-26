@@ -11,7 +11,7 @@ import { MIN, fmtDur, fmtNear } from '../../core/time.ts';
 import { esc, shortT } from '../../core/util.ts';
 import { kindVar } from '../canvas/minimap.ts';
 import { kd } from '../cards/parts.ts';
-import { para } from '../cards/text.ts';
+import { para } from '../cards/old-text.ts';
 import { $, $$ } from '../dom.ts';
 import { CALM } from '../env.ts';
 import { closeLens } from './lens.ts';
