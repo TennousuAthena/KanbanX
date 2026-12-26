@@ -8,8 +8,44 @@ import { isTask } from '../state.ts';
 import { firstSay } from '../tells.ts';
 import { shortT } from '../util.ts';
 import { ansDo } from './act.ts';
-import { ansCost, ansDiff, ansLeft, ansNext, ansNow, ansOpt, ansRisk, ansSkip, ansStuck, ansTodo, ansWhenAll, ansWho, askIdeas, optAt } from './board.ts';
-import { ansCard, ansDelay, ansElse, ansFrom, ansImpact, ansLate, ansMatter, ansMe, ansNoPick, ansPick, ansPlain, ansRemain, ansSteps, ansTerm, ansTrust, ansWaiting, ansWhen, ansWhy, chainWalk, trustLine } from './card.ts';
+import {
+  ansCost,
+  ansDiff,
+  ansLeft,
+  ansNext,
+  ansNow,
+  ansOpt,
+  ansRisk,
+  ansSkip,
+  ansStuck,
+  ansTodo,
+  ansWhenAll,
+  ansWho,
+  askIdeas,
+  optAt,
+} from './board.ts';
+import {
+  ansCard,
+  ansDelay,
+  ansElse,
+  ansFrom,
+  ansImpact,
+  ansLate,
+  ansMatter,
+  ansMe,
+  ansNoPick,
+  ansPick,
+  ansPlain,
+  ansRemain,
+  ansSteps,
+  ansTerm,
+  ansTrust,
+  ansWaiting,
+  ansWhen,
+  ansWhy,
+  chainWalk,
+  trustLine,
+} from './card.ts';
 import { called, mentions, routeTo } from './match.ts';
 import { FORMAL, oral, plainQ } from './oral.ts';
 import { ansCall, recall } from './recall.ts';

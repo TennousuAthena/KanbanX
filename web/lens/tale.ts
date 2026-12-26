@@ -1,27 +1,25 @@
+import Tale from './Tale.svelte';
 import { oneLine } from '../../core/cards.ts';
-import { board, live, nameOf } from '../../core/context.ts';
+import { board, live } from '../../core/context.ts';
 import { etaOf } from '../../core/eta.ts';
 import { extText, graphOf, openTask, SAY_REL, srcName, stateOf, troubleOf } from '../../core/graph.ts';
-import { icon } from '../../core/icons.ts';
 import { kindInfo } from '../../core/labels.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { mdPlain } from '../../core/md.ts';
 import { firstSay } from '../../core/tells.ts';
 import { fmtDur, fmtNear, MIN } from '../../core/time.ts';
-import { esc, shortT } from '../../core/util.ts';
+import { shortT } from '../../core/util.ts';
 import { kindVar } from '../canvas/minimap.ts';
-import { para } from '../cards/old-text.ts';
-import { kd } from '../cards/parts.ts';
+import { para } from '../cards/text.ts';
 import { $, $$ } from '../dom.ts';
 import { CALM } from '../env.ts';
-import { av } from '../mates/face.ts';
 import { ui } from '../state.ts';
-import { note } from '../ui/notes.ts';
-import { setHTML } from '../ui/patch.ts';
+import { show } from '../ui/show.svelte.ts';
+import { avatar, type AvatarView } from '../ui/views.ts';
 import { closeLens } from './lens.ts';
-import { wires } from './stuck.ts';
+import { wires } from './wires.ts';
 
-/* ---------- 来龙去脉 ---------- */
+/* ---------- 上下游：以一张卡为中心，左边是它的由来，右边是它牵动的，点哪张就换哪张当中心 ---------- */
 function taleSide(s, id, m, depth) {
   const cols = [],
     got = new Set([id]);
@@ -54,6 +52,76 @@ function taleSide(s, id, m, depth) {
   return cols;
 }
 
+export type TaleNode = {
+  id: string;
+  src: string;
+  ps: string;
+  c: string;
+  bad: boolean;
+  hold: boolean;
+  ic: string;
+  rel: string;
+  t: string;
+  say: boolean;
+  d: string;
+  who: AvatarView | null;
+  st: string;
+  more: number;
+};
+export type TaleCol = { key: string; side: 0 | 1; first: boolean; list: TaleNode[]; more: number };
+export type TaleView = { slim: boolean; left: TaleCol[]; mid: ReturnType<typeof middle>; right: TaleCol[] };
+
+/* 中间那张：是什么、眼下怎样、卡着谁 */
+function middle(id, c, g, none: boolean) {
+  const s = board.view,
+    a = agentOf(c),
+    pct = Math.round((c.progress || 0) * 100),
+    eta = etaOf(c),
+    body = c.why || c.context || c.look || c.doneLine || c.sub || c.body || (c.kind === 'note' ? c.text : ''),
+    busy = c.kind === 'activity' && c.status !== 'done',
+    x = g.by[id],
+    wait = g.wait[id] || [],
+    roots = g.roots[id];
+  return {
+    id: id as string,
+    src: (board.id + '/' + id) as string,
+    c: kindVar(c) as string,
+    ic: kindInfo(c)[0] as string,
+    ok: (kindInfo(c)[2] || '') as string,
+    zh: kindInfo(c)[1] as string,
+    who: a ? avatar(a, true) : null,
+    at: fmtNear(c.upd) as string,
+    t: (c.title || oneLine(c.text, 60)) as string,
+    say: (busy && c.status === 'failed'
+      ? shortT(c.error || '执行失败', 120)
+      : busy && c.ext
+        ? extText(c.ext)
+        : '') as string,
+    run:
+      busy && c.status !== 'failed' && !c.ext
+        ? { pct, note: (c.stepNote || '') as string, left: eta > MIN ? `剩余约 ${fmtDur(eta)}` : '' }
+        : null,
+    body: body && !busy ? para(oneLine(body, 220)) : null,
+    hint:
+      x && x.out.length
+        ? { ic: '卡住', t: `阻塞 ${x.out.length} 项`, ok: false }
+        : wait.length
+          ? {
+              ic: 'wait',
+              t: roots
+                ? `受阻，源头：${[...roots]
+                    .slice(0, 2)
+                    .map((y) => srcName(s, g.by[y]))
+                    .join('、')}${roots.size > 2 ? `等 ${roots.size} 个` : ''}`
+                : `待 ${wait.length} 项完成后开始`,
+              ok: !roots,
+            }
+          : null,
+    link: live(),
+    none,
+  };
+}
+
 export function lensTale(host) {
   const id = ui.lens.id,
     c = board.view.cards[id];
@@ -84,69 +152,49 @@ export function lensTale(host) {
     $$('[data-t]', host).forEach((e) => {
       was[e.dataset.t] = e.getBoundingClientRect();
     });
-  const more = (m, x, shown) => (m[x] || []).filter((o) => !shown.has(o.id)).length,
-    all = new Set([id, ...L.flat().map((x) => x.id), ...R.flat().map((x) => x.id)]);
-  const node = (x, side) => {
-    const o = board.view.cards[x.id],
-      a = agentOf(o),
-      k = troubleOf(board.view, o),
-      n = more(side ? g.down : g.up, x.id, all),
-      hold = x.p.some((p) =>
-        side ? (g.wait[x.id] || []).includes(p) && g.by[p] : (g.wait[p] || []).includes(x.id) && k,
-      );
-    return `<button class="tn${k ? ' bad' : ''}${hold ? ' hold' : ''}" data-tale="${x.id}" data-t="${x.id}" data-src="${board.id}/${x.id}" data-ps="${x.p.join(' ')}" style="--acc:var(${kindVar(o)})"><small>${icon(kindInfo(o)[0])}${SAY_REL[x.e.rel][side].replace(/本项/, x.p[0] === id ? '本项' : '该项')}</small><b>${esc(o.title || oneLine(o.text, 40))}</b>${openTask(o) || k ? '' : `<p>${esc(oneLine(firstSay(mdPlain(o.look || o.doneLine || o.why || ''))[0], 34))}</p>`}<span>${a ? av(a, true) : ''}${esc(stateOf(board.view, x.id))}${n ? `<em>${side ? '后续' : '上游'}另有 ${n} 张</em>` : ''}</span></button>`;
-  };
-  const col = (a, side, d) => {
-    const key = (side ? 'r' : 'l') + d,
-      on = ui.lens.wide && ui.lens.wide[key],
-      cut = a.length > MAX + 1 && !on;
-    return `<div class="tc ${side ? 'r' : 'l'}">${d ? '' : `<h4>${side ? '影响' : '来源'}</h4>`}${(cut ? a.slice(0, MAX) : a).map((x) => node(x, side)).join('')}${cut ? `<button class="tn-m" data-wide="${key}">其余 ${a.length - MAX} 张</button>` : ''}</div>`;
-  };
-  const x = g.by[id],
-    say =
-      c.kind === 'activity' && c.status !== 'done'
-        ? c.status === 'failed'
-          ? `<div class="sx-p">${esc(shortT(c.error || '执行失败', 120))}</div>`
-          : c.ext
-            ? `<div class="sx-p">${esc(extText(c.ext))}</div>`
-            : `<div class="lv-p"><i style="width:${Math.round((c.progress || 0) * 100)}%"></i></div><div class="lv-m"><b>${Math.round((c.progress || 0) * 100)}%</b><span>${esc(c.stepNote || '')}</span>${etaOf(c) > MIN ? `<span>剩余约 ${fmtDur(etaOf(c))}</span>` : ''}</div>`
-        : '';
-  const body = c.why || c.context || c.look || c.doneLine || c.sub || c.body || (c.kind === 'note' ? c.text : '');
-  setHTML(
-    host,
-    `<div class="tale${slim ? ' slim' : ''}">${
-      slim
-        ? ''
-        : [...L]
-            .reverse()
-            .map((a, i) => col(a, 0, L.length - 1 - i))
-            .join('')
-    }${slim && L[0] ? col(L[0], 0, 0) : ''}<div class="tc mid">${slim ? '' : '<h4>&nbsp;</h4>'}<article class="tm" data-t="${id}" data-src="${board.id}/${id}" style="--acc:var(${kindVar(c)})"><header>${kd(...kindInfo(c))}<b>${kindInfo(c)[1]}</b>${agentOf(c) ? av(agentOf(c), true) + `<span>${esc(nameOf(agentOf(c)))}</span>` : ''}<time>${fmtNear(c.upd)}</time></header><h3>${esc(c.title || oneLine(c.text, 60))}</h3>${say}${body && !say ? `<div class="sx-p">${para(oneLine(body, 220))}</div>` : ''}${
-      x && x.out.length
-        ? `<p class="tm-h">${icon('卡住')}阻塞 ${x.out.length} 项</p>`
-        : (g.wait[id] || []).length
-          ? `<p class="tm-h${g.roots[id] ? '' : ' ok'}">${icon('wait')}${
-              g.roots[id]
-                ? `受阻，源头：${esc(
-                    [...g.roots[id]]
-                      .slice(0, 2)
-                      .map((y) => srcName(board.view, g.by[y]))
-                      .join('、'),
-                  )}${g.roots[id].size > 2 ? `等 ${g.roots[id].size} 个` : ''}`
-                : `待 ${g.wait[id].length} 项完成后开始`
-            }</p>`
-          : ''
-    }<footer><button class="btn" data-go="${id}">${icon('open')}在白板中查看</button>${live() ? `<button class="btn" data-addrel="${id}">${icon('plus')}添加关联</button>` : ''}</footer></article>${L.length || R.length ? '' : note('暂无关联。添加后，agent 执行时将参考关联内容')}</div>${R.map((a, i) => col(a, 1, i)).join('')}</div>`,
-  );
-  const T = host.firstChild,
-    by = {};
-  $$('[data-t]', T).forEach((e) => {
-    by[e.dataset.t] = e;
-  });
-  const draw = () =>
-    wires(
-      T,
-      slim
+  const all = new Set([id, ...L.flat().map((x) => x.id), ...R.flat().map((x) => x.id)]),
+    node = (x, side): TaleNode => {
+      const o = board.view.cards[x.id],
+        a = agentOf(o),
+        k = troubleOf(board.view, o);
+      return {
+        id: x.id,
+        src: board.id + '/' + x.id,
+        ps: x.p.join(' '),
+        c: kindVar(o),
+        bad: !!k,
+        hold: x.p.some((p) =>
+          side ? (g.wait[x.id] || []).includes(p) && g.by[p] : (g.wait[p] || []).includes(x.id) && k,
+        ),
+        ic: kindInfo(o)[0],
+        rel: SAY_REL[x.e.rel][side].replace(/本项/, x.p[0] === id ? '本项' : '该项'),
+        t: o.title || oneLine(o.text, 40),
+        d: openTask(o) || k ? '' : oneLine(firstSay(mdPlain(o.look || o.doneLine || o.why || ''))[0], 34),
+        say: !openTask(o) && !k,
+        who: a ? avatar(a, true) : null,
+        st: stateOf(board.view, x.id),
+        more: ((side ? g.down : g.up)[x.id] || []).filter((o) => !all.has(o.id)).length,
+      };
+    },
+    col = (a, side, d): TaleCol => {
+      const key = (side ? 'r' : 'l') + d,
+        cut = a.length > MAX + 1 && !(ui.lens.wide && ui.lens.wide[key]);
+      return {
+        key,
+        side,
+        first: !d,
+        list: (cut ? a.slice(0, MAX) : a).map((x) => node(x, side)),
+        more: cut ? a.length - MAX : 0,
+      };
+    },
+    left = (slim ? L.slice(0, 1) : L).map((a, i) => col(a, 0, i)).reverse();
+  show(host, Tale, { slim, left, mid: middle(id, c, g, !L.length && !R.length), right: R.map((a, i) => col(a, 1, i)) });
+  const T = $('.tale', host),
+    by = Object.fromEntries($$('[data-t]', T).map((e) => [e.dataset.t, e]));
+  wires([
+    {
+      svg: $('.wires', T),
+      list: slim
         ? []
         : $$('.tn', T).flatMap((e) =>
             e.dataset.ps.split(' ').map((p) => ({
@@ -155,8 +203,8 @@ export function lensTale(host) {
               cls: e.classList.contains('hold') ? 'hold' : '',
             })),
           ),
-    );
-  draw();
+    },
+  ]);
   if (host._id && host._id !== id && !CALM) {
     // 换了中心：都从原来的位置滑过去
     $$('[data-t]', T).forEach((e) => {

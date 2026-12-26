@@ -4,7 +4,7 @@ import { oneLine } from '../../core/cards.ts';
 import { checkItems } from '../../core/check.ts';
 import { allBoards, app, board, inBoard, live, nameOf } from '../../core/context.ts';
 import { graphOf } from '../../core/graph.ts';
-import { bIcon, icon } from '../../core/icons.ts';
+import { bIcon } from '../../core/icons.ts';
 import { inboxItems } from '../../core/inbox.ts';
 import { emit } from '../../core/log.ts';
 import { tellsOf } from '../../core/lookup.ts';
@@ -12,7 +12,7 @@ import { setStance, STANCE } from '../../core/stance.ts';
 import { knowOf, toldSet } from '../../core/tells.ts';
 import { inDay } from '../../core/time.ts';
 import { did, undoOn } from '../../core/undo.ts';
-import { esc, shortT, uid } from '../../core/util.ts';
+import { shortT, uid } from '../../core/util.ts';
 import { scheduleRender } from '../canvas/flags.ts';
 import { exitHistory } from '../canvas/timeline.ts';
 import { tellDo } from '../cards/tell.ts';
@@ -26,13 +26,12 @@ import { openRel } from '../popover/rel.ts';
 import { openThread } from '../popover/thread.ts';
 import { paintPills } from '../sidebar/pills.ts';
 import { ui } from '../state.ts';
-import { note } from '../ui/notes.ts';
 import { putBefore, setHTML } from '../ui/patch.ts';
-import { clear, show } from '../ui/show.svelte.ts';
+import { clear, drop, show } from '../ui/show.svelte.ts';
 import { tipHide } from '../ui/tips.ts';
 import { say } from '../ui/toast.ts';
 import { renderAway } from '../views/away.ts';
-import { checkEnd, seeThen } from '../views/check.ts';
+import { seeThen } from '../views/check.ts';
 import { closeHelp } from '../views/help.ts';
 import { endTour } from '../views/tour.ts';
 import { switchTo } from '../wall/switch.ts';
@@ -62,6 +61,7 @@ import { lensRun } from './run.ts';
 import { lensStuck, stuckDo } from './stuck.ts';
 import { lensTale } from './tale.ts';
 import { lensTodo, todoDo, todoKey, todoLater, todoList, todoMove } from './todo.ts';
+import LensHead from './LensHead.svelte';
 
 const LENS_DEF = {
   run: ['activity', '进行中', '各 agent 的当前任务。点击标题可在白板中定位'],
@@ -70,6 +70,13 @@ const LENS_DEF = {
   res: ['result', '今日结果', '提交的结果、完成的任务与作出的决策'],
   tale: ['rel', '上下游', '左侧为来源，右侧为受影响的内容。点击任一卡片可设为中心'],
 };
+
+/* 标题栏：名字、一句注释、几排选项、返回 */
+export type SegView = {
+  k: 'tab' | 'day' | 'scope';
+  list: { v: string | number; ic?: string; t: string; n?: string | number; on: boolean }[];
+};
+export type HeadView = { back: boolean; ic: string; t: string; why: string; segs: SegView[] };
 
 export const LENS_KEYS = ['run', 'stuck', 'todo', 'res'];
 
@@ -150,8 +157,7 @@ export function openLens(k, o = {}) {
   ui.hover = null;
   scheduleRender();
   stillAll(L);
-  L.innerHTML = '';
-  L._h = null;
+  clear(L);
   L.hidden = false;
   L.style.pointerEvents = '';
   L.className = 'ls-' + k;
@@ -175,7 +181,7 @@ export function closeLens(quick) {
     end = () => {
       if (my === ui.lensSeq && !ui.lens) {
         L.hidden = true;
-        L.innerHTML = '';
+        clear(L);
         L.style.pointerEvents = '';
         stillAll(L);
       }
@@ -253,31 +259,49 @@ export function renderLens() {
     const x = $('.on', s);
     return x && x.getBoundingClientRect();
   });
-  setHTML(
-    $('.ls-hd', L),
-    `<div class="ls-t"><h2>${ui.lens.path.length ? `<button class="tbi" data-taleback="1" title="上一张卡片">${icon('left')}</button>` : icon(ic)}${ui.lens.k === 'res' ? { d0: '今日结果', d1: '昨日结果', d7: '近 7 天的结果', all: '全部结果', away: '上次查看后的结果' }[ui.lens.day] : t}</h2>${note(why)}</div>` +
-      (ui.lens.k === 'todo'
-        ? `<div class="seg2">${[
-            ['act', '待决策', sum(() => inboxItems(board.state).length)],
-            ['know', '知会', sum(() => knowOf(board.state).length)],
-            ['check', '复核', sum(() => checkItems(wall || ui.lens.all).length)],
+  const todo = ui.lens.k === 'todo',
+    pick = (k, list): SegView => ({ k, list });
+  show($('.ls-hd', L), LensHead, {
+    back: ui.lens.path.length > 0,
+    ic,
+    t:
+      ui.lens.k === 'res'
+        ? { d0: '今日结果', d1: '昨日结果', d7: '近 7 天的结果', all: '全部结果', away: '上次查看后的结果' }[
+            ui.lens.day
           ]
-            .map(
-              ([v, n, m]) =>
-                `<button data-tab="${v}" class="${ui.lens.tab === v ? 'on' : ''}">${n}<em>${m || ''}</em></button>`,
-            )
-            .join('')}</div>`
-        : '') +
-      (ui.lens.k === 'res'
-        ? `<div class="seg2">${dayTabs()
-            .map(([v, n]) => `<button data-day="${v}" class="${ui.lens.day === v ? 'on' : ''}">${n}</button>`)
-            .join('')}</div>`
-        : '') +
-      (wall || tale
-        ? ''
-        : `<div class="seg2"><button data-scope="0" class="${ui.lens.all ? '' : 'on'}">${icon(bIcon(board))}${esc(board.name)}<em>${here}</em></button><button data-scope="1" class="${ui.lens.all ? 'on' : ''}">${icon('wall')}全部<em>${all}</em></button></div>`) +
-      `<button class="btn ls-back" data-lens="board">${icon('x')}返回白板<kbd>Esc</kbd></button>`,
-  );
+        : t,
+    why,
+    segs: [
+      ...(todo
+        ? [
+            pick(
+              'tab',
+              [
+                ['act', '待决策', sum(() => inboxItems(board.state).length)],
+                ['know', '知会', sum(() => knowOf(board.state).length)],
+                ['check', '复核', sum(() => checkItems(wall || ui.lens.all).length)],
+              ].map(([v, t, n]) => ({ v, t, n: n || '', on: ui.lens.tab === v })),
+            ),
+          ]
+        : []),
+      ...(ui.lens.k === 'res'
+        ? [
+            pick(
+              'day',
+              dayTabs().map(([v, t]) => ({ v, t, on: ui.lens.day === v })),
+            ),
+          ]
+        : []),
+      ...(wall || tale
+        ? []
+        : [
+            pick('scope', [
+              { v: 0, ic: bIcon(board), t: board.name, n: here, on: !ui.lens.all },
+              { v: 1, ic: 'wall', t: '全部', n: all, on: ui.lens.all },
+            ]),
+          ]),
+    ],
+  } as HeadView);
   $$('.ls-hd .seg2', L).forEach((s, i, A) => {
     if (A.length === segs.length) thumb($('.on', s), segs[i]);
   });
@@ -287,7 +311,8 @@ export function renderLens() {
   if (host._m !== mode) {
     if (host._m) {
       const n = host.cloneNode(false);
-      host.replaceWith(n);
+      host.after(n);
+      drop(host);
       host = n;
     }
     host._m = mode;
@@ -315,8 +340,7 @@ export function keyed(host, list) {
     at = el;
   }
   for (const k in old) {
-    clear(old[k]);
-    old[k].remove();
+    drop(old[k]);
   }
 }
 
@@ -462,8 +486,7 @@ export function lensClick(e) {
   }
   if ((b = q('[data-stance]'))) {
     setStance(b.dataset.stance);
-    const E = $('.td.end');
-    if (E) E.innerHTML = checkEnd();
+    renderLens();
     say('已调整为' + STANCE[b.dataset.stance][0], true);
     return true;
   }

@@ -14,7 +14,7 @@ import { openLens } from '../lens/lens.ts';
 import { openTid, threadShown } from '../popover/thread.ts';
 import { switchTo } from '../wall/switch.ts';
 import { HELD, holdIt } from './quiet.ts';
-import { clear, show } from './show.svelte.ts';
+import { drop, show } from './show.svelte.ts';
 import { avatar, type AvatarView, type Bit, tag } from './views.ts';
 
 /* ---------- 提示：右上角是 agent 的消息，底部是你刚做的操作 ---------- */
@@ -38,14 +38,10 @@ export function showToast(o) {
     from: o.at ? { ic: bIcon(o.b), t: o.at } : null,
     d: shortT(o.body, 46),
   });
-  const drop = () => {
-      clear(el);
-      el.remove();
-    },
-    kill = () => {
-      el.classList.add('out');
-      setTimeout(drop, 300);
-    };
+  const kill = () => {
+    el.classList.add('out');
+    setTimeout(() => drop(el), 300);
+  };
   el.onclick = (e) => {
     const t = e.target as Element;
     if (t.closest('[data-x]')) kill();
@@ -56,12 +52,7 @@ export function showToast(o) {
   };
   $('#toasts').prepend(el);
   setTimeout(kill, 8000);
-  $$('.toast')
-    .slice(3)
-    .forEach((x) => {
-      clear(x);
-      x.remove();
-    });
+  $$('.toast').slice(3).forEach(drop);
 }
 
 const UNDO_BTN: Bit = { undo: true };

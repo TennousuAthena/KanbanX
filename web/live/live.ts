@@ -16,7 +16,7 @@ import { inDoc, renderFile } from '../drawer/file.ts';
 import { boot, start } from '../main/boot.ts';
 import { closePop } from '../popover/pop.ts';
 import { ui } from '../state.ts';
-import { show } from '../ui/show.svelte.ts';
+import { drop, show } from '../ui/show.svelte.ts';
 import { say } from '../ui/toast.ts';
 import { avatar, type AvatarView, ic } from '../ui/views.ts';
 import { openBrief } from '../views/brief.ts';
@@ -756,7 +756,7 @@ function lvUpShow() {
   const L = [...LVUP.values()];
   let el = $('#lvup');
   if (!L.length) {
-    if (el) el.remove();
+    if (el) drop(el);
     return;
   }
   const bad = L.filter((j) => j.why);

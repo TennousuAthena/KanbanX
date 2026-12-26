@@ -5,6 +5,7 @@ import { regauge } from '../canvas/cards.ts';
 import { easeTo } from '../canvas/motion.ts';
 import { $, vpRect } from '../dom.ts';
 import { ui } from '../state.ts';
+import { drop } from '../ui/show.svelte.ts';
 
 /* =========================================================
    第 8 部分：多项目、多看板
@@ -151,7 +152,7 @@ export function wallLayout() {
     }
   for (const id in PDOM)
     if (!app.projects.some((p) => p.id === id)) {
-      PDOM[id].remove();
+      drop(PDOM[id]);
       delete PDOM[id];
       delete PLV[id];
     }

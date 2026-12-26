@@ -1,5 +1,20 @@
 import Menu from './Menu.svelte';
-import { cameTask, convertNote, copyCard, doFirst, giveTo, parkTask, pauseTask, rechoose, redoTask, removeCard, resumeTask, retryTask, userLink, userUnlink } from '../../core/actions.ts';
+import {
+  cameTask,
+  convertNote,
+  copyCard,
+  doFirst,
+  giveTo,
+  parkTask,
+  pauseTask,
+  rechoose,
+  redoTask,
+  removeCard,
+  resumeTask,
+  retryTask,
+  userLink,
+  userUnlink,
+} from '../../core/actions.ts';
 import { callDue, callsOf, callWhen, endCall } from '../../core/calls.ts';
 import { what } from '../../core/cards.ts';
 import { app, board, nameOf } from '../../core/context.ts';

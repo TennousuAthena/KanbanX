@@ -7,7 +7,7 @@ import { nh } from '../../core/layout.ts';
 import { isUnread, laneThreads, msgCount, openOnly } from '../../core/threads.ts';
 import { MOOD_OF } from '../mates/face.ts';
 import { LANE_WHY } from '../ui/notes.ts';
-import { show } from '../ui/show.svelte.ts';
+import { drop, show } from '../ui/show.svelte.ts';
 import { avatar, ic, tag } from '../ui/views.ts';
 
 /* 工作线的标题：头像、名字、现在在做什么，指着时露出留言、暂停、收起 */
@@ -51,8 +51,8 @@ export function renderFrames() {
     noGoal = !Object.values(board.view.cards).some((c) => c.kind === 'goal');
   for (const k in board.frameEls)
     if (k !== '+' && !board.allLanes.includes(k)) {
-      board.frameEls[k].el.remove();
-      board.frameEls[k].tile.remove();
+      drop(board.frameEls[k].el);
+      drop(board.frameEls[k].tile);
       delete board.frameEls[k];
       delete board.frameVis[k];
       delete board.tileVis[k];

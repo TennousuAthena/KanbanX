@@ -58,12 +58,22 @@ export function show<M>(el: Element, C: Component<{ m: M }>, m: M): boolean {
   return true;
 }
 
-/* 收走组件，元素空出来 */
-export function clear(el: Element) {
+/* 收走里面的组件（一层套一层的都算），元素空出来。
+   Svelte 会一直记着没收走的，所以放过组件的元素不能只清空或直接拿掉 */
+const off = (el: Element) => {
   const s = SLOTS.get(el);
-  if (s) {
-    unmount(s.app);
-    SLOTS.delete(el);
-  }
+  if (!s) return;
+  unmount(s.app);
+  SLOTS.delete(el);
+};
+export function clear(el: Element) {
+  if (el.firstChild) for (const x of el.querySelectorAll('*')) off(x);
+  off(el);
   el.textContent = '';
+}
+
+/* 连元素一起拿掉 */
+export function drop(el: Element) {
+  clear(el);
+  el.remove();
 }

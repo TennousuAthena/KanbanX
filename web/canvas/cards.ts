@@ -15,7 +15,7 @@ import { noteZ } from '../notes/free.ts';
 import { seatVideo } from '../notes/play.ts';
 import { noteEdit, noteView } from '../notes/view.ts';
 import { ui } from '../state.ts';
-import { clear, show, together } from '../ui/show.svelte.ts';
+import { clear, drop, show, together } from '../ui/show.svelte.ts';
 import { FF } from '../views/away.ts';
 import { scheduleRender } from './flags.ts';
 import { foldView } from './folds.ts';
@@ -128,8 +128,7 @@ const create = (key, id) => {
   return (board.els[id] = el);
 };
 function gone(id) {
-  clear(board.els[id]);
-  board.els[id].remove();
+  drop(board.els[id]);
   for (const m of [board.els, board.vis, board.heights, board.natural]) delete m[id];
 }
 

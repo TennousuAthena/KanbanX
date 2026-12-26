@@ -21,7 +21,7 @@ import { each, keyed, packGrid } from './lens.ts';
 export const dayTabs = () => (app.away ? [['away', '上次查看后'], ...DAYS] : DAYS);
 
 export type SumView = { list: { cls?: string; a: string; n: number; z: string }[]; todo?: number; aim?: string };
-const bare = (b) => (b.k === 'metrics' ? { ...b, list: b.list.map((x) => ({ ...x, pin: null })) } : b); // 视角里不放单独评论的入口
+export const bare = (b) => (b.k === 'metrics' ? { ...b, list: b.list.map((x) => ({ ...x, pin: null })) } : b); // 视角里不放单独评论的入口
 export type ResultView = { none?: { t: string; d: string; more: boolean }; card?: ReturnType<typeof resultOf> };
 function resultOf(b, c) {
   const ask = c.review === 'pending' && !c.stale;

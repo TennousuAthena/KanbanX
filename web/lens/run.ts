@@ -13,7 +13,7 @@ import { stepOf } from '../cards/view.ts';
 import { $ } from '../dom.ts';
 import { MOOD_OF } from '../mates/face.ts';
 import { putBefore } from '../ui/patch.ts';
-import { show } from '../ui/show.svelte.ts';
+import { drop, show } from '../ui/show.svelte.ts';
 import { avatar, spent } from '../ui/views.ts';
 import { each, keyed, RANK, trail } from './lens.ts';
 
@@ -134,5 +134,5 @@ export function lensRun(host) {
       r.sort((x, y) => RANK[x.st.state] - RANK[y.st.state]),
     );
   }
-  for (const k in old) old[k].remove();
+  for (const k in old) drop(old[k]);
 }

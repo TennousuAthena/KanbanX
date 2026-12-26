@@ -6,7 +6,21 @@ import { CALM } from '../env.ts';
 import { ui } from '../state.ts';
 import { setText } from '../ui/patch.ts';
 import { activate, setMode } from './switch.ts';
-import { boardAt, cover, detail, labelScale, nearest, redress, staysAt, TH, toU, TW, U, WALL, wallText } from './wall.ts';
+import {
+  boardAt,
+  cover,
+  detail,
+  labelScale,
+  nearest,
+  redress,
+  staysAt,
+  TH,
+  toU,
+  TW,
+  U,
+  WALL,
+  wallText,
+} from './wall.ts';
 
 /* ---------- 镜头：当前看板的坐标和大画布的坐标互换 ---------- */
 export const uFromCam = () => {

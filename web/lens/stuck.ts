@@ -1,3 +1,4 @@
+import Stuck from './Stuck.svelte';
 import {
   cameTask,
   gaveNeed,
@@ -12,263 +13,267 @@ import {
 import { what } from '../../core/cards.ts';
 import { app, board, inBoard, nameOf } from '../../core/context.ts';
 import { causeOf, extText, fruitOf, graphOf, SRC, SRC_RANK, srcName, stateOf } from '../../core/graph.ts';
-import { bIcon, icon } from '../../core/icons.ts';
+import { bIcon } from '../../core/icons.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { fmtDur } from '../../core/time.ts';
 import { undoOn } from '../../core/undo.ts';
-import { esc, shortT } from '../../core/util.ts';
-import { needHTML } from '../cards/card.ts';
-import { para, txt } from '../cards/old-text.ts';
+import { shortT } from '../../core/util.ts';
+import { para, text, type TextView } from '../cards/text.ts';
+import { type Block, need } from '../cards/view.ts';
 import { $, $$ } from '../dom.ts';
-import { av } from '../mates/face.ts';
 import { ui } from '../state.ts';
-import { setHTML } from '../ui/patch.ts';
+import { show } from '../ui/show.svelte.ts';
 import { say } from '../ui/toast.ts';
-import { each, keyed, renderLens, scope } from './lens.ts';
+import { avatar, type AvatarView, type Bit, tag } from '../ui/views.ts';
+import { each, renderLens, scope } from './lens.ts';
+import { wires } from './wires.ts';
 
-/* =========================================================
-   另外两种摆法，都是按关系排的，所以线是直的：
-   卡住 → 一个源头一行，左边是源头和能马上按的按钮，右边是跟着停下的；
-   来龙去脉 → 以一张卡为中心，左边是它的由来，右边是它牵动的，点哪张就换哪张当中心
-   ========================================================= */
-/* 在几块元素之间连线：从左边那块的右缘，到右边那块的左缘 */
-export function wires(box, list) {
-  let g = $(':scope>.wires', box);
-  if (!g) {
-    box.insertAdjacentHTML('afterbegin', '<svg class="wires" aria-hidden="true"></svg>');
-    g = $(':scope>.wires', box);
-  }
-  const o = box.getBoundingClientRect(),
-    n = (v) => v.toFixed(1);
-  setHTML(
-    g,
-    list
-      .map(({ a, b, cls = '' }) => {
-        if (!a || !b) return '';
-        const p = a.getBoundingClientRect(),
-          q = b.getBoundingClientRect(),
-          x1 = p.right - o.left,
-          x2 = q.left - o.left - 7;
-        if (x2 - x1 < 12) return '';
-        const y1 = p.top + p.height / 2 - o.top,
-          y2 = q.top + q.height / 2 - o.top,
-          k = (x2 - x1) * 0.5;
-        return `<g class="${cls}"><path d="M${n(x1)},${n(y1)} C${n(x1 + k)},${n(y1)} ${n(x2 - k)},${n(y2)} ${n(x2)},${n(y2)}"/><polygon points="${n(x2 + 7)},${n(y2)} ${n(x2 - 1)},${n(y2 - 4.5)} ${n(x2 - 1)},${n(y2 + 4.5)}"/></g>`;
-      })
-      .join(''),
-  );
-}
+/* ---------- 阻塞：一个源头一行，左边是源头和能马上按的按钮，右边是跟着停下的 ---------- */
+export type StuckBtn = {
+  do?: string;
+  todo?: string;
+  todo2?: string;
+  ic: string;
+  t: string;
+  on?: boolean;
+  wrap?: boolean;
+};
+export type StuckBlock =
+  { k: 'p' | 'code'; t: string } | { k: 'text'; m: TextView } | { k: 'need'; m: Extract<Block, { k: 'need' }> };
+export type SourceView = {
+  b: string;
+  id: string;
+  card: string;
+  ic: string;
+  zh: string;
+  who: AvatarView | null;
+  from: { ic: string; t: string } | null;
+  at: string;
+  t: string;
+  link: boolean;
+  off: AvatarView | null;
+  body: StuckBlock[];
+  acts: StuckBtn[];
+};
 
-/* ---------- 卡住 ---------- */
-const go2 = (b, id, t) =>
-  `<button data-b="${b.id}" data-go="${id}" title="在白板中查看">${esc(t)}${icon('go')}</button>`;
+const p = (t: string): StuckBlock => ({ k: 'p', t }),
+  words = (s): StuckBlock[] => (s ? [{ k: 'text', m: para(s) }] : []),
+  btn = (v: string, ic: string, t: string, on = false): StuckBtn => ({ do: v, ic, t, on }),
+  todo = (id: string, ic: string, t: string): StuckBtn => ({ todo: id, ic, t });
 
-function srcHTML(b, x) {
+/* 这个源头要说什么、能按什么 */
+function source(b, x): SourceView {
   const c = board.state.cards[x.id],
-    at = `data-b="${b.id}" data-sid="${esc(x.id)}"`,
-    [ic, zh] = SRC[x.k],
+    name = (id) => what(board.state.cards[id]),
     who = x.lane || (c && agentOf(c)),
-    btn = (v, i, t, on) =>
-      `<button class="btn${on ? ' on' : ''}" ${at} data-sdo="${v}">${i ? icon(i) : ''}${esc(t)}</button>`,
-    cur = c && (c.steps || []).find((s) => s.s === 'fail' || s.s === 'run');
-  let T = c ? go2(b, c.id, c.title) : '',
-    w = '',
-    act = '';
-  if (x.k === 'ask') {
-    w = c.context
-      ? `<div class="sx-p">${txt(c, 'context').replace(/<button class="lnk fx".*?<\/button>/g, '')}</div>`
-      : '';
-    act =
-      c.options
-        .slice(0, 3)
-        .map((o, i) => btn('answer:' + i, o.rec ? 'Star-f' : '', shortT(o.label, 16), o.rec))
-        .join('') +
-      `<button class="btn" data-b="${b.id}" data-todo="${c.id}">${c.options.length > 3 ? `查看全部 ${c.options.length} 个选项` : '查看详情'}</button>`;
+    cur = c && (c.steps || []).find((s) => s.s === 'fail' || s.s === 'run'),
+    step = cur ? cur.t : '开始',
+    v: SourceView = {
+      b: b.id,
+      id: x.id,
+      card: c ? c.id : '',
+      ic: SRC[x.k][0],
+      zh: SRC[x.k][1],
+      who: who && x.k !== 'off' ? avatar(who, true) : null,
+      from: ui.lens.all || app.mode === 'wall' ? { ic: bIcon(b), t: b.name } : null,
+      at: x.at ? fmtDur(Date.now() - x.at) : '',
+      t: c ? c.title : '',
+      link: !!c,
+      off: null,
+      body: [],
+      acts: [],
+    };
+  switch (x.k) {
+    case 'ask':
+      if (c.context) v.body = [{ k: 'text', m: { ...text(c, 'context'), fold: undefined } }];
+      v.acts = [
+        ...c.options.slice(0, 3).map((o, i) => btn('answer:' + i, o.rec ? 'Star-f' : '', shortT(o.label, 16), !!o.rec)),
+        todo(c.id, '', c.options.length > 3 ? `查看全部 ${c.options.length} 个选项` : '查看详情'),
+      ];
+      break;
+    case 'need':
+      v.body = [...words(c.context), ...need(c, true).map((m) => ({ k: 'need', m }) as StuckBlock)];
+      v.acts = [btn('gave', 'check', '已全部提供', true), todo(c.id, 'comment', '无法提供')];
+      break;
+    case 'fail':
+      v.body = [
+        p((cur ? `失败步骤「${cur.t}」` : '执行失败') + (c.tries ? `，已尝试 ${c.tries} 次` : '')),
+        ...(c.error ? [{ k: 'code', t: shortT(c.error, 160) } as StuckBlock] : []),
+      ];
+      v.acts = [
+        btn('retry:1', 'again', '重试', true),
+        btn('retry:skip', 'next', '跳过此步骤'),
+        todo(c.id, 'comment', '更换方案'),
+      ];
+      break;
+    case 'quiet':
+      v.body = [p(`当前步骤「${step}」，已 ${fmtDur(Date.now() - c.quietAt)}无进展`)];
+      v.acts = [btn('nudge:1', 'play', '催办', true), btn('nudge:again', 'again', '从此步骤重新执行')];
+      break;
+    case 'paused':
+      v.body = [p(`暂停于「${step}」`)];
+      v.acts = [btn('resume', 'play', '继续执行', true)];
+      break;
+    case 'parked':
+      v.body = [p('此项已搁置，后续任务相应暂停')];
+      v.acts = [btn('unpark', 'undo', '恢复', true)];
+      break;
+    case 'ext':
+      v.body = [p(extText(c.ext)), ...words(c.ext.note)];
+      v.acts = [btn('came', 'check', '已就绪'), { todo2: c.id, ic: 'comment', t: '更换方案' }];
+      break;
+    case 'off':
+      v.off = avatar(x.lane, false, '', 'asleep');
+      v.t = nameOf(x.lane) + '已暂停';
+      v.body = [p('该 agent 已暂停，其排队任务均不执行')];
+      v.acts = [btn('wake', 'play', '恢复执行', true)];
+      break;
+    case 'loop': {
+      const R = x.ids;
+      v.link = false;
+      v.t = [...R, R[0]].map((id) => `「${name(id)}」`).join('等待');
+      v.body = [p('任务之间形成循环依赖，解除任意一处即可继续')];
+      v.acts = R.map((id, i) => {
+        const y = R[(i + 1) % R.length];
+        return { ...btn(`cut:${id}:${y}`, 'unlink', `解除「${name(id)}」对「${name(y)}」的依赖`), wrap: true };
+      });
+    }
   }
-  if (x.k === 'need') {
-    w =
-      (c.context ? `<div class="sx-p">${para(c.context)}</div>` : '') +
-      needHTML(c, true).replace(/data-act="got"/g, `data-b="${b.id}" data-act="got"`);
-    act =
-      btn('gave', 'check', '已全部提供', true) +
-      `<button class="btn" data-b="${b.id}" data-todo="${c.id}">${icon('comment')}无法提供</button>`;
-  }
-  if (x.k === 'fail') {
-    w = `<p class="sx-p">${esc(cur ? `失败步骤「${cur.t}」` : '执行失败')}${c.tries ? `，已尝试 ${c.tries} 次` : ''}</p>${c.error ? `<pre class="mc"><code>${esc(shortT(c.error, 160))}</code></pre>` : ''}`;
-    act =
-      btn('retry:1', 'again', '重试', true) +
-      btn('retry:skip', 'next', '跳过此步骤') +
-      `<button class="btn" data-b="${b.id}" data-todo="${c.id}">${icon('comment')}更换方案</button>`;
-  }
-  if (x.k === 'quiet') {
-    w = `<p class="sx-p">当前步骤「${esc(cur ? cur.t : '开始')}」，已 ${fmtDur(Date.now() - c.quietAt)}无进展</p>`;
-    act = btn('nudge:1', 'play', '催办', true) + btn('nudge:again', 'again', '从此步骤重新执行');
-  }
-  if (x.k === 'paused') {
-    w = `<p class="sx-p">暂停于「${esc(cur ? cur.t : '开始')}」</p>`;
-    act = btn('resume', 'play', '继续执行', true);
-  }
-  if (x.k === 'parked') {
-    w = '<p class="sx-p">此项已搁置，后续任务相应暂停</p>';
-    act = btn('unpark', 'undo', '恢复', true);
-  }
-  if (x.k === 'ext') {
-    w = `<p class="sx-p">${esc(extText(c.ext))}</p>${c.ext.note ? `<div class="sx-p">${para(c.ext.note)}</div>` : ''}`;
-    act =
-      btn('came', 'check', '已就绪') +
-      `<button class="btn" data-b="${b.id}" data-todo2="${c.id}">${icon('comment')}更换方案</button>`;
-  }
-  if (x.k === 'off') {
-    T = `${av(x.lane, false, '', 'asleep')}<span>${esc(nameOf(x.lane))}已暂停</span>`;
-    w = '<p class="sx-p">该 agent 已暂停，其排队任务均不执行</p>';
-    act = btn('wake', 'play', '恢复执行', true);
-  }
-  if (x.k === 'loop') {
-    const R = x.ids;
-    T =
-      R.map((id) => `「${esc(what(board.state.cards[id]))}」`).join('等待') +
-      `等待「${esc(what(board.state.cards[R[0]]))}」`;
-    w = '<p class="sx-p">任务之间形成循环依赖，解除任意一处即可继续</p>';
-    act = R.map((id, i) => {
-      const y = R[(i + 1) % R.length];
-      return `<button class="btn wrap" ${at} data-sdo="cut:${id}:${y}">${icon('unlink')}解除「${esc(what(board.state.cards[id]))}」对「${esc(what(board.state.cards[y]))}」的依赖</button>`;
-    }).join('');
-  }
-  return `<header><span class="kd">${icon(ic)}</span><b>${zh}</b>${who && x.k !== 'off' ? `${av(who, true)}<span>${esc(nameOf(who))}</span>` : ''}${ui.lens.all || app.mode === 'wall' ? `<span class="sx-b">${icon(bIcon(b))}${esc(b.name)}</span>` : ''}${x.at ? `<time>${icon('clock')}${fmtDur(Date.now() - x.at)}</time>` : ''}</header><h3>${T}</h3>${w}<div class="sx-a">${act}${c ? `<button class="btn icon" data-ask="" data-b="${b.id}" data-id="${c.id}" title="提问" data-why="处理前先了解情况">${icon('chat')}</button>` : ''}</div>`;
+  return v;
 }
+
+/* 跟着停下的，按隔了几步分列 */
+export type HeldView = { id: string; from: string; also: boolean; who: AvatarView | null; t: string; d: string };
+const SHOW = 6;
+function held(x) {
+  const g = graphOf(board.state),
+    one = (o): HeldView => {
+      const c = board.state.cards[o.id],
+        a = agentOf(c),
+        also = [...(g.roots[o.id] || [])]
+          .filter((r) => r !== x.id)
+          .map((r) => g.by[r])
+          .find(Boolean);
+      return {
+        id: o.id,
+        from: o.from,
+        also: !!also,
+        who: a ? avatar(a, true) : null,
+        t: c.title,
+        d: also ? `另需${srcName(board.state, also)}：${SRC[also.k][1]}` : '仅受此影响',
+      };
+    };
+  return {
+    cols: [1, 2, 3]
+      .map((d) => x.out.filter((o) => o.d === d))
+      .filter((a) => a.length)
+      .map((a) => ({ list: a.slice(0, SHOW).map(one) as HeldView[], more: Math.max(0, a.length - SHOW) })),
+    far: x.out.filter((o) => o.d > 3).length as number,
+  };
+}
+
+export type StuckView = {
+  sum: Bit[];
+  main: { key: string; src: string; cls: string; m: SourceView; held: ReturnType<typeof held> }[];
+  h: string;
+  rest: { key: string; src: string; cls: string; m: SourceView }[];
+  none: AvatarView[] | null;
+  norm: { n: number; open: boolean; list: { b: string; id: string; who: AvatarView; t: string; d: string }[] } | null;
+};
 
 export function lensStuck(host) {
   const rows = each((b) => ({ b, g: graphOf(board.state) })),
     all = rows
-      .flatMap(({ b, g }) => g.src.map((x) => ({ b, g, x, key: b.id + '/' + x.id })))
+      .flatMap(({ b, g }) => g.src.map((x) => ({ b, x, key: b.id + '/' + x.id })))
       .sort(
         (p, q) =>
           SRC_RANK[p.x.k] - SRC_RANK[q.x.k] ||
           q.x.solo - p.x.solo ||
           q.x.out.length - p.x.out.length ||
           p.x.at - q.x.at,
-      );
-  const n = rows.reduce((m, r) => m + r.g.stuck.size, 0),
+      ),
+    n = rows.reduce((m, r) => m + r.g.stuck.size, 0),
     main = all.filter((o) => o.x.out.length),
     rest = all.filter((o) => !o.x.out.length),
-    norm = rows.flatMap(({ b, g }) => g.normal.map((id) => ({ b, g, id })));
-  if (!host._sx) {
-    host.innerHTML =
-      '<p class="sx-sum ls-x"></p><div class="sx-m"></div><h4 class="sx-h ls-x"></h4><div class="sx-r2"></div><div class="sx-n ls-x"></div>';
-    host._sx = 1;
-  }
-  const [sum, M, h4, R, N] = host.children,
+    norm = rows.flatMap(({ b, g }) => g.normal.map((id) => ({ b, g, id }))),
     top = main[0],
-    nm = top && inBoard(top.b, () => srcName(board.state, top.x));
-  setHTML(
-    sum,
-    n || all.length
-      ? `${n ? `<b>${n}</b> 项任务受阻` : '没有受阻的任务'}${all.length ? `，共 <b>${all.length}</b> 个源头。` : '。'}${top ? `建议优先处理${esc(nm)}，${top.x.solo === top.x.out.length ? `可解除 <b>${top.x.solo}</b> 项阻塞` : top.x.solo ? `影响 ${top.x.out.length} 项任务，其中 <b>${top.x.solo}</b> 项仅受此影响` : `影响 ${top.x.out.length} 项任务，这些任务同时受其他事项影响`}。` : ''}`
-      : '',
-  );
-  keyed(
-    M,
-    main.map(({ b, x, key }) =>
-      inBoard(b, () => {
-        const D = [1, 2, 3].map((d) => x.out.filter((o) => o.d === d)),
-          far = x.out.filter((o) => o.d > 3).length,
-          g = graphOf(board.state);
-        const node = (o) => {
-          const c = board.state.cards[o.id],
-            more = [...(g.roots[o.id] || [])]
-              .filter((r) => r !== x.id)
-              .map((r) => g.by[r])
-              .filter(Boolean),
-            a = agentOf(c);
-          return `<button class="sn${more.length ? ' also' : ''}" data-b="${b.id}" data-go="${o.id}" data-n="${o.id}" data-p="${o.from}" title="在白板中查看">${a ? av(a, true) : ''}<span><b>${esc(c.title)}</b><small>${more.length ? `另需${esc(srcName(board.state, more[0]))}：${SRC[more[0].k][1]}` : '仅受此影响'}</small></span></button>`;
-        };
-        return {
-          key,
-          src:
-            b.id +
-            '/' +
-            (board.state.cards[x.id] ? x.id : x.ids ? x.ids[0] : (board.state.lanes[x.lane] || [])[0] || ''),
-          cls: `sx k-${x.k}${ui.lens.cur === x.id ? ' cur' : ''}`,
-          html: `<div class="sx-l" data-n="${esc(x.id)}">${srcHTML(b, x)}</div><div class="sx-c">${D.filter(
-            (a) => a.length,
-          )
-            .map(
-              (a) =>
-                `<div class="sx-d">${a.slice(0, 6).map(node).join('')}${a.length > 6 ? `<span class="sx-more">其余 ${a.length - 6} 项</span>` : ''}</div>`,
-            )
-            .join('')}${far ? `<div class="sx-d"><span class="sx-more">后续另有 ${far} 项</span></div>` : ''}</div>`,
-        };
-      }),
-    ),
-  );
-  for (const el of M.children) {
-    const L = $('.sx-l', el),
-      by = Object.fromEntries($$('.sn', el).map((e) => [e.dataset.n, e]));
-    wires(
-      el,
-      innerWidth < 760
-        ? []
-        : $$('.sn', el).map((e) => ({
-            a: by[e.dataset.p] || L,
-            b: e,
-            cls: el.classList.contains('k-fail') ? 'bad' : 'hold',
-          })),
-    );
+    num = (v) => tag('b', v),
+    cur = (x) => (ui.lens.cur === x.id ? ' cur' : '');
+  const sum: Bit[] = [];
+  if (n || all.length) {
+    sum.push(...(n ? [num(n), ' 项任务受阻'] : ['没有受阻的任务']));
+    sum.push(...(all.length ? ['，共 ', num(all.length), ' 个源头。'] : ['。']));
+    if (top) {
+      const { solo, out } = top.x;
+      sum.push(`建议优先处理${inBoard(top.b, () => srcName(board.state, top.x))}，`);
+      if (solo === out.length) sum.push('可解除 ', num(solo), ' 项阻塞');
+      else if (solo) sum.push(`影响 ${out.length} 项任务，其中 `, num(solo), ' 项仅受此影响');
+      else sum.push(`影响 ${out.length} 项任务，这些任务同时受其他事项影响`);
+      sum.push('。');
+    }
   }
-  h4.hidden = !rest.length;
-  setHTML(h4, main.length ? '受阻，但未影响其他任务' : '受阻任务');
-  keyed(
-    R,
-    rest.map(({ b, x, key }) =>
+  show(host, Stuck, {
+    sum,
+    main: main.map(({ b, x, key }) =>
+      inBoard(b, () => ({
+        key,
+        src:
+          b.id + '/' + (board.state.cards[x.id] ? x.id : x.ids ? x.ids[0] : (board.state.lanes[x.lane] || [])[0] || ''),
+        cls: `sx k-${x.k}${cur(x)}`,
+        m: source(b, x),
+        held: held(x),
+      })),
+    ),
+    h: main.length ? '受阻，但未影响其他任务' : '受阻任务',
+    rest: rest.map(({ b, x, key }) =>
       inBoard(b, () => ({
         key,
         src: b.id + '/' + (board.state.cards[x.id] ? x.id : ''),
-        cls: `sx one k-${x.k}${ui.lens.cur === x.id ? ' cur' : ''}`,
-        html: `<div class="sx-l">${srcHTML(b, x)}</div>`,
+        cls: `sx one k-${x.k}${cur(x)}`,
+        m: source(b, x),
       })),
     ),
-  );
-  setHTML(
-    N,
-    norm.length
-      ? `<button class="sx-t" data-more="1">${icon(ui.lens.more ? 'upc' : 'down')}正常排队 ${norm.length} 项，无需处理</button>${
-          ui.lens.more
-            ? `<ul>${norm
-                .slice(0, 30)
-                .map(({ b, g, id }) =>
-                  inBoard(b, () => {
-                    const c = board.state.cards[id],
-                      w = g.wait[id];
-                    return `<li><button data-b="${b.id}" data-go="${id}">${av(agentOf(c), true)}<b>${esc(c.title)}</b><span>等待${w
+    none: all.length
+      ? null
+      : scope()
+          .flatMap((b) => inBoard(b, () => board.agentIds.map((a) => avatar(a, false, '', 'joy'))))
+          .slice(0, 7),
+    norm: norm.length
+      ? {
+          n: norm.length,
+          open: !!ui.lens.more,
+          list: ui.lens.more
+            ? norm.slice(0, 30).map(({ b, g, id }) =>
+                inBoard(b, () => {
+                  const c = board.state.cards[id],
+                    w = g.wait[id];
+                  return {
+                    b: b.id,
+                    id,
+                    who: avatar(agentOf(c), true),
+                    t: c.title,
+                    d: `等待${w
                       .slice(0, 2)
-                      .map((y) => `「${esc(what(board.state.cards[y]))}」`)
-                      .join(
-                        '、',
-                      )}${w.length > 2 ? `等 ${w.length} 项` : ''}，${stateOf(board.state, w[0])}</span></button></li>`;
-                  }),
-                )
-                .join('')}</ul>`
-            : ''
-        }`
-      : '',
+                      .map((y) => `「${what(board.state.cards[y])}」`)
+                      .join('、')}${w.length > 2 ? `等 ${w.length} 项` : ''}，${stateOf(board.state, w[0])}`,
+                  };
+                }),
+              )
+            : [],
+        }
+      : null,
+  } as StuckView);
+  wires(
+    $$('.sx-m>.sx', host).map((el) => {
+      const to = $$('.sn', el),
+        by = Object.fromEntries(to.map((e) => [e.dataset.n, e])),
+        cls = el.classList.contains('k-fail') ? 'bad' : 'hold';
+      return {
+        svg: $('.wires', el),
+        list: innerWidth < 760 ? [] : to.map((b) => ({ a: by[b.dataset.p] || $('.sx-l', el), b, cls })),
+      };
+    }),
   );
-  let none1 = $('.sx-none', host);
-  if (!all.length !== !!none1) {
-    if (none1) none1.remove();
-    else {
-      none1 = document.createElement('div');
-      none1.className = 'sx-none';
-      host.insertBefore(none1, N);
-    }
-  }
-  if (!all.length)
-    setHTML(
-      none1,
-      `<div class="td-mates">${scope()
-        .flatMap((b) => inBoard(b, () => board.agentIds.map((a) => `<span>${av(a, false, '', 'joy')}</span>`)))
-        .slice(0, 7)
-        .join('')}</div><h3>没有阻塞</h3><p>各项任务均正常推进</p>`,
-    );
   if (ui.lens.cur && !ui.lens.seen) {
     ui.lens.seen = 1;
     const el = $('.sx.cur', host);
@@ -283,9 +288,7 @@ export function stuckDo(b, sid, act) {
   inBoard(b, () => {
     const g = graphOf(board.state),
       x = g.by[sid],
-      n = x ? x.solo : 0,
-      c = board.state.cards[sid],
-      u0 = board.undo.length;
+      n = x ? x.solo : 0;
     if (!x) return;
     if (k === 'answer') {
       userAnswer(sid, +v);
@@ -327,8 +330,6 @@ export function stuckDo(b, sid, act) {
       msg = '已解除依赖';
     }
     if (n && ['answer', 'gave', 'came', 'cut', 'wake', 'resume', 'unpark'].includes(k)) msg += `，${n} 项任务可继续`;
-    void c;
-    void u0;
   });
   app.wallDirty = true;
   renderLens();

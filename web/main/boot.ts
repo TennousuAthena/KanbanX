@@ -18,6 +18,7 @@ import { renderPanel } from '../sidebar/sidebar.ts';
 import { ui } from '../state.ts';
 import { get, HOSTED, LS, openBank, pushOut, pushSoon, put, savedKeys, unsave } from '../store/store.ts';
 import { HELD } from '../ui/quiet.ts';
+import { drop } from '../ui/show.svelte.ts';
 import { markHere } from '../views/away.ts';
 import { openBrief } from '../views/brief.ts';
 import { applyCam, camFromU, paintCam } from '../wall/camera.ts';
@@ -150,8 +151,8 @@ function loadSaved() {
 function build(d) {
   for (const id in app.boards) {
     const b = app.boards[id];
-    b.dom.el.remove();
-    b.dom.sheet.remove();
+    drop(b.dom.el);
+    drop(b.dom.sheet);
   }
   $('#mates').innerHTML = '';
   app.boards = {};
