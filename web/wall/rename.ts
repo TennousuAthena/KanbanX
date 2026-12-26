@@ -27,7 +27,8 @@ function editName(el: HTMLElement, was: string, max: number, done: (v: string) =
     if (over) return;
     over = true;
     el.onkeydown = el.onblur = null;
-    el.contentEditable = 'false';
+    el.removeAttribute('contenteditable');
+    el.blur();
     const v = el.textContent.trim().slice(0, max);
     el.replaceChildren(...kids);
     done((ok && v) || was);
