@@ -1,5 +1,5 @@
 import { board } from '../../core/context.ts';
-import { md, mdPlain, mdi } from '../../core/md.ts';
+import { md, mdi, mdPlain } from '../../core/md.ts';
 import { firstSay } from '../../core/tells.ts';
 
 /* 一段话怎么放：第一句是结论，写深一点；后面是理由，浅一点。

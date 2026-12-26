@@ -1,24 +1,21 @@
-import { LISTENERS, allBoards, app, bind, unbind, board, inBoard } from '../../core/context.ts';
+import { allBoards, app, bind, board, inBoard, LISTENERS, unbind } from '../../core/context.ts';
 import { icon } from '../../core/icons.ts';
 import { project } from '../../core/log.ts';
 import { makeBoard } from '../../core/make.ts';
 import { cloneState } from '../../core/state.ts';
 import { DAY, HOUR } from '../../core/time.ts';
-import { SCENES, openScene, setSpeed } from '../../demo/scenes.ts';
+import { openScene, SCENES, setSpeed } from '../../demo/scenes.ts';
 import { seedAll } from '../../demo/seed.ts';
-import { WREDO, WUNDO, undoUI } from '../actions/undo.ts';
+import { undoUI, WREDO, WUNDO } from '../actions/undo.ts';
 import { CAM, camForBox, fitCam } from '../canvas/camera.ts';
 import { renderChat, waitLate } from '../chat/chat.ts';
 import { $ } from '../dom.ts';
 import { openLens } from '../lens/lens.ts';
-import { LV, bootLive, liveGo, lvBye, lvSave } from '../live/live.ts';
-import { bindUI } from './bind.ts';
-import { frame, renderAll } from './loop.ts';
-import { setTheme } from './theme.ts';
+import { bootLive, liveGo, LV, lvBye, lvSave } from '../live/live.ts';
 import { mediaSweep } from '../notes/store.ts';
 import { closePop } from '../popover/pop.ts';
 import { ui } from '../state.ts';
-import { HOSTED, LS, get, openBank, pushOut, pushSoon, put, savedKeys, unsave } from '../store/store.ts';
+import { get, HOSTED, LS, openBank, pushOut, pushSoon, put, savedKeys, unsave } from '../store/store.ts';
 import { HELD } from '../ui/quiet.ts';
 import { markHere } from '../views/away.ts';
 import { openBrief } from '../views/brief.ts';
@@ -28,7 +25,10 @@ import { renderBoard, settle } from '../wall/make.ts';
 import { paintShelf } from '../wall/manage.ts';
 import { paintSheets, renderPanel } from '../wall/paint.ts';
 import { activate, setMode, switchTo } from '../wall/switch.ts';
-import { U, stepTiles, wallCam, wallLayout } from '../wall/wall.ts';
+import { stepTiles, U, wallCam, wallLayout } from '../wall/wall.ts';
+import { bindUI } from './bind.ts';
+import { frame, renderAll } from './loop.ts';
+import { setTheme } from './theme.ts';
 
 /* =========================================================
    第 10 部分：自动保存，以及启动

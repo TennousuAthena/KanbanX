@@ -1,9 +1,9 @@
 import { board } from '../../core/context.ts';
 import { frameBox, nh } from '../../core/layout.ts';
-import { CAM, contentBox } from './camera.ts';
 import { $, vpRect } from '../dom.ts';
 import { toneVar } from '../notes/view.ts';
 import { ui } from '../state.ts';
+import { CAM, contentBox } from './camera.ts';
 
 /* ---------- 小地图 ---------- */
 export let MM = null;

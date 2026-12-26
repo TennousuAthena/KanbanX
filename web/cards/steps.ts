@@ -2,8 +2,8 @@ import { board } from '../../core/context.ts';
 import { icon } from '../../core/icons.ts';
 import { fmtDur } from '../../core/time.ts';
 import { esc, last, shortT } from '../../core/util.ts';
-import { pa, partThreads, pin } from './parts.ts';
 import { solid } from '../ui/icon.ts';
+import { pa, partThreads, pin } from './parts.ts';
 
 const stepIc = (s) =>
   s.s === 'done' ? icon('check') : s.s === 'run' ? icon('load', 'spin') : s.s === 'fail' ? icon('x') : '';

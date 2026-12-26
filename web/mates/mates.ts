@@ -1,16 +1,15 @@
-import { Bloub } from '../vendor/bloub.js';
-import { BODY } from './face.ts';
 import { agentNow, agentState } from '../../core/agents.ts';
-import { LISTENERS, app, board, inBoard, live, nameOf } from '../../core/context.ts';
+import { app, board, inBoard, LISTENERS, live, nameOf } from '../../core/context.ts';
 import { icon } from '../../core/icons.ts';
 import { ST } from '../../core/labels.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { clamp } from '../../core/util.ts';
 import { $, $$, vpRect } from '../dom.ts';
 import { CALM } from '../env.ts';
-import { MOOD, MOOD_OF, stillOf } from './face.ts';
 import { ui } from '../state.ts';
+import { Bloub } from '../vendor/bloub.js';
 import { U } from '../wall/wall.ts';
+import { BODY, MOOD, MOOD_OF, stillOf } from './face.ts';
 
 /* ---------- 白板上活的那只 ---------- */
 function makeMate(b, a) {

@@ -4,9 +4,7 @@ import { guessIcon, icon } from '../core/icons.ts';
 import { act, asAgent, emit, setRead } from '../core/log.ts';
 import { makeBoard, stories } from '../core/make.ts';
 import { speak } from '../core/tells.ts';
-import { LOAD, MIN, ago, dayAt } from '../core/time.ts';
-import { kit } from './seed.ts';
-import { after } from './sim.ts';
+import { ago, dayAt, LOAD, MIN } from '../core/time.ts';
 import { CH, chatOpen, openChat } from '../web/chat/chat.ts';
 import { $ } from '../web/dom.ts';
 import { closeLens, openLens } from '../web/lens/lens.ts';
@@ -20,6 +18,8 @@ import { renderBoard, settle } from '../web/wall/make.ts';
 import { delProj, putBoard } from '../web/wall/manage.ts';
 import { goWall, switchTo } from '../web/wall/switch.ts';
 import { stepTiles, tileFit } from '../web/wall/wall.ts';
+import { kit } from './seed.ts';
+import { after } from './sim.ts';
 
 /* =========================================================
    场景：把真实项目里会碰到的情况各做一块看板，用来检查设计，也能自己打开看。

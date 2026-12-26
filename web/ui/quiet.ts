@@ -5,8 +5,8 @@ import { last } from '../../core/util.ts';
 import { openLens } from '../lens/lens.ts';
 import { ui } from '../state.ts';
 import { put } from '../store/store.ts';
-import { say, showToast } from './toast.ts';
 import { FF } from '../views/away.ts';
+import { say, showToast } from './toast.ts';
 
 export const HELD = [];
 

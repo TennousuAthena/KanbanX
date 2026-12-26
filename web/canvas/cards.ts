@@ -1,13 +1,4 @@
 import Card from '../cards/Card.svelte';
-import { cardView } from '../cards/view.ts';
-import Note from '../notes/Note.svelte';
-import NoteEdit from '../notes/NoteEdit.svelte';
-import { noteEdit, noteView } from '../notes/view.ts';
-import { noteTall } from '../notes/edit.ts';
-import { seatVideo } from '../notes/play.ts';
-import { clear, show, together } from '../ui/show.svelte.ts';
-import Fold from './Fold.svelte';
-import { foldView } from './folds.ts';
 import { agentOff } from '../../core/cards.ts';
 import { app, board, later, live } from '../../core/context.ts';
 import { itemW } from '../../core/folds.ts';
@@ -15,14 +6,22 @@ import { graphOf, openTask } from '../../core/graph.ts';
 import { agentOf, idxOf } from '../../core/lookup.ts';
 import { cardW } from '../../core/sizes.ts';
 import { laneInsert } from '../../core/state.ts';
-import { scheduleRender } from './flags.ts';
-import { changed } from '../cards/view.ts';
+import { cardView, changed } from '../cards/view.ts';
 import { $ } from '../dom.ts';
 import { editHTML } from '../edit/form.ts';
 import { CALM } from '../env.ts';
+import { noteTall } from '../notes/edit.ts';
 import { noteZ } from '../notes/free.ts';
+import { seatVideo } from '../notes/play.ts';
+import { noteEdit, noteView } from '../notes/view.ts';
 import { ui } from '../state.ts';
+import { clear, show, together } from '../ui/show.svelte.ts';
 import { FF } from '../views/away.ts';
+import { scheduleRender } from './flags.ts';
+import { foldView } from './folds.ts';
+import Note from '../notes/Note.svelte';
+import NoteEdit from '../notes/NoteEdit.svelte';
+import Fold from './Fold.svelte';
 
 export const legendKey = (c) => (c.kind === 'activity' && c.status === 'done' ? 'done' : c.kind);
 

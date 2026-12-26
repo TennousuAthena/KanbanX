@@ -1,5 +1,4 @@
 import { KEY } from '../main/boot.ts';
-import { ui } from '../state.ts';
 import { say } from '../ui/toast.ts';
 
 /* =========================================================

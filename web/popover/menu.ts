@@ -1,3 +1,4 @@
+import Menu from './Menu.svelte';
 import {
   cameTask,
   convertNote,
@@ -14,7 +15,7 @@ import {
   userLink,
   userUnlink,
 } from '../../core/actions.ts';
-import { callDue, callWhen, callsOf, endCall } from '../../core/calls.ts';
+import { callDue, callsOf, callWhen, endCall } from '../../core/calls.ts';
 import { what } from '../../core/cards.ts';
 import { app, board, nameOf } from '../../core/context.ts';
 import { rep } from '../../core/folds.ts';
@@ -24,7 +25,7 @@ import { kindInfo } from '../../core/labels.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { notePics } from '../../core/notes.ts';
 import { isTask } from '../../core/state.ts';
-import { esc, shortT } from '../../core/util.ts';
+import { shortT } from '../../core/util.ts';
 import { CAM, fitAll, focusCard } from '../canvas/camera.ts';
 import { setLines } from '../canvas/edges.ts';
 import { scheduleRender } from '../canvas/flags.ts';
@@ -36,38 +37,43 @@ import { startEdit } from '../edit/form.ts';
 import { newCard } from '../edit/new.ts';
 import { openLens } from '../lens/lens.ts';
 import { zoomInAt } from '../main/zoom.ts';
-import { av } from '../mates/face.ts';
 import { copyNote, noteTop } from '../notes/free.ts';
-import { newNoteAt, pasteAt, pickMedia, tonesHTML } from '../notes/place.ts';
+import { newNoteAt, pasteAt, pickMedia, tonesOf } from '../notes/place.ts';
 import { openMedia } from '../notes/viewer.ts';
+import { ui } from '../state.ts';
+import { say } from '../ui/toast.ts';
+import { avatar, type AvatarView } from '../ui/views.ts';
+import { seeThen } from '../views/check.ts';
+import { sendMenu } from '../wall/manage.ts';
 import { callMenu } from './calls.ts';
 import { openPop } from './pop.ts';
 import { openRel } from './rel.ts';
 import { openThread } from './thread.ts';
-import { ui } from '../state.ts';
-import { say } from '../ui/toast.ts';
-import { seeThen } from '../views/check.ts';
-import { sendMenu } from '../wall/manage.ts';
 
 /* ---------- 菜单 ---------- */
-export function openMenu(anchor, items, key, extra = '') {
-  return openPop({
-    key: 'm:' + key,
-    cls: 'menu',
-    side: anchor.card ? 'side' : 'below',
-    anchor,
-    items,
-    html:
-      items
-        .map((m, i) =>
-          m.h
-            ? `<div class="mi-h">${esc(m.h)}</div>`
-            : m.s
-              ? '<div class="mi-s"></div>'
-              : `<button class="mi${m.danger ? ' danger' : ''}${m.on ? ' on' : ''}" data-mi="${i}">${m.sw ? `<i class="sw" style="--c:${m.sw}"></i>` : m.a ? av(m.a, true) : m.i ? (m.c ? `<span style="color:${m.c}">${icon(m.i)}</span>` : icon(m.i)) : ''}${esc(m.t)}${m.k ? `<kbd>${m.k}</kbd>` : m.d ? `<small>${esc(m.d)}</small>` : ''}</button>`,
-        )
-        .join('') + extra,
-  });
+/* 菜单里的一项：h 是小标题，s 是分隔线；其余是能点的，f 是点了做什么。
+   a 是 agent 的头像，i 是图标，k 是快捷键，d 是灰色的补充 */
+export type MenuItem = {
+  h?: string;
+  s?: number;
+  t?: string;
+  i?: string;
+  c?: string;
+  a?: string;
+  sw?: string;
+  k?: string;
+  d?: string;
+  danger?: unknown;
+  on?: unknown;
+  f?: () => unknown;
+};
+export type MenuView = {
+  items: (Omit<MenuItem, 'f' | 'a'> & { who?: AvatarView })[];
+  tones: { k: string; t: string; on: boolean }[] | null;
+};
+export function openMenu(anchor, items: MenuItem[], key: string, tones: MenuView['tones'] = null) {
+  const m = { items: items.map(({ f, a, ...x }) => ({ ...x, ...(a ? { who: avatar(a, true) } : {}) })), tones };
+  return openPop({ key: 'm:' + key, cls: 'menu', side: anchor.card ? 'side' : 'below', anchor, items, C: Menu, m });
 }
 
 export function cardMenu(id, anchor) {
@@ -80,7 +86,7 @@ export function cardMenu(id, anchor) {
       ...(notePics(c).length ? [{ i: 'fit', t: '查看大图', d: '双击图片', f: () => openMedia(id) }] : []),
       { i: 'edit', t: '编辑', k: 'E', f: () => startEdit(id) },
       { i: 'Image', t: '添加图片或文件…', f: () => pickMedia({ id }) },
-      { i: 'look2', t: '颜色', f: () => openMenu(anchor, [], 'tone' + id, tonesHTML(c)) },
+      { i: 'look2', t: '颜色', f: () => openMenu(anchor, [], 'tone' + id, tonesOf(c)) },
       { i: 'copy', t: '复制一张', k: '⌘D', f: () => copyNote(id) },
       ...(c.free ? [{ i: 'first', t: '置于顶层', f: () => noteTop(id) }] : []),
       { s: 1 },

@@ -1,5 +1,5 @@
 import { briefRows } from '../../core/brief.ts';
-import { addCall, callDue, callName, callWhen, callsOf, downOf, whenPicks } from '../../core/calls.ts';
+import { addCall, callDue, callName, callsOf, callWhen, downOf, whenPicks } from '../../core/calls.ts';
 import { what } from '../../core/cards.ts';
 import { checkItems } from '../../core/check.ts';
 import { allBoards, app, board, inBoard, live, projOf, shelved } from '../../core/context.ts';
@@ -8,7 +8,7 @@ import { inboxItems } from '../../core/inbox.ts';
 import { stanceOf } from '../../core/lookup.ts';
 import { relOf } from '../../core/recap.ts';
 import { STANCE } from '../../core/stance.ts';
-import { DAY, MIN, agoZh, fmtThen } from '../../core/time.ts';
+import { agoZh, DAY, fmtThen, MIN } from '../../core/time.ts';
 import { undoOn } from '../../core/undo.ts';
 import { esc } from '../../core/util.ts';
 import { parseWhen } from '../../core/when.ts';

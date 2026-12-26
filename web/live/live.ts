@@ -1,10 +1,10 @@
-import { LISTENERS, allBoards, app, board, inBoard, nameOf, shelved } from '../../core/context.ts';
+import { allBoards, app, board, inBoard, LISTENERS, nameOf, shelved } from '../../core/context.ts';
 import { icon } from '../../core/icons.ts';
 import { emit, project, setRead } from '../../core/log.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { makeBoard } from '../../core/make.ts';
 import { cloneState, emptyState } from '../../core/state.ts';
-import { HOUR, agoZh } from '../../core/time.ts';
+import { agoZh, HOUR } from '../../core/time.ts';
 import { esc, shortT, uid } from '../../core/util.ts';
 import { saveSoon } from '../canvas/folds.ts';
 import { CH, chatOpen, chatPing, keepChat, renderChat } from '../chat/chat.ts';

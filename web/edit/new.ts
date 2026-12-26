@@ -5,10 +5,10 @@ import { did } from '../../core/undo.ts';
 import { clamp, last, shortT, uid } from '../../core/util.ts';
 import { CAM } from '../canvas/camera.ts';
 import { vpRect } from '../dom.ts';
-import { commitEdit, startEdit } from './form.ts';
 import { readerAt } from '../notes/free.ts';
 import { closePop } from '../popover/pop.ts';
 import { say } from '../ui/toast.ts';
+import { commitEdit, startEdit } from './form.ts';
 
 /* ---------- 新建 ---------- */
 export const nearAgent = (y) => {

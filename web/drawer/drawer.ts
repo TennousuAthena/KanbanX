@@ -1,12 +1,12 @@
 import { renderChat } from '../chat/chat.ts';
 import { $, $$ } from '../dom.ts';
+import { ui } from '../state.ts';
+import { peek } from '../views/tour.ts';
 import { renderCalls } from './calls.ts';
 import { renderCmts } from './comments.ts';
 import { renderDetail } from './detail.ts';
 import { renderFile } from './file.ts';
 import { renderSummary } from './summary.ts';
-import { ui } from '../state.ts';
-import { peek } from '../views/tour.ts';
 
 export const drawerOpen = () => $('#drawer').classList.contains('open');
 

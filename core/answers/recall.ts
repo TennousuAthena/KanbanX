@@ -1,13 +1,10 @@
-import { sayNow } from './board.ts';
-import { bestSent, seek } from './search.ts';
-import { chars, gist, ref } from './text.ts';
 import { markNow } from '../away.ts';
 import { briefRows, lookName, moreLook } from '../brief.ts';
-import { addCall, callName, callWhen, callsOf, whenPicks } from '../calls.ts';
+import { addCall, callName, callsOf, callWhen, whenPicks } from '../calls.ts';
 import { mdLink, oneLine, what } from '../cards.ts';
 import { checkItems } from '../check.ts';
 import { allBoards, app, board, inBoard, nameOf, shelved } from '../context.ts';
-import { CRIT_IC, critState, critsOf, daysTo } from '../crits.ts';
+import { CRIT_IC, critsOf, critState, daysTo } from '../crits.ts';
 import { graphOf, isAsk, usesOf } from '../graph.ts';
 import { bIcon } from '../icons.ts';
 import { kindInfo } from '../labels.ts';
@@ -15,10 +12,13 @@ import { agentOf } from '../lookup.ts';
 import { bare, mdPlain } from '../md.ts';
 import { byAgent, diffSince, myLast, ownCall, relOf, remindZh } from '../recap.ts';
 import { STANCE } from '../stance.ts';
-import { TELL, firstSay } from '../tells.ts';
-import { DAY, HOUR, agoZh, fmtNear, fmtThen } from '../time.ts';
+import { firstSay, TELL } from '../tells.ts';
+import { agoZh, DAY, fmtNear, fmtThen, HOUR } from '../time.ts';
 import { shortT } from '../util.ts';
 import { parseWhen, tidyWhen } from '../when.ts';
+import { sayNow } from './board.ts';
+import { bestSent, seek } from './search.ts';
+import { chars, gist, ref } from './text.ts';
 
 /* =========================================================
    帮你想起来：从头说起、上次停在哪、它们替你定了什么、你答应过什么、你说过的话在哪。

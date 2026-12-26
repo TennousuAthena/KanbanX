@@ -11,7 +11,7 @@ import {
 } from '../../core/actions.ts';
 import { what } from '../../core/cards.ts';
 import { app, board, inBoard, nameOf } from '../../core/context.ts';
-import { SRC, SRC_RANK, causeOf, extText, fruitOf, graphOf, srcName, stateOf } from '../../core/graph.ts';
+import { causeOf, extText, fruitOf, graphOf, SRC, SRC_RANK, srcName, stateOf } from '../../core/graph.ts';
 import { bIcon, icon } from '../../core/icons.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { fmtDur } from '../../core/time.ts';
@@ -20,11 +20,11 @@ import { esc, shortT } from '../../core/util.ts';
 import { needHTML } from '../cards/card.ts';
 import { para, txt } from '../cards/old-text.ts';
 import { $, $$ } from '../dom.ts';
-import { each, keyed, renderLens, scope } from './lens.ts';
 import { av } from '../mates/face.ts';
 import { ui } from '../state.ts';
 import { setHTML } from '../ui/patch.ts';
 import { say } from '../ui/toast.ts';
+import { each, keyed, renderLens, scope } from './lens.ts';
 
 /* =========================================================
    另外两种摆法，都是按关系排的，所以线是直的：

@@ -12,7 +12,7 @@ import {
 import { askIdeas } from '../../core/answers/board.ts';
 import { callName, endCall, whenPicks } from '../../core/calls.ts';
 import { oneLine, what } from '../../core/cards.ts';
-import { CK_ZH, checkItems, ckUse } from '../../core/check.ts';
+import { checkItems, CK_ZH, ckUse } from '../../core/check.ts';
 import { app, board, inBoard, nameOf, projOf } from '../../core/context.ts';
 import { downstream, whyAsk } from '../../core/graph.ts';
 import { bIcon, icon } from '../../core/icons.ts';
@@ -28,12 +28,10 @@ import { esc, shortT, uid } from '../../core/util.ts';
 import { kindVar } from '../canvas/minimap.ts';
 import { metricsHTML, needHTML, outHTML } from '../cards/card.ts';
 import { barChart } from '../cards/chart.ts';
+import { filesHTML, msgHTML } from '../cards/old-text.ts';
 import { diffHTML } from '../cards/parts.ts';
-import { filesHTML } from '../cards/old-text.ts';
 import { $$ } from '../dom.ts';
-import { msgHTML } from '../drawer/detail.ts';
 import { CALM } from '../env.ts';
-import { each, renderLens, scope } from './lens.ts';
 import { av } from '../mates/face.ts';
 import { REL_H, relDesc, relGroups } from '../popover/rel.ts';
 import { ui } from '../state.ts';
@@ -43,6 +41,7 @@ import { setHTML } from '../ui/patch.ts';
 import { say } from '../ui/toast.ts';
 import { checkDo, checkEnd, checkGo, checkHTML } from '../views/check.ts';
 import { elsewhere } from '../wall/paint.ts';
+import { each, renderLens, scope } from './lens.ts';
 
 /* ---------- 待处理：一次只看一件，处理完自动到下一件 ---------- */
 export const todoKey = (b, it) => `${b.id}/${it.cid || it.tid || it.id}/${it.k}`;

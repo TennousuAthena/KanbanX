@@ -1,88 +1,120 @@
-import { board, live, nameOf } from '../../core/context.ts';
-import { LIST_GET, describe, editFields, listDiff, verb } from '../../core/describe.ts';
-import { icon } from '../../core/icons.ts';
+import { board, live } from '../../core/context.ts';
+import { describe, editFields, LIST_GET, listDiff, verb } from '../../core/describe.ts';
 import { FIELD_ZH, kindInfo } from '../../core/labels.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { md } from '../../core/md.ts';
 import { isTask } from '../../core/state.ts';
 import { TELL } from '../../core/tells.ts';
 import { threadsOf } from '../../core/threads.ts';
-import { fmtDur, fmtShort, fmtWhen } from '../../core/time.ts';
-import { esc } from '../../core/util.ts';
+import { fmtDur, fmtWhen } from '../../core/time.ts';
 import { kindVar } from '../canvas/minimap.ts';
-import { outHTML } from '../cards/card.ts';
-import { diffHTML, kd } from '../cards/parts.ts';
-import { tellBtns } from '../cards/tell.ts';
-import { para } from '../cards/old-text.ts';
+import { para } from '../cards/text.ts';
+import { diffOf, out, tellActs } from '../cards/view.ts';
 import { $ } from '../dom.ts';
-import { ctHTML } from './comments.ts';
-import { av } from '../mates/face.ts';
-import { noteFull, stripHTML } from '../notes/note.ts';
+import { noteFull, strip } from '../notes/view.ts';
 import { relRows } from '../popover/rel.ts';
-import { none } from '../sidebar/inbox.ts';
-import { solid } from '../ui/icon.ts';
-import { WHY, note, word } from '../ui/notes.ts';
-import { setHTML } from '../ui/patch.ts';
+import { WHY } from '../ui/notes.ts';
+import { show } from '../ui/show.svelte.ts';
 import { verbIc } from '../ui/verbs.ts';
-
-export const msgHTML = (m) =>
-  `<div class="msg">${av(m.by, true)}<div class="mt"><b>${nameOf(m.by)}</b>${fmtShort(m.at)}</div><div class="mb md">${md(m.text)}</div></div>`;
+import { avatar } from '../ui/views.ts';
+import { talk } from './comments.ts';
+import Detail from './Detail.svelte';
 
 /* 一次修改改了什么：旧字划掉、新字标出 */
-function changeHTML(e) {
-  return editFields(e)
-    .map((f) =>
-      LIST_GET[f]
-        ? `${FIELD_ZH[f]}　${esc(listDiff(e.before && e.before[f], e.patch[f], LIST_GET[f]))}`
-        : `${FIELD_ZH[f]}　${diffHTML(e.before && e.before[f], e.patch[f])}`,
-    )
-    .join('<br>');
+const changesOf = (e) =>
+  editFields(e).map((f) => {
+    const was = e.before && e.before[f];
+    return LIST_GET[f]
+      ? { f: FIELD_ZH[f] as string, t: listDiff(was, e.patch[f], LIST_GET[f]) as string }
+      : { f: FIELD_ZH[f] as string, diff: diffOf(was, e.patch[f]) };
+  });
+/* 历史里要不要多写一句：连线、评论、挪动要，单纯的进度不要 */
+const worth = (e) =>
+  ['link', 'unlink', 'comment', 'relane', 'suggest'].includes(e.type) ||
+  (e.type === 'update' && e.patch.progress != null && !e.patch.status);
+
+type Row = { ic: string; t: string; k: 'md' | 'text' | 'code' | 'cmd' | 'out'; v: string };
+function rowsOf(c): Row[] {
+  const row = (ic: string, t: string, v, k: Row['k'] = 'md'): Row => ({
+    ic,
+    t,
+    k,
+    v: v && k === 'md' ? md(v) : v || '',
+  });
+  return [
+    row('body', '说明', c.summary || c.body),
+    row('out', '原文', c.out && 'out', 'out'),
+    row('checked', '核对', c.checked),
+    row('doubt', '存疑', c.doubt),
+    row('crit', '标准', c.crit),
+    row('why', '理由', c.why),
+    row('context', '背景', c.context),
+    row('mind', '注意', c.mind),
+    row('rejected', '未选', (c.rejected || []).join('、'), 'text'),
+    row('sub', '备注', c.sub),
+    row('failed', '错误', c.error, 'code'),
+    row('origin', '来自', c.origin, 'text'),
+    row('created', '创建', fmtWhen(c.at), 'text'),
+    row('updated', '更新', c.upd !== c.at && fmtWhen(c.upd), 'text'),
+    row('used', '用时', c.finished && c.started && fmtDur(c.finished - c.started), 'text'),
+    row('calls', '命令', c.tool, 'cmd'),
+  ].filter((r) => r.v);
+}
+
+export type DetailView = NonNullable<ReturnType<typeof detailView>>;
+function detailView(c) {
+  const [ic, label] = kindInfo(c),
+    on = live(),
+    s = board.view,
+    note = c.kind === 'note';
+  return {
+    id: c.id as string,
+    c: kindVar(c) as string,
+    ic: ic as string,
+    label: label as string,
+    who: avatar(isTask(c) ? agentOf(c) || c.by : c.owner || c.by, true),
+    note: note ? noteFull(c) : null,
+    title: note ? '' : (c.title as string),
+    strip: !note && (c.media || []).length ? strip(c) : null,
+    why: (WHY[label] || '') as string,
+    on,
+    rows: rowsOf(c),
+    out: c.out ? out(c) : null,
+    tech: c.detail ? md(c.detail) : '',
+    steps: (c.steps || []).map((x) => ({ s: x.s as string, t: x.t as string })),
+    said: Object.values<any>(s.tells)
+      .filter((n) => n.card === c.id)
+      .sort((a, b) => b.at - a.at)
+      .map((n) => ({
+        id: n.id as string,
+        ic: n.k as string,
+        t: TELL[n.k][0] as string,
+        who: avatar(n.by, true),
+        at: fmtWhen(n.at) as string,
+        text: para(n.text),
+        acts: n.st === 'new' && on ? tellActs(n) : null,
+      })),
+    rels: relRows(s, c.id, on),
+    talks: threadsOf(s, c.id).map(talk),
+    hist: c.hist
+      .filter((i) => board.log[i] && (on || i <= board.histAt))
+      .reverse()
+      .map((i) => {
+        const e = board.log[i];
+        return {
+          i: i as number,
+          ic: verbIc(e) as string,
+          t: verb(e) as string,
+          who: avatar(e.by, true),
+          at: fmtWhen(e.t) as string,
+          changes: e.type === 'edit' ? changesOf(e) : [],
+          d: e.type !== 'edit' && worth(e) ? (describe(e)[1] as string) : '',
+        };
+      }),
+  };
 }
 
 export function renderDetail() {
-  const p = $('#pane-detail'),
-    c = board.sel && board.view.cards[board.sel];
-  if (!c) {
-    setHTML(p, none('info', '未选择卡片'));
-    return;
-  }
-  const [ik, label] = kindInfo(c),
-    on = live(),
-    rich = (t) => (t ? `<div class="md">${md(t)}</div>` : ''),
-    row = (i, k, v) => (v ? `<dt title="${k}">${icon(i)}${word(k)}</dt><dd>${v}</dd>` : ''),
-    sec = (i, t, h) => `<div class="dr-sec"><h4>${icon(i)}${t}</h4>${h}</div>`;
-  const rels = relRows(board.view, c.id, on),
-    said = Object.values(board.view.tells)
-      .filter((n) => n.card === c.id)
-      .sort((a, b) => b.at - a.at);
-  const hist = c.hist
-    .filter((i) => board.log[i] && (on || i <= board.histAt))
-    .slice()
-    .reverse()
-    .map((i) => {
-      const e = board.log[i],
-        d =
-          e.type === 'edit'
-            ? changeHTML(e)
-            : ['link', 'unlink', 'comment', 'relane', 'suggest'].includes(e.type) ||
-                (e.type === 'update' && e.patch.progress != null && !e.patch.status)
-              ? esc(describe(e)[1])
-              : '';
-      return `<div class="hi"><span class="hi-i" title="${verb(e)}">${icon(verbIc(e))}</span><div>${av(e.by, true)}<b>${verb(e)}</b><time>${fmtWhen(e.t)}</time>${d ? `<p>${d}</p>` : ''}</div></div>`;
-    })
-    .join('');
-  const ts = threadsOf(board.view, c.id);
-  setHTML(
-    p,
-    `<div class="card-hd" style="--acc:var(${kindVar(c)});--tint:var(--hover)">${kd(ik, label)}${av(isTask(c) ? agentOf(c) || c.by : c.owner || c.by, true)}</div>
-    ${c.kind === 'note' ? noteFull(c) : `<div class="title" style="font-size:18px">${esc(c.title)}</div>${stripHTML(c)}`}${note(WHY[label] || '')}
-    ${on ? `<div class="dr-acts"><button class="btn" data-act="edit" data-id="${c.id}">${icon('edit')}编辑</button><button class="btn" data-act="thread" data-whole="1" data-id="${c.id}">${icon('comment')}评论</button></div>` : ''}
-    <div class="dr-sec"><dl class="kv">${row('body', '说明', rich(c.summary || c.body))}${row('out', '原文', c.out ? outHTML(c) : '')}${row('checked', '核对', rich(c.checked))}${row('doubt', '存疑', rich(c.doubt))}${row('crit', '标准', rich(c.crit))}${row('why', '理由', rich(c.why))}${row('context', '背景', rich(c.context))}${row('mind', '注意', rich(c.mind))}${row('rejected', '未选', esc((c.rejected || []).join('、')))}${row('sub', '备注', rich(c.sub))}${row('failed', '错误', c.error ? `<code>${esc(c.error)}</code>` : '')}${row('origin', '来自', esc(c.origin || ''))}${row('created', '创建', fmtWhen(c.at))}${c.upd !== c.at ? row('updated', '更新', fmtWhen(c.upd)) : ''}${row('used', '用时', c.finished && c.started ? fmtDur(c.finished - c.started) : '')}${row('calls', '命令', c.tool ? `<span class="file">${esc(c.tool)}</span>` : '')}</dl></div>
-    ${c.detail ? `<details class="dr-sec tech"><summary>${icon('calls')}技术细节</summary><div class="md">${md(c.detail)}</div></details>` : ''}
-    ${c.steps && c.steps.length ? sec('steps', '步骤', `<ul class="steps">${c.steps.map((s) => `<li class="${s.s}">${s.s === 'done' ? solid('done') : s.s === 'run' ? icon('load', 'spin') : s.s === 'fail' ? solid('failed') : icon('plan')}${esc(s.t)}</li>`).join('')}</ul>`) : ''}
-    ${said.length ? sec('tell', '知会记录', said.map((n) => `<div class="tl"><div class="tl-h">${icon(n.k)}<b>${TELL[n.k][0]}</b>${av(n.by, true)}<span class="when">${fmtWhen(n.at)}</span></div><p>${para(n.text)}</p>${n.st === 'new' && on ? `<div class="acts">${tellBtns(n)}</div>` : ''}</div>`).join('')) : ''}
-    ${rels ? sec('rel', '关联', `<div class="rl-b">${rels}</div><button class="btn" data-tale="${c.id}">${icon('rel')}上下游</button>`) : ''}
-    ${ts.length ? sec('comment', '评论', ts.map(ctHTML).join('')) : ''}
-    ${sec('history', '历史', `<div class="hist">${hist}</div>`)}`,
-  );
+  const c = board.sel && board.view.cards[board.sel];
+  show($('#pane-detail'), Detail, c ? detailView(c) : null);
 }

@@ -1,5 +1,5 @@
 import { board } from './context.ts';
-import { critState, critsOf, daysTo } from './crits.ts';
+import { critsOf, critState, daysTo } from './crits.ts';
 import { graphOf, isAsk, openTask } from './graph.ts';
 import { agentOf } from './lookup.ts';
 import { page } from './page.ts';

@@ -1,20 +1,4 @@
-import {
-  doFirst,
-  gaveNeed,
-  giveTo,
-  nudgeTask,
-  parkTask,
-  pauseAgent,
-  pauseTask,
-  recOf,
-  redoTask,
-  resumeTask,
-  retryTask,
-  stepPatch,
-  userAnswer,
-  userReview,
-} from '../actions.ts';
-import { grams, ref, refId } from './text.ts';
+import { doFirst, gaveNeed, giveTo, nudgeTask, parkTask, pauseAgent, pauseTask, recOf, redoTask, resumeTask, retryTask, stepPatch, userAnswer, userReview } from '../actions.ts';
 import { DEF } from '../cards.ts';
 import { board, nameOf } from '../context.ts';
 import { graphOf, isAsk, openTask, relFor } from '../graph.ts';
@@ -23,6 +7,7 @@ import { agentOf } from '../lookup.ts';
 import { isTask } from '../state.ts';
 import { did } from '../undo.ts';
 import { clean, shortT, uid } from '../util.ts';
+import { grams, ref, refId } from './text.ts';
 
 /* ---------- 说的是一句指令：照做，能撤销 ---------- */
 const cleanAsk = (m) =>

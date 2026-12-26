@@ -1,19 +1,19 @@
 import { recOf } from '../actions.ts';
 import { agentState } from '../agents.ts';
-import { GLOSS } from './match.ts';
-import { grams, lap, quotes, ref, refId, srcRef } from './text.ts';
 import { agentOff, oneLine, what } from '../cards.ts';
 import { checkItems } from '../check.ts';
 import { app, board, nameOf } from '../context.ts';
-import { critState, critsOf } from '../crits.ts';
+import { critsOf, critState } from '../crits.ts';
 import { etaOf } from '../eta.ts';
-import { SRC, SRC_RANK, extText, graphOf, isAsk, openTask, stateOf, troubleOf } from '../graph.ts';
+import { extText, graphOf, isAsk, openTask, SRC, SRC_RANK, stateOf, troubleOf } from '../graph.ts';
 import { inboxItems } from '../inbox.ts';
 import { agentOf, tellsOf } from '../lookup.ts';
 import { bare, mdPlain } from '../md.ts';
-import { TELL, firstSay, knowOf } from '../tells.ts';
+import { firstSay, knowOf, TELL } from '../tells.ts';
 import { TERM } from '../terms.ts';
-import { DAY, MIN, agoZh, fmtDur, fmtNear } from '../time.ts';
+import { agoZh, DAY, fmtDur, fmtNear, MIN } from '../time.ts';
+import { GLOSS } from './match.ts';
+import { grams, lap, quotes, ref, refId, srcRef } from './text.ts';
 
 /* 等的那几件要到什么时候：有等人的、等外面的就说不准 */
 export function eta(id, seen = new Set()) {

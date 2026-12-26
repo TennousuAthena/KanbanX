@@ -7,10 +7,6 @@ import { ui } from '../state.ts';
 import { setText } from '../ui/patch.ts';
 import { activate, setMode } from './switch.ts';
 import {
-  TH,
-  TW,
-  U,
-  WALL,
   boardAt,
   cover,
   detail,
@@ -18,7 +14,11 @@ import {
   nearest,
   redress,
   staysAt,
+  TH,
   toU,
+  TW,
+  U,
+  WALL,
   wallText,
 } from './wall.ts';
 

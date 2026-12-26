@@ -1,8 +1,6 @@
-import { ansCard, ansPick, ansWaiting, ansWhen } from './card.ts';
-import { alike, at1, bareDoubt, ref, refId, stop } from './text.ts';
 import { oneLine, readersOf } from '../cards.ts';
 import { board, nameOf } from '../context.ts';
-import { critState, critsOf, daysTo } from '../crits.ts';
+import { critsOf, critState, daysTo } from '../crits.ts';
 import { graphOf, isAsk, openTask, stateOf, trace, troubleOf } from '../graph.ts';
 import { kindInfo } from '../labels.ts';
 import { agentOf, tellsOf } from '../lookup.ts';
@@ -11,6 +9,8 @@ import { ownCall } from '../recap.ts';
 import { firstSay } from '../tells.ts';
 import { fmtDur, fmtWhen } from '../time.ts';
 import { fileName, glue, shortT } from '../util.ts';
+import { ansCard, ansPick, ansWaiting, ansWhen } from './card.ts';
+import { alike, at1, bareDoubt, ref, refId, stop } from './text.ts';
 
 /* =========================================================
    口语里的问法。

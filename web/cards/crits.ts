@@ -1,6 +1,6 @@
 import { what } from '../../core/cards.ts';
 import { board, later, live, nameOf } from '../../core/context.ts';
-import { CRIT_IC, critState, critsOf, daysTo } from '../../core/crits.ts';
+import { CRIT_IC, critsOf, critState, daysTo } from '../../core/crits.ts';
 import { graphOf } from '../../core/graph.ts';
 import { icon } from '../../core/icons.ts';
 import { kindInfo } from '../../core/labels.ts';
@@ -10,11 +10,11 @@ import { looked } from '../../core/recap.ts';
 import { did } from '../../core/undo.ts';
 import { shortT, uid } from '../../core/util.ts';
 import { focusCard } from '../canvas/camera.ts';
-import { fld, lbl, pa, pin } from './parts.ts';
 import { openMenu } from '../popover/menu.ts';
 import { under } from '../popover/pop.ts';
 import { say } from '../ui/toast.ts';
 import { nearAim } from '../views/check.ts';
+import { fld, lbl, pa, pin } from './parts.ts';
 
 export function critHTML(c) {
   const L = critsOf(c),

@@ -2,7 +2,7 @@ import { what } from './cards.ts';
 import { allBoards, board, inBoard } from './context.ts';
 import { inboxItems } from './inbox.ts';
 import { relOf, updZh } from './recap.ts';
-import { HOUR, fmtDur, fmtThen } from './time.ts';
+import { fmtDur, fmtThen, HOUR } from './time.ts';
 import { shortT } from './util.ts';
 
 const BR_MAX = 3;

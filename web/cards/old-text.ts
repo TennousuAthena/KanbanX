@@ -1,8 +1,10 @@
-import { board } from '../../core/context.ts';
+import { board, nameOf } from '../../core/context.ts';
 import { icon } from '../../core/icons.ts';
-import { md, mdPlain, mdi } from '../../core/md.ts';
+import { md, mdi, mdPlain } from '../../core/md.ts';
 import { firstSay } from '../../core/tells.ts';
+import { fmtShort } from '../../core/time.ts';
 import { esc, fileName } from '../../core/util.ts';
+import { av } from '../mates/face.ts';
 import { fileIcon, pa, pin } from './parts.ts';
 
 /* ---------- 卡片里面：步骤、长文字 ---------- */
@@ -54,3 +56,6 @@ export function filesHTML(c, bid, max = 4) {
       : '')
   );
 }
+
+export const msgHTML = (m) =>
+  `<div class="msg">${av(m.by, true)}<div class="mt"><b>${nameOf(m.by)}</b>${fmtShort(m.at)}</div><div class="mb md">${md(m.text)}</div></div>`;

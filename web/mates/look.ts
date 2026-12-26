@@ -1,20 +1,23 @@
+import Looks from './Looks.svelte';
 import { board } from '../../core/context.ts';
-import { LOOKS, LOOK_ZH } from '../../core/looks.ts';
+import { LOOK_ZH, LOOKS } from '../../core/looks.ts';
 import { AGENT_C } from '../../core/palette.ts';
 import { did } from '../../core/undo.ts';
 import { $ } from '../dom.ts';
-import { faceSVG } from './face.ts';
 import { openPop } from '../popover/pop.ts';
+import { show } from '../ui/show.svelte.ts';
 import { setAgents } from '../wall/manage.ts';
+import { faceId } from './face.ts';
 
-/* ---------- 换形象：造型和颜色 ---------- */
-function lookHTML(a) {
-  const A = board.actors[a];
-  return `<div class="lk-s" style="--c:${A.c}">${LOOKS.map((s) => `<button data-look="shape" data-v="${s}" class="${s === A.shape ? 'on' : ''}" title="${LOOK_ZH[s]}">${faceSVG(s)}</button>`).join('')}</div><div class="lk-c">${AGENT_C.map((c) => `<button data-look="c" data-v="${c}" class="${c === A.c ? 'on' : ''}" style="--c:${c}" title="颜色"></button>`).join('')}</div>`;
-}
+export type LooksView = ReturnType<typeof looksView>;
+const looksView = (a) => ({
+  c: board.actors[a].c as string,
+  shapes: LOOKS.map((k) => ({ k, t: LOOK_ZH[k], face: faceId(k), on: k === board.actors[a].shape })),
+  colors: AGENT_C as string[],
+});
 
 export function pickLook(anchor, a) {
-  openPop({ key: 'look' + a, cls: 'looks', side: 'below', anchor, look: a, html: lookHTML(a) });
+  openPop({ key: 'look' + a, cls: 'looks', side: 'below', anchor, look: a, C: Looks, m: looksView(a) });
 }
 
 export function setLook(a, k, v) {
@@ -33,5 +36,5 @@ export function setLook(a, k, v) {
     () => set(was),
     () => set(now),
   );
-  if (board.pop && board.pop.look === a) $('#pop').innerHTML = lookHTML(a);
+  if (board.pop && board.pop.look === a) show($('#pop'), Looks, looksView(a));
 }

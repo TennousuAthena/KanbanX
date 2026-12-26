@@ -4,16 +4,16 @@ import { icon } from '../../core/icons.ts';
 import { clamp, shortT } from '../../core/util.ts';
 import { $, $$ } from '../dom.ts';
 import { commitEdit } from '../edit/form.ts';
-import { addMedia, stickNew } from './add.ts';
-import { noteCopy, notePaste } from './clipboard.ts';
-import { NED, noteCheck, paintNoteEdit, refitEdit, typeIn } from './edit.ts';
-import { openNoteFile, playAudio, playVideo, saveMedia } from './play.ts';
-import { openMedia } from './viewer.ts';
 import { worldOf } from '../popover/pop.ts';
 import { cardAt } from '../popover/toolbar.ts';
 import { ui } from '../state.ts';
 import { setHTML } from '../ui/patch.ts';
 import { say } from '../ui/toast.ts';
+import { addMedia, stickNew } from './add.ts';
+import { noteCopy, notePaste } from './clipboard.ts';
+import { NED, noteCheck, paintNoteEdit, refitEdit, typeIn } from './edit.ts';
+import { openNoteFile, playAudio, playVideo, saveMedia } from './play.ts';
+import { openMedia } from './viewer.ts';
 
 const hasFiles = (e) => {
   const T = e.dataTransfer ? [...e.dataTransfer.types] : [];

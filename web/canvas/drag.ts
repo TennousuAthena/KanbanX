@@ -4,18 +4,13 @@ import { app, board, later, live, nameOf } from '../../core/context.ts';
 import { graphOf, isAsk, openTask, reaches, relFor, relLine } from '../../core/graph.ts';
 import { icon } from '../../core/icons.ts';
 import { kindInfo } from '../../core/labels.ts';
-import { ANCHOR, GAP, LX, TOP, nh } from '../../core/layout.ts';
+import { ANCHOR, GAP, LX, nh, TOP } from '../../core/layout.ts';
 import { act, emit, snapshot } from '../../core/log.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { isTask } from '../../core/state.ts';
 import { did } from '../../core/undo.ts';
 import { clamp, esc, last, shortT } from '../../core/util.ts';
 import { locked } from '../../demo/sim.ts';
-import { CAM } from './camera.ts';
-import { flashCard } from './cards.ts';
-import { HOVT } from './edges.ts';
-import { scheduleRender } from './flags.ts';
-import { kindVar } from './minimap.ts';
 import { CH, openChat } from '../chat/chat.ts';
 import { $, $$, vp, vpRect } from '../dom.ts';
 import { CALM } from '../env.ts';
@@ -27,6 +22,11 @@ import { tipHide } from '../ui/tips.ts';
 import { say } from '../ui/toast.ts';
 import { applyCam } from '../wall/camera.ts';
 import { sendMenu } from '../wall/manage.ts';
+import { CAM } from './camera.ts';
+import { flashCard } from './cards.ts';
+import { HOVT } from './edges.ts';
+import { scheduleRender } from './flags.ts';
+import { kindVar } from './minimap.ts';
 
 /* =========================================================
    拖动：拖一张卡，就是下一句指令。便签不算，它想放哪就放哪，见 09c。

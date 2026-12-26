@@ -4,14 +4,14 @@ import { causeOf, fruitOf, graphOf } from '../../core/graph.ts';
 import { IC } from '../../core/icons.ts';
 import { ANCHOR, GAP, LGAP, LX, PAD, TOP } from '../../core/layout.ts';
 import { clamp, last } from '../../core/util.ts';
-import { legendKey, nowish } from './cards.ts';
-import { box } from './motion.ts';
 import { CALM } from '../env.ts';
 import { wake } from '../main/loop.ts';
 import { ui } from '../state.ts';
 import { put } from '../store/store.ts';
 import { say } from '../ui/toast.ts';
 import { renderPanel } from '../wall/paint.ts';
+import { legendKey, nowish } from './cards.ts';
+import { box } from './motion.ts';
 
 function bez(t, a, b, c, d) {
   const u = 1 - t,

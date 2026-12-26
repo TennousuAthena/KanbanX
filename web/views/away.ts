@@ -7,7 +7,7 @@ import { inboxItems } from '../../core/inbox.ts';
 import { kindInfo } from '../../core/labels.ts';
 import { nh } from '../../core/layout.ts';
 import { diffSince, myLast } from '../../core/recap.ts';
-import { DAY, HOUR, MIN, fmtShort, fmtSpan, fmtWhen } from '../../core/time.ts';
+import { DAY, fmtShort, fmtSpan, fmtWhen, HOUR, MIN } from '../../core/time.ts';
 import { esc } from '../../core/util.ts';
 import { CAM, fitAll, focusCard } from '../canvas/camera.ts';
 import { flashCard } from '../canvas/cards.ts';
@@ -24,9 +24,9 @@ import { closePop } from '../popover/pop.ts';
 import { ui } from '../state.ts';
 import { setHTML } from '../ui/patch.ts';
 import { say } from '../ui/toast.ts';
+import { switchTo } from '../wall/switch.ts';
 import { nextRound, renderBrief, roundOn } from './brief.ts';
 import { endTour } from './tour.ts';
-import { switchTo } from '../wall/switch.ts';
 
 /* ---------- 离开时自动留的书签 ---------- */
 /* 停在哪张：选中的、正在处理的、刚动过的；都没有就是画面正中那张 */

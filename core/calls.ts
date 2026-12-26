@@ -4,7 +4,7 @@ import { isAsk, openTask } from './graph.ts';
 import { emit } from './log.ts';
 import { idxOf } from './lookup.ts';
 import { page } from './page.ts';
-import { HOUR, fmtThen } from './time.ts';
+import { fmtThen, HOUR } from './time.ts';
 import { did, undoOn } from './undo.ts';
 import { uid } from './util.ts';
 

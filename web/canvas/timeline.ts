@@ -4,8 +4,6 @@ import { icon } from '../../core/icons.ts';
 import { project } from '../../core/log.ts';
 import { fmtWhen } from '../../core/time.ts';
 import { clamp, esc, shortT } from '../../core/util.ts';
-import { fitAll } from './camera.ts';
-import { scheduleRender } from './flags.ts';
 import { $ } from '../dom.ts';
 import { commitEdit } from '../edit/form.ts';
 import { av } from '../mates/face.ts';
@@ -15,6 +13,8 @@ import { solid } from '../ui/icon.ts';
 import { setHTML, setText } from '../ui/patch.ts';
 import { verbIc } from '../ui/verbs.ts';
 import { endTour } from '../views/tour.ts';
+import { fitAll } from './camera.ts';
+import { scheduleRender } from './flags.ts';
 
 export function renderTimeline() {
   const r = $('#tl-range');

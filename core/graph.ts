@@ -1,10 +1,10 @@
 import { what } from './cards.ts';
-import { LANE_VER, board, nameOf, nowView } from './context.ts';
+import { board, LANE_VER, nameOf, nowView } from './context.ts';
 import { etaOf } from './eta.ts';
 import { kindInfo } from './labels.ts';
 import { agentOf, idxOf } from './lookup.ts';
 import { isTask } from './state.ts';
-import { MIN, fmtDur, fmtEta } from './time.ts';
+import { fmtDur, fmtEta, MIN } from './time.ts';
 
 /* ---------- 顺着连线往后找：O(V+E) 用 graphOf 索引 ---------- */
 const FLOW = { 影响: 1, 产出: 1, 依据: 1, 依赖: -1 };

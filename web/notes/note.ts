@@ -2,7 +2,7 @@ import { readersOf } from '../../core/cards.ts';
 import { board, live } from '../../core/context.ts';
 import { icon } from '../../core/icons.ts';
 import { md, mdPlain } from '../../core/md.ts';
-import { N_TONES, extOf, fmtLen, fmtSize, isPic, notePics, toneCls } from '../../core/notes.ts';
+import { extOf, fmtLen, fmtSize, isPic, N_TONES, notePics, toneCls } from '../../core/notes.ts';
 import { mediaBox, noteW, ratioOf } from '../../core/sizes.ts';
 import { firstSay } from '../../core/tells.ts';
 import { isUnread, msgCount, openOnly, threadsOf } from '../../core/threads.ts';
@@ -12,12 +12,12 @@ import { waitRow } from '../cards/deps.ts';
 import { fileIcon, impactHTML } from '../cards/parts.ts';
 import { tellHTML } from '../cards/tell.ts';
 import { av } from '../mates/face.ts';
-import { noteTall } from './edit.ts';
-import { AUD, audAt, audTime, seatVideo } from './play.ts';
-import { MSEEN, refURL } from './store.ts';
 import { ui } from '../state.ts';
 import { solid } from '../ui/icon.ts';
 import { word } from '../ui/notes.ts';
+import { noteTall } from './edit.ts';
+import { AUD, audAt, audTime, seatVideo } from './play.ts';
+import { MSEEN, refURL } from './store.ts';
 
 const M_IC = { image: 'Image', video: 'Video', audio: 'MusicNote' };
 

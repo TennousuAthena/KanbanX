@@ -52,7 +52,8 @@
               <i style="width:{x.at}%"></i>
             </button>
           </span><time>{x.time}</time>{@render tail(x.id)}
-        </div>{:else}<!-- svelte-ignore a11y_no_noninteractive_tabindex --><div
+        </div>{:else}<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div
           class={['np-f', !edit && 'go']}
           data-nf={edit ? undefined : x.id}
           data-id={edit ? undefined : id}

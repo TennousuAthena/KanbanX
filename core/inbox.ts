@@ -1,5 +1,5 @@
 import { callDue, callName, downOf } from './calls.ts';
-import { LANE_VER, app, board, inBoard } from './context.ts';
+import { app, board, inBoard, LANE_VER } from './context.ts';
 import { addedText } from './describe.ts';
 import { graphOf } from './graph.ts';
 import { FIELD_ZH } from './labels.ts';

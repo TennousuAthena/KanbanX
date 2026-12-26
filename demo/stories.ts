@@ -1,8 +1,8 @@
 import { st } from '../core/cards.ts';
 import { board } from '../core/context.ts';
 import { asAgent } from '../core/log.ts';
-import { QH, QT, askOnce, stepsDone } from './seed.ts';
-import { QA_SLEEP, after } from './sim.ts';
+import { askOnce, QH, QT, stepsDone } from './seed.ts';
+import { after, QA_SLEEP } from './sim.ts';
 import { BEATS_SLEEP, SCRIPT_SLEEP } from './story-sleep.ts';
 
 export const STORIES = {

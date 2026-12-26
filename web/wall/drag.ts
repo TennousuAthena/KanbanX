@@ -3,7 +3,7 @@ import { wDid, wUndo } from '../actions/undo.ts';
 import { vpRect } from '../dom.ts';
 import { ui } from '../state.ts';
 import { say } from '../ui/toast.ts';
-import { PSPAN, TH, TW, U, toU, wallLayout } from './wall.ts';
+import { PSPAN, TH, toU, TW, U, wallLayout } from './wall.ts';
 
 /* 在墙上拖看板：别的看板让位；拖到别的行就是换项目 */
 export function dragSheet(e) {

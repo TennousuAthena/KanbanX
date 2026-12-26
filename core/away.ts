@@ -1,4 +1,4 @@
-import { app, board } from './context.ts';
+import { board } from './context.ts';
 import { isAsk } from './graph.ts';
 import { project } from './log.ts';
 import { looked } from './recap.ts';

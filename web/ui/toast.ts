@@ -1,9 +1,9 @@
-import { LISTENERS, app, board } from '../../core/context.ts';
+import { app, board, LISTENERS } from '../../core/context.ts';
 import { addedText } from '../../core/describe.ts';
 import { bIcon, icon } from '../../core/icons.ts';
 import { setRead } from '../../core/log.ts';
 import { mdPlain } from '../../core/md.ts';
-import { TELL, firstSay } from '../../core/tells.ts';
+import { firstSay, TELL } from '../../core/tells.ts';
 import { undoOn } from '../../core/undo.ts';
 import { esc, shortT } from '../../core/util.ts';
 import { focusCard } from '../canvas/camera.ts';
@@ -11,8 +11,8 @@ import { $, $$ } from '../dom.ts';
 import { openLens } from '../lens/lens.ts';
 import { av } from '../mates/face.ts';
 import { openTid, threadShown } from '../popover/thread.ts';
-import { HELD, holdIt } from './quiet.ts';
 import { switchTo } from '../wall/switch.ts';
+import { HELD, holdIt } from './quiet.ts';
 
 /* ---------- 提示：右上角是 agent 的消息，底部是你刚做的操作 ---------- */
 /* 你正忙着就先攒着，闲下来再弹 */

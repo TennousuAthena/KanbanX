@@ -3,6 +3,7 @@
   import Strip from '../notes/Strip.svelte';
   import Ago from '../ui/Ago.svelte';
   import Avatar from '../ui/Avatar.svelte';
+  import Diff from '../ui/Diff.svelte';
   import Hint from '../ui/Hint.svelte';
   import Icon from '../ui/Icon.svelte';
   import Acts from './Acts.svelte';
@@ -24,8 +25,7 @@
 {#if m.k === 'title'}<div class="title" data-f="title">{m.t}</div>
 {:else if m.k === 'field'}<div class={['field', m.cls, m.long && 'long']} data-f={m.f} data-p={m.f} data-pl={m.label}>
     <Label f={m.f} t={m.label} /><span class="v">
-      {#if m.diff}{m.diff.a}{#if m.diff.del}<del>{m.diff.del}</del>{/if}{#if m.diff.add}<ins>{m.diff.add}</ins>{/if}{m
-          .diff.z}{:else if m.text}<Text m={m.text} />{/if}
+      {#if m.diff}<Diff m={m.diff} />{:else if m.text}<Text m={m.text} />{/if}
     </span><Pin m={m.pin} {id} />
   </div>
 {:else if m.k === 'steps'}<div class="flow detail" data-f="steps">

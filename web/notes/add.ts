@@ -9,12 +9,12 @@ import { fileName, uid } from '../../core/util.ts';
 import { CAM } from '../canvas/camera.ts';
 import { scheduleRender } from '../canvas/flags.ts';
 import { vpRect } from '../dom.ts';
+import { ui } from '../state.ts';
+import { say } from '../ui/toast.ts';
 import { paintNoteEdit, refitEdit } from './edit.ts';
 import { readerAt } from './free.ts';
 import { loadURL, nope, readyMedia, whyNot } from './prepare.ts';
 import { putMedia, refURL } from './store.ts';
-import { ui } from '../state.ts';
-import { say } from '../ui/toast.ts';
 
 /* ---------- 放进来 ---------- */
 export const spotNow = () => {

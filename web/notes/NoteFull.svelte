@@ -1,8 +1,8 @@
 <!-- 详情里的整张便签：附件全部列出，字不折叠 -->
 <script lang="ts">
   import { html } from '../ui/html.ts';
-  import Media from './Media.svelte';
   import type { NoteFull } from './view.ts';
+  import Media from './Media.svelte';
 
   let { m }: { m: NoteFull } = $props();
 </script>

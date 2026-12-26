@@ -1,4 +1,4 @@
-import { LANE_VER, app, board, later, live } from './context.ts';
+import { app, board, LANE_VER, later, live } from './context.ts';
 import { itemW } from './folds.ts';
 import { page } from './page.ts';
 import { cardW } from './sizes.ts';

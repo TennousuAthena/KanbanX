@@ -1,6 +1,3 @@
-import { askIdeas, defOf } from './board.ts';
-import { ansCard } from './card.ts';
-import { at1, docs, grams, lap, n0, ref, refId, stop } from './text.ts';
 import { oneLine } from '../cards.ts';
 import { board, nameOf } from '../context.ts';
 import { targetOf } from '../crits.ts';
@@ -8,9 +5,12 @@ import { stateOf, troubleOf } from '../graph.ts';
 import { kindInfo } from '../labels.ts';
 import { agentOf } from '../lookup.ts';
 import { mdPlain } from '../md.ts';
-import { TELL, firstSay } from '../tells.ts';
+import { firstSay, TELL } from '../tells.ts';
 import { fmtNear } from '../time.ts';
 import { last, shortT } from '../util.ts';
+import { askIdeas, defOf } from './board.ts';
+import { ansCard } from './card.ts';
+import { at1, docs, grams, lap, n0, ref, refId, stop } from './text.ts';
 
 export function seek(sub, rx, why) {
   const D = docs(),

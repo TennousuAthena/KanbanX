@@ -1,23 +1,22 @@
-import { samples } from '../samples.ts';
+import File from './File.svelte';
 import { mdLink } from '../../core/cards.ts';
 import { app, board, inBoard } from '../../core/context.ts';
-import { icon } from '../../core/icons.ts';
 import { kindInfo } from '../../core/labels.ts';
 import { md, mdPlain } from '../../core/md.ts';
 import { agentSummary } from '../../core/summary.ts';
 import { TERM } from '../../core/terms.ts';
 import { fmtWhen } from '../../core/time.ts';
-import { esc, shortT } from '../../core/util.ts';
-import { fileIcon } from '../cards/parts.ts';
+import { shortT } from '../../core/util.ts';
 import { $ } from '../dom.ts';
-import { openDrawer } from './drawer.ts';
 import { liveDoc } from '../live/live.ts';
-import { av } from '../mates/face.ts';
 import { noteDoc } from '../notes/play.ts';
+import { samples } from '../samples.ts';
 import { none } from '../sidebar/inbox.ts';
 import { ui } from '../state.ts';
-import { setHTML } from '../ui/patch.ts';
+import { show } from '../ui/show.svelte.ts';
 import { say } from '../ui/toast.ts';
+import { avatar, type AvatarView } from '../ui/views.ts';
+import { openDrawer } from './drawer.ts';
 
 const docM = (c) => (c && ui.doc.mid ? (c.media || []).find((m) => m.id === ui.doc.mid) : null);
 
@@ -73,51 +72,75 @@ export function openFile(id, i, b = board) {
 
 export const inDoc = (fn) => (ui.doc && app.boards[ui.doc.b] ? inBoard(app.boards[ui.doc.b], fn) : fn());
 
+/* 文件怎么看：PDF、图片、排好版的 Markdown、表格、网页、代码；打不开的写明原因 */
+export type Body =
+  | { k: 'pdf' | 'img' | 'html' | 'svg' | 'md'; v: string }
+  | { k: 'code'; v: string; lang: string }
+  | { k: 'none'; t: string; path: string }
+  | { k: 'table'; head: string[]; rows: string[][]; right: boolean[]; total: number };
+export type FileView = {
+  f: string;
+  id: string;
+  who: AvatarView;
+  ic: string;
+  t: string;
+  at: string;
+  copy: boolean;
+  down: string; // 便签附件的编号，有就给下载
+  local: boolean; // 真服务上的文件，能用本机程序打开
+  body: Body;
+} | null;
+
+function bodyOf(f: string, t: string, L): Body {
+  const ext = f.split('.').pop().toLowerCase();
+  if (L && L.pdf) return { k: 'pdf', v: L.pdf + '#view=FitH' };
+  if (L && !L.text)
+    return L.img
+      ? { k: 'img', v: L.img }
+      : { k: 'none', t: L.wait ? '正在打开…' : L.err || '文件为空', path: L.path || '' };
+  if (!t) return { k: 'none', t: '演示中未包含此文件的内容', path: '' };
+  if (ext === 'md') return { k: 'md', v: md(t) };
+  if (ext === 'svg') return { k: 'svg', v: t };
+  if (/^html?$/.test(ext)) return { k: 'html', v: t };
+  if (/^[ct]sv$/.test(ext)) return table(t, ext === 'tsv' ? '\t' : ',');
+  return { k: 'code', v: t, lang: ext };
+}
+
+function fileView(): FileView {
+  const c = ui.doc && board.view.cards[ui.doc.id],
+    at = docM(c),
+    f = at ? at.name || '未命名' : c && (c.files || [])[ui.doc.i];
+  if (!f) return null;
+  const L = at ? noteDoc(at) : app.live ? liveDoc(board, c, ui.doc.i) : null,
+    t = L ? L.text || '' : docOf(c, f);
+  return {
+    f,
+    id: c.id,
+    who: avatar(c.by, true),
+    ic: kindInfo(c)[0],
+    t: shortT(c.title || mdPlain(c.text), 20),
+    at: fmtWhen(c.upd || c.at),
+    copy: !!t && !/\.(svg|html?)$/i.test(f),
+    down: at ? at.id : '',
+    local: !at && !!app.live,
+    body: bodyOf(f, t, L),
+  };
+}
+
 export function renderFile() {
   inDoc(() => {
-    const c = ui.doc && board.view.cards[ui.doc.id],
-      at = docM(c),
-      f = at ? at.name || '未命名' : c && (c.files || [])[ui.doc.i],
-      p = $('#pane-file');
-    if (!f) {
-      setHTML(p, none('file', '尚未打开文件'));
-      return;
-    }
-    const L = at ? noteDoc(at) : app.live ? liveDoc(board, c, ui.doc.i) : null,
-      t = L ? L.text || '' : docOf(c, f),
-      ext = f.split('.').pop().toLowerCase(),
-      body =
-        L && L.pdf
-          ? `<iframe class="rd-pdf" src="${esc(L.pdf)}#view=FitH" title="${esc(f)}"></iframe>`
-          : L && !L.text
-            ? L.img
-              ? `<div class="rd-svg"><img src="${L.img}" alt="${esc(f)}"></div>`
-              : `<div class="rd-no">${fileIcon(f)}<p>${L.wait ? '正在打开…' : esc(L.err || '文件为空')}</p>${L.path ? `<code>${esc(L.path)}</code>` : ''}</div>`
-            : !t
-              ? `<div class="rd-no">${fileIcon(f)}<p>演示中未包含此文件的内容</p></div>`
-              : ext === 'md'
-                ? `<div class="md">${md(t)}</div>`
-                : ext === 'svg'
-                  ? `<div class="rd-svg">${t}</div>`
-                  : /^html?$/.test(ext)
-                    ? `<iframe class="rd-if" sandbox="allow-scripts" srcdoc="${esc(t)}" title="${esc(f)}"></iframe>`
-                    : /^[ct]sv$/.test(ext)
-                      ? csvHTML(t, ext === 'tsv' ? '\t' : ',')
-                      : `<pre class="mc" data-lang="${esc(ext)}"><code>${esc(t)}</code></pre>`;
-    setHTML(
-      p,
-      `<div class="rd-hd"><span class="rd-f">${fileIcon(f)}${esc(f)}</span><span class="rd-b">${t && !/^(svg|html?)$/.test(ext) ? `<button class="btn icon" data-copy="file" title="复制">${icon('copy')}</button>` : ''}${at ? `<button class="btn icon" data-ndl="${esc(at.id)}" data-id="${c.id}" title="下载">${icon('dl')}</button>` : app.live ? `<button class="btn icon" data-lvopen="show" title="在文件夹中显示">${icon('project')}</button><button class="btn icon" data-lvopen="open" title="打开" data-why="使用本机程序打开">${icon('open')}</button>` : ''}</span></div>` +
-        `<button class="rd-from" data-focus="${c.id}">${av(c.by, true)}${icon(kindInfo(c)[0])}${esc(shortT(c.title || mdPlain(c.text), 20))}<time>${fmtWhen(c.upd || c.at)}</time></button>${body}`,
-    );
-    if (p._doc !== ui.doc.id + f) {
+    const p = $('#pane-file'),
+      m = fileView();
+    show(p, File, m);
+    if (m && p._doc !== m.id + m.f) {
       p.scrollTop = 0;
-      p._doc = ui.doc.id + f;
+      p._doc = m.id + m.f;
     }
   });
 }
 
-/* 表格文件：摆成表，数字靠右；太长只摆前面 */
-function csvHTML(t, sep) {
+/* 表格文件：按引号和分隔符拆开 */
+function split(t: string, sep: string) {
   const R = [[]];
   let s = '',
     q = false;
@@ -141,21 +164,20 @@ function csvHTML(t, sep) {
     } else s += c;
   }
   R[R.length - 1].push(s);
-  const L = R.filter((x) => x.some((y) => y.trim())),
+  return R.filter((x) => x.some((y) => y.trim()));
+}
+/* 摆成表，数字靠右；太长只摆前面 300 行 */
+function table(t: string, sep: string): Body {
+  const L = split(t, sep),
     hd = (L.shift() || []).map((x) => x.replace(/^\uFEFF/, '')),
     W = Math.min(30, Math.max(hd.length, ...L.slice(0, 50).map((x) => x.length))),
-    B1 = L.slice(0, 300),
-    isN = (i) => {
-      const V1 = B1.map((x) => (x[i] || '').trim()).filter(Boolean);
-      return V1.length > 0 && V1.filter((x) => /^[-+¥$€£]?\s?[\d,]*\.?\d+\s?%?$/.test(x)).length > V1.length * 0.8;
-    },
-    N = Array.from({ length: W }, (_, i) => isN(i)),
-    cell = (x, k) =>
-      Array.from(
-        { length: W },
-        (_, i) => `<${k}${N[i] ? ' style="text-align:right"' : ''}>${esc(x[i] || '')}</${k}>`,
-      ).join('');
-  return `<div class="md"><div class="mt-w"><table><thead><tr>${cell(hd, 'th')}</tr></thead><tbody>${B1.map((x) => `<tr>${cell(x, 'td')}</tr>`).join('')}</tbody></table></div></div>${L.length > 300 ? `<p class="nt">仅显示前 300 行，共 ${L.length.toLocaleString()} 行</p>` : ''}`;
+    top = L.slice(0, 300),
+    fill = (x) => Array.from({ length: W }, (_, i) => x[i] || '');
+  const right = Array.from({ length: W }, (_, i) => {
+    const V = top.map((x) => (x[i] || '').trim()).filter(Boolean);
+    return V.length > 0 && V.filter((x) => /^[-+¥$€£]?\s?[\d,]*\.?\d+\s?%?$/.test(x)).length > V.length * 0.8;
+  });
+  return { k: 'table', head: fill(hd), rows: top.map(fill), right, total: L.length };
 }
 
 export function copyDoc(k) {

@@ -5,23 +5,23 @@
 import { callDue, callWhen } from '../../core/calls.ts';
 import { agentOff, oneLine, readersOf, what } from '../../core/cards.ts';
 import { app, board, live, nameOf, nowView } from '../../core/context.ts';
-import { CRIT_IC, capOf, critState, critsOf, daysTo, zi } from '../../core/crits.ts';
+import { capOf, CRIT_IC, critsOf, critState, daysTo, zi } from '../../core/crits.ts';
 import { diffParts } from '../../core/describe.ts';
 import { etaOf, etaTip, queueNo } from '../../core/eta.ts';
-import { SRC, extText, graphOf, isAsk, openTask, srcName, stateOf, troubleOf } from '../../core/graph.ts';
+import { extText, graphOf, isAsk, openTask, SRC, srcName, stateOf, troubleOf } from '../../core/graph.ts';
 import { kindInfo } from '../../core/labels.ts';
 import { agentOf, idxOf, tellsOf } from '../../core/lookup.ts';
-import { mdPlain, mdi } from '../../core/md.ts';
+import { mdi, mdPlain } from '../../core/md.ts';
 import { heard, ownCall } from '../../core/recap.ts';
 import { isTask } from '../../core/state.ts';
-import { TELL, firstSay } from '../../core/tells.ts';
+import { firstSay, TELL } from '../../core/tells.ts';
 import { TERM } from '../../core/terms.ts';
 import { isUnread, msgCount, openOnly, threadsOf } from '../../core/threads.ts';
-import { MIN, fmtDur, fmtShort, fmtWhen } from '../../core/time.ts';
+import { fmtDur, fmtShort, fmtWhen, MIN } from '../../core/time.ts';
 import { fileName, last, shortT } from '../../core/util.ts';
 import { strip, type StripView } from '../notes/view.ts';
-import { act, ago, avatar, spent, type ActView, type AgoView, type AvatarView } from '../ui/views.ts';
-import { isLong, para, text, type Fold, type TextView } from './text.ts';
+import { act, type ActView, ago, type AgoView, avatar, type AvatarView, spent } from '../ui/views.ts';
+import { isLong, para, text, type TextView } from './text.ts';
 
 /* ---------- 每一处都能单独评论 ---------- */
 /* n 是几条评论；没有评论时 n 为 0，指着才露出“评论” */

@@ -23,7 +23,7 @@ import { paintShelf } from './manage.ts';
 import { renderPanel } from './paint.ts';
 import { closeSwitch } from './switcher.ts';
 import { tipOff } from './tip.ts';
-import { TH, TW, U, WALL, detail, dressPath, labelScale, wallCam, wallLayout, wallText } from './wall.ts';
+import { detail, dressPath, labelScale, TH, TW, U, WALL, wallCam, wallLayout, wallText } from './wall.ts';
 
 /* 换当前看板：画面一点不动，只是换谁能操作 */
 export function activate(b) {

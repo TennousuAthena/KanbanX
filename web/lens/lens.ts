@@ -8,7 +8,7 @@ import { bIcon, icon } from '../../core/icons.ts';
 import { inboxItems } from '../../core/inbox.ts';
 import { emit } from '../../core/log.ts';
 import { tellsOf } from '../../core/lookup.ts';
-import { STANCE, setStance } from '../../core/stance.ts';
+import { setStance, STANCE } from '../../core/stance.ts';
 import { knowOf, toldSet } from '../../core/tells.ts';
 import { inDay } from '../../core/time.ts';
 import { did, undoOn } from '../../core/undo.ts';
@@ -20,30 +20,6 @@ import { $, $$ } from '../dom.ts';
 import { openFile } from '../drawer/file.ts';
 import { commitEdit } from '../edit/form.ts';
 import { CALM } from '../env.ts';
-import {
-  GLIDE,
-  RIDE_MAX,
-  TAB_AT,
-  boardRect,
-  cardIn,
-  drift,
-  glide,
-  lensAt,
-  lensEnter,
-  lensLeave,
-  lensShot,
-  lensSwap,
-  restIn,
-  stillAll,
-  unitsOf,
-  wasGone,
-} from './glide.ts';
-import { lensKnow, openPolicy } from './know.ts';
-import { dayTabs, lensRes } from './results.ts';
-import { lensRun } from './run.ts';
-import { lensStuck, stuckDo } from './stuck.ts';
-import { lensTale } from './tale.ts';
-import { lensTodo, todoDo, todoKey, todoLater, todoList, todoMove } from './todo.ts';
 import { cardAct } from '../main/actions.ts';
 import { closePop } from '../popover/pop.ts';
 import { openRel } from '../popover/rel.ts';
@@ -60,6 +36,30 @@ import { endTour } from '../views/tour.ts';
 import { switchTo } from '../wall/switch.ts';
 import { closeSwitch } from '../wall/switcher.ts';
 import { tipOff } from '../wall/tip.ts';
+import {
+  boardRect,
+  cardIn,
+  drift,
+  GLIDE,
+  glide,
+  lensAt,
+  lensEnter,
+  lensLeave,
+  lensShot,
+  lensSwap,
+  restIn,
+  RIDE_MAX,
+  stillAll,
+  TAB_AT,
+  unitsOf,
+  wasGone,
+} from './glide.ts';
+import { lensKnow, openPolicy } from './know.ts';
+import { dayTabs, lensRes } from './results.ts';
+import { lensRun } from './run.ts';
+import { lensStuck, stuckDo } from './stuck.ts';
+import { lensTale } from './tale.ts';
+import { lensTodo, todoDo, todoKey, todoLater, todoList, todoMove } from './todo.ts';
 
 const LENS_DEF = {
   run: ['activity', '进行中', '各 agent 的当前任务。点击标题可在白板中定位'],

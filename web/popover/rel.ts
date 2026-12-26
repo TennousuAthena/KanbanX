@@ -1,27 +1,25 @@
+import Rel from './Rel.svelte';
 import { userLink } from '../../core/actions.ts';
 import { oneLine, what } from '../../core/cards.ts';
 import { app, board, live, nameOf } from '../../core/context.ts';
-import { SAY_REL, graphOf, isAsk, openTask, reaches, relFor, relLine, stateOf, troubleOf } from '../../core/graph.ts';
-import { icon } from '../../core/icons.ts';
+import { graphOf, isAsk, openTask, reaches, relFor, relLine, SAY_REL, stateOf, troubleOf } from '../../core/graph.ts';
 import { kindInfo } from '../../core/labels.ts';
 import { eid } from '../../core/log.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { mdPlain } from '../../core/md.ts';
 import { firstSay } from '../../core/tells.ts';
-import { esc } from '../../core/util.ts';
 import { focusCard, inView } from '../canvas/camera.ts';
 import { scheduleRender } from '../canvas/flags.ts';
 import { reveal } from '../canvas/folds.ts';
 import { kindVar } from '../canvas/minimap.ts';
-import { relN } from '../cards/deps.ts';
+import { links } from '../cards/view.ts';
 import { $, vpRect } from '../dom.ts';
 import { commitEdit } from '../edit/form.ts';
-import { closePop, openPop } from './pop.ts';
 import { none } from '../sidebar/inbox.ts';
-import { note } from '../ui/notes.ts';
-import { setHTML } from '../ui/patch.ts';
+import { show } from '../ui/show.svelte.ts';
 import { say } from '../ui/toast.ts';
 import { switchTo } from '../wall/switch.ts';
+import { closePop, openPop } from './pop.ts';
 
 /* 分四组：它在等谁、谁在等它、它从哪来、它牵动谁 */
 export function relGroups(s, id) {
@@ -53,22 +51,34 @@ export const relDesc = (s, k, r) => {
           : '');
 };
 
-export function relRows(s, id, on, cut = 99) {
+const face = (c) => ({
+  c: kindVar(c) as string,
+  ic: kindInfo(c)[0] as string,
+  t: (c.title || oneLine(c.text, 40)) as string,
+});
+export type RelGroup = {
+  k: string;
+  t: string;
+  n: number;
+  rows: { id: string; c: string; ic: string; t: string; d: string; bad: boolean; fresh: boolean; cut: string }[];
+};
+export function relRows(s, id, on, cut = 99): RelGroup[] {
   const G = relGroups(s, id);
   return Object.keys(REL_H)
     .filter((k) => G[k].length)
-    .map(
-      (k) =>
-        `<h4>${REL_H[k]}<em>${G[k].length}</em></h4>${G[k]
-          .slice(0, cut)
-          .map((r) => {
-            const c = s.cards[r.id],
-              bad = k === 'wait' && troubleOf(s, c);
-            return `<div class="rr${bad ? ' bad' : ''}${r.e && board.pop && board.pop.fresh === r.e.id ? ' fresh' : ''}" data-focus="${r.id}"><span class="rr-i" style="color:var(${kindVar(c)})">${icon(kindInfo(c)[0])}</span><span><b>${esc(c.title || oneLine(c.text, 40))}</b><small>${esc(relDesc(s, k, r))}</small></span>${on && r.e && !['产出', '取代'].includes(r.e.rel) ? `<button class="mini" data-unlink="${r.e.id}" title="解除关联">${icon('unlink')}</button>` : ''}</div>`;
-          })
-          .join('')}${G[k].length > cut ? `<p class="nt">其余 ${G[k].length - cut} 张</p>` : ''}`,
-    )
-    .join('');
+    .map((k) => ({
+      k,
+      t: REL_H[k],
+      n: G[k].length,
+      rows: G[k].slice(0, cut).map((r) => ({
+        id: r.id,
+        ...face(s.cards[r.id]),
+        d: relDesc(s, k, r),
+        bad: k === 'wait' && !!troubleOf(s, s.cards[r.id]),
+        fresh: !!(r.e && board.pop && board.pop.fresh === r.e.id),
+        cut: on && r.e && !['产出', '取代'].includes(r.e.rel) ? r.e.id : '',
+      })),
+    }));
 }
 
 /* 这张卡能加哪几种关系 */
@@ -127,13 +137,13 @@ export function openRel(id, pick) {
       side: 'side',
       anchor: { card: id },
       rel: id,
-      html: '<div class="rl"></div>',
+      draw: renderRel,
     })
   )
     return;
   board.sel = id;
   scheduleRender();
-  if (pick || (live() && !relN(board.view.cards[id]))) startPick();
+  if (pick || (live() && !links(board.view.cards[id]))) startPick();
   else renderRel();
 }
 
@@ -149,44 +159,46 @@ export function startPick(v) {
   if (i) i.focus({ preventScroll: true });
 }
 
+export type RelView = ReturnType<typeof relView>;
+function relView(id: string) {
+  const c = board.view.cards[id],
+    on = live(),
+    v = on && board.pop.pick;
+  let pick = null;
+  if (v) {
+    const q = board.pop.q.trim().toLowerCase(),
+      verbs = relVerbs(c),
+      list = relCan(id, v).filter((x) => !q || (x.title || x.text || '').toLowerCase().includes(q));
+    pick = {
+      verbs: verbs.map(([k, t]) => ({ k, t, on: k === v })),
+      why: verbs.find((x) => x[0] === v)[2],
+      list: list.slice(0, 40).map((x) => ({
+        id: x.id as string,
+        ...face(x),
+        d: (agentOf(x) ? nameOf(agentOf(x)) + ' · ' : '') + stateOf(board.state, x.id),
+      })),
+      none: q ? '未找到' : '没有可选的卡片',
+    };
+  }
+  return {
+    id,
+    ic: kindInfo(c)[0] as string,
+    t: what(c) as string,
+    on,
+    groups: v ? [] : relRows(board.view, id, on, 12),
+    pick,
+  };
+}
+
 export function renderRel() {
   if (!board.pop || !board.pop.rel) return;
-  const id = board.pop.rel,
-    c = board.view.cards[id],
-    host = $('#pop .rl');
-  if (!c) return closePop();
-  if (!host) return;
-  const hd = `<div class="pop-hd"><span class="pop-t">${icon(kindInfo(c)[0])}${esc(what(c))}</span><button class="mini" data-pop="close" title="关闭">${icon('x')}</button></div>`;
-  if (!board.pop.pick || !live()) {
-    setHTML(
-      host,
-      `${hd}<div class="rl-b">${relRows(board.view, id, live(), 12) || none('rel', '暂无关联')}</div><div class="rl-ft">${live() ? `<button class="btn" data-relv="">${icon('plus')}添加关联</button>` : ''}<button class="btn" data-tale="${id}">${icon('rel')}上下游</button></div>`,
-    );
-    return;
-  }
-  const vs = relVerbs(c),
-    v = board.pop.pick,
-    q = board.pop.q.trim().toLowerCase(),
-    a = relCan(id, v).filter((x) => !q || (x.title || x.text || '').toLowerCase().includes(q));
-  if (!$('.rl-l', host)) {
-    host._h = null;
-    host.innerHTML = `${hd}<div class="rl-v"></div><label class="rl-q">${icon('find')}<input id="rl-q" placeholder="搜索，或直接点击白板中的卡片" autocomplete="off"></label><div class="rl-b rl-l"></div>`;
-    $('#rl-q').value = board.pop.q;
-  }
-  setHTML(
-    $('.rl-v', host),
-    `<div class="seg2">${vs.map(([k, t]) => `<button data-relv="${k}" class="${k === v ? 'on' : ''}">${t}</button>`).join('')}</div>${note(vs.find((x) => x[0] === v)[2])}`,
-  );
-  setHTML(
-    $('.rl-l', host),
-    a
-      .slice(0, 40)
-      .map(
-        (x) =>
-          `<div class="rr" data-relto="${x.id}"><span class="rr-i" style="color:var(${kindVar(x)})">${icon(kindInfo(x)[0])}</span><span><b>${esc(x.title || oneLine(x.text, 40))}</b><small>${agentOf(x) ? esc(nameOf(agentOf(x))) + ' · ' : ''}${stateOf(board.state, x.id)}</small></span></div>`,
-      )
-      .join('') || none('find', q ? '未找到' : '没有可选的卡片'),
-  );
+  const id = board.pop.rel;
+  if (!board.view.cards[id]) return closePop();
+  const el = $('#pop'),
+    was = $('#rl-q', el);
+  show(el, Rel, relView(id));
+  const q = $('#rl-q', el);
+  if (q && !was) q.value = board.pop.q; // 换一种关系再选，搜的词还在
 }
 
 export function relChoose(x) {

@@ -1,12 +1,9 @@
 import { recOf } from '../actions.ts';
-import { defOf, dueLeft, eta } from './board.ts';
-import { DID, GLOSS, mentions } from './match.ts';
-import { RX, at1, bareDoubt, ref, refId, refs, srcRef, stop } from './text.ts';
 import { oneLine, what } from '../cards.ts';
 import { board, nameOf } from '../context.ts';
 import { critState } from '../crits.ts';
 import { etaOf, queueNo } from '../eta.ts';
-import { SAY_REL, SRC, extText, graphOf, isAsk, openTask, stateOf, trace, troubleOf, whyAsk } from '../graph.ts';
+import { extText, graphOf, isAsk, openTask, SAY_REL, SRC, stateOf, trace, troubleOf, whyAsk } from '../graph.ts';
 import { inboxItems } from '../inbox.ts';
 import { kindInfo } from '../labels.ts';
 import { agentOf } from '../lookup.ts';
@@ -14,8 +11,11 @@ import { mdPlain } from '../md.ts';
 import { isTask } from '../state.ts';
 import { firstSay } from '../tells.ts';
 import { TERM } from '../terms.ts';
-import { MIN, fmtDur, fmtNear, fmtWhen } from '../time.ts';
+import { fmtDur, fmtNear, fmtWhen, MIN } from '../time.ts';
 import { fileName, last, shortT } from '../util.ts';
+import { defOf, dueLeft, eta } from './board.ts';
+import { DID, GLOSS, mentions } from './match.ts';
+import { at1, bareDoubt, ref, refId, refs, RX, srcRef, stop } from './text.ts';
 
 /* ---------- 说到一张具体的卡 ---------- */
 export function ansCard(c) {

@@ -1,3 +1,4 @@
+import Toolbar from './Toolbar.svelte';
 import {
   cameTask,
   convertNote,
@@ -10,56 +11,56 @@ import {
 } from '../../core/actions.ts';
 import { board, live } from '../../core/context.ts';
 import { openTask } from '../../core/graph.ts';
-import { icon } from '../../core/icons.ts';
 import { clamp } from '../../core/util.ts';
 import { openChat } from '../chat/chat.ts';
 import { $, vpRect } from '../dom.ts';
 import { startEdit } from '../edit/form.ts';
 import { placeGrip, placeOffer } from '../notes/free.ts';
-import { pickMedia, tonesHTML } from '../notes/place.ts';
+import { pickMedia, tonesOf } from '../notes/place.ts';
+import { show } from '../ui/show.svelte.ts';
 import { cardMenu, openMenu, rechooseMenu } from './menu.ts';
 import { anchorRect, under } from './pop.ts';
 import { openRel } from './rel.ts';
 import { openThread } from './thread.ts';
-import { setHTML } from '../ui/patch.ts';
 
 /* ---------- 选中一张卡：上方出工具条 ---------- */
-function toolbarHTML(c) {
-  const b = (k, i, t, key) => `<button data-tb="${k}" title="${t}${key ? ' ' + key : ''}">${icon(i)}</button>`,
-    k = c.kind;
-  if (k === 'note')
-    return (
-      b('edit', 'edit', '编辑', 'E') +
-      b('img', 'Image', '添加图片或文件') +
-      b('tone', 'look2', '颜色') +
-      '<i class="sep"></i>' +
-      b('comment', 'comment', '评论', 'C') +
-      b('conv', 'convert', '转换类型') +
-      b('rel', 'rel', '关联', 'L') +
-      `<i class="sep"></i><button data-tb="more" title="更多">${icon('more')}</button>`
-    );
-  return (
-    b('chat', 'chat', '提问', '/') +
-    b('comment', 'comment', '评论', 'C') +
-    b('edit', 'edit', '编辑', 'E') +
-    (c.parked
-      ? b('unpark', 'undo', '恢复')
+/* null 是一条分隔线 */
+export type Tool = { k: string; ic: string; t: string } | null;
+export function toolsOf(c): Tool[] {
+  const b = (k: string, ic: string, t: string, key = ''): Tool => ({ k, ic, t: t + (key && ' ' + key) }),
+    more: Tool[] = [null, b('more', 'more', '更多')];
+  if (c.kind === 'note')
+    return [
+      b('edit', 'edit', '编辑', 'E'),
+      b('img', 'Image', '添加图片或文件'),
+      b('tone', 'look2', '颜色'),
+      null,
+      b('comment', 'comment', '评论', 'C'),
+      b('conv', 'convert', '转换类型'),
+      b('rel', 'rel', '关联', 'L'),
+      ...more,
+    ];
+  const run = {
+    failed: b('retry', 'again', '重试'),
+    done: b('redo', 'again', '重做'),
+    paused: b('resume', 'play', '继续', 'P'),
+  };
+  return [
+    b('chat', 'chat', '提问', '/'),
+    b('comment', 'comment', '评论', 'C'),
+    b('edit', 'edit', '编辑', 'E'),
+    ...(c.parked
+      ? [b('unpark', 'undo', '恢复')]
       : c.ext && openTask(c)
-        ? b('came', 'check', '已就绪')
-        : k === 'activity'
-          ? c.status === 'failed'
-            ? b('retry', 'again', '重试')
-            : c.status === 'done'
-              ? b('redo', 'again', '重做')
-              : c.status === 'paused'
-                ? b('resume', 'play', '继续', 'P')
-                : b('pause', 'pause', '暂停', 'P')
-          : '') +
-    (k === 'plan' && !c.parked ? b('first', 'first', '优先') : '') +
-    (k === 'decision' && c.options ? b('re', 'swap', '更改决定') : '') +
-    b('rel', 'rel', '关联', 'L') +
-    `<i class="sep"></i><button data-tb="more" title="更多">${icon('more')}</button>`
-  );
+        ? [b('came', 'check', '已就绪')]
+        : c.kind === 'activity'
+          ? [run[c.status] || b('pause', 'pause', '暂停', 'P')]
+          : []),
+    ...(c.kind === 'plan' && !c.parked ? [b('first', 'first', '优先')] : []),
+    ...(c.kind === 'decision' && c.options ? [b('re', 'swap', '更改决定')] : []),
+    b('rel', 'rel', '关联', 'L'),
+    ...more,
+  ];
 }
 
 export function renderToolbar() {
@@ -69,7 +70,7 @@ export function renderToolbar() {
         ? board.state.cards[board.sel]
         : null;
   tb.hidden = !c;
-  if (c) setHTML(tb, toolbarHTML(c));
+  if (c) show(tb, Toolbar, toolsOf(c));
 }
 
 export function placeToolbar() {
@@ -114,7 +115,7 @@ export function cardOp(k, id, el) {
   if (k === 're') rechooseMenu(id);
   if (k === 'rel') openRel(id);
   if (k === 'img') pickMedia({ id });
-  if (k === 'tone') openMenu(under(el), [], 'tone' + id, tonesHTML(c));
+  if (k === 'tone') openMenu(under(el), [], 'tone' + id, tonesOf(c));
   if (k === 'unpark') parkTask(id, false);
   if (k === 'came') cameTask(id);
   if (k === 'conv')

@@ -5,7 +5,7 @@ import { isTyping, vpRect } from '../dom.ts';
 import { anchorRect } from '../popover/pop.ts';
 import { ui } from '../state.ts';
 import { goWall, switchTo } from '../wall/switch.ts';
-import { WALL, boardAt, labelScale, nearest, toU, wallCam } from '../wall/wall.ts';
+import { boardAt, labelScale, nearest, toU, WALL, wallCam } from '../wall/wall.ts';
 
 let ZT = 0;
 

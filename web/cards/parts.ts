@@ -8,10 +8,10 @@ import { mdPlain } from '../../core/md.ts';
 import { firstSay } from '../../core/tells.ts';
 import { isUnread, msgCount } from '../../core/threads.ts';
 import { esc, shortT } from '../../core/util.ts';
-import { isLong, txt } from './old-text.ts';
 import { av } from '../mates/face.ts';
 import { solid } from '../ui/icon.ts';
 import { note, word } from '../ui/notes.ts';
+import { isLong, txt } from './old-text.ts';
 
 /* 卡里的每一处（某一步、某个数、某个选项）都能单独评论 */
 export const pa = (key, label) => `data-p="${esc(key)}" data-pl="${esc(label)}"`;

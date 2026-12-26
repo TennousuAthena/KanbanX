@@ -12,11 +12,11 @@ import { esc, last } from '../../core/util.ts';
 import { metricsHTML } from '../cards/card.ts';
 import { barChart } from '../cards/chart.ts';
 import { filesHTML } from '../cards/old-text.ts';
-import { each, keyed, packGrid } from './lens.ts';
 import { av } from '../mates/face.ts';
 import { ui } from '../state.ts';
 import { WHY } from '../ui/notes.ts';
 import { setHTML } from '../ui/patch.ts';
+import { each, keyed, packGrid } from './lens.ts';
 
 export const dayTabs = () => (app.away ? [['away', '上次查看后'], ...DAYS] : DAYS);
 

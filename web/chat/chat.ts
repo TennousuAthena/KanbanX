@@ -24,7 +24,7 @@ import { RX, WHOLE_Q } from '../../core/answers/text.ts';
 import { addCall } from '../../core/calls.ts';
 import { oneLine, what } from '../../core/cards.ts';
 import { allBoards, app, board, inBoard, later, live, nameOf } from '../../core/context.ts';
-import { SRC, graphOf, isAsk, openTask } from '../../core/graph.ts';
+import { graphOf, isAsk, openTask, SRC } from '../../core/graph.ts';
 import { bIcon, icon } from '../../core/icons.ts';
 import { inboxItems } from '../../core/inbox.ts';
 import { kindInfo } from '../../core/labels.ts';
@@ -39,7 +39,6 @@ import { focusCard, inView } from '../canvas/camera.ts';
 import { scheduleRender } from '../canvas/flags.ts';
 import { saveSoon } from '../canvas/folds.ts';
 import { exitHistory } from '../canvas/timeline.ts';
-import { askReal } from './model.ts';
 import { $ } from '../dom.ts';
 import { drawerOpen, openDrawer } from '../drawer/drawer.ts';
 import { openFile } from '../drawer/file.ts';
@@ -49,7 +48,7 @@ import { closeLens, keyed, openLens, renderLens } from '../lens/lens.ts';
 import { todoKey } from '../lens/todo.ts';
 import { liveRelay } from '../live/live.ts';
 import { DIRTY } from '../main/boot.ts';
-import { MOOD_OF, av } from '../mates/face.ts';
+import { av, MOOD_OF } from '../mates/face.ts';
 import { openMenu, rechooseMenu } from '../popover/menu.ts';
 import { closePop } from '../popover/pop.ts';
 import { openThread } from '../popover/thread.ts';
@@ -64,6 +63,7 @@ import { closeHelp } from '../views/help.ts';
 import { peek, startTour } from '../views/tour.ts';
 import { unshelve } from '../wall/manage.ts';
 import { activate, switchTo } from '../wall/switch.ts';
+import { askReal } from './model.ts';
 
 export const CH = { q: '', ctx: [], to: null, run: null, fresh: {} }; // 没发的字、拖进来的卡、指名问谁、正在答的、没看的条数
 

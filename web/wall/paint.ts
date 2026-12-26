@@ -13,9 +13,9 @@ import { cssv, kindVar } from '../canvas/minimap.ts';
 import { $ } from '../dom.ts';
 import { pillsOn, renderLens } from '../lens/lens.ts';
 import {
+  agentHTML,
   EMPTY_INBOX,
   IB_MAX,
-  agentHTML,
   inboxHTML,
   knowList,
   moreInbox,

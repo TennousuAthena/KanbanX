@@ -9,10 +9,10 @@ import { relLine1 } from '../../core/recap.ts';
 import { agentSummary, cardDump } from '../../core/summary.ts';
 import { fmtWhen } from '../../core/time.ts';
 import { last, shortT, uid } from '../../core/util.ts';
-import { CH, chatDown, chatList, chatOpen, chatPing, chatPush, plainAns, renderChat } from './chat.ts';
 import { DIRTY } from '../main/boot.ts';
 import { ui } from '../state.ts';
 import { peek, startTour } from '../views/tour.ts';
+import { CH, chatDown, chatList, chatOpen, chatPing, chatPush, plainAns, renderChat } from './chat.ts';
 
 /* ---------- 换成真的模型：每次把白板摘要和正看着的卡一起交给它。它能翻卡片，能给你放按钮，但不能替你按 ---------- */
 const CHAT_RULES = `你负责依据一块项目白板的内容，回答看板所有者的问题。对方可能不了解现状，或不熟悉 agent 使用的术语。

@@ -1,6 +1,6 @@
 import { what } from '../../core/cards.ts';
 import { board } from '../../core/context.ts';
-import { SRC, graphOf, openTask, srcName, stateOf, troubleOf } from '../../core/graph.ts';
+import { graphOf, openTask, SRC, srcName, stateOf, troubleOf } from '../../core/graph.ts';
 import { icon } from '../../core/icons.ts';
 import { esc } from '../../core/util.ts';
 

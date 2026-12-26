@@ -2,8 +2,8 @@ import { addCall, whenPicks } from '../../core/calls.ts';
 import { board } from '../../core/context.ts';
 import { openTask } from '../../core/graph.ts';
 import { clock1, fmtThen } from '../../core/time.ts';
-import { openMenu } from './menu.ts';
 import { say } from '../ui/toast.ts';
+import { openMenu } from './menu.ts';
 
 export function callMenu(id, anchor) {
   const c = board.state.cards[id],

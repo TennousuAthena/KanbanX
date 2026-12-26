@@ -11,19 +11,19 @@ import { heard, ownCall } from '../../core/recap.ts';
 import { isTask } from '../../core/state.ts';
 import { TERM } from '../../core/terms.ts';
 import { isUnread, msgCount, openOnly, threadsOf } from '../../core/threads.ts';
-import { MIN, fmtDur, fmtShort, fmtWhen, since, span } from '../../core/time.ts';
+import { fmtDur, fmtShort, fmtWhen, MIN, since, span } from '../../core/time.ts';
 import { esc } from '../../core/util.ts';
-import { barChart } from './chart.ts';
-import { critHTML, dueHTML } from './crits.ts';
-import { relN, waitRow } from './deps.ts';
-import { farLead, fld, footHTML, impactHTML, kd, lbl, okBtn, ownBox, pa, pin } from './parts.ts';
-import { stepsFlow } from './steps.ts';
-import { tellHTML } from './tell.ts';
-import { filesHTML, isLong, para, txt } from './old-text.ts';
 import { av } from '../mates/face.ts';
 import { noteHTML, stripHTML } from '../notes/note.ts';
 import { solid } from '../ui/icon.ts';
 import { note, word } from '../ui/notes.ts';
+import { barChart } from './chart.ts';
+import { critHTML, dueHTML } from './crits.ts';
+import { relN, waitRow } from './deps.ts';
+import { filesHTML, isLong, para, txt } from './old-text.ts';
+import { farLead, fld, footHTML, impactHTML, kd, lbl, okBtn, ownBox, pa, pin } from './parts.ts';
+import { stepsFlow } from './steps.ts';
+import { tellHTML } from './tell.ts';
 
 export function cardHTML(c) {
   if (c.kind === 'note') return noteHTML(c);

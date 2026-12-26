@@ -10,7 +10,7 @@ import { act, emit, snapshot } from '../../core/log.ts';
 import { agentOf, stanceOf } from '../../core/lookup.ts';
 import { md, mdi } from '../../core/md.ts';
 import { relOf, zhPad } from '../../core/recap.ts';
-import { STANCE, setStance } from '../../core/stance.ts';
+import { setStance, STANCE } from '../../core/stance.ts';
 import { isTask } from '../../core/state.ts';
 import { polOf } from '../../core/tells.ts';
 import { agoZh, fmtDur, fmtThen, mmdd } from '../../core/time.ts';

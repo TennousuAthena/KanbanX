@@ -1,8 +1,8 @@
-import { Bloub } from '../vendor/bloub.js';
 import { board, nameOf } from '../../core/context.ts';
 import { esc } from '../../core/util.ts';
 import { $ } from '../dom.ts';
 import { solid } from '../ui/icon.ts';
+import { Bloub } from '../vendor/bloub.js';
 
 /* 表情。库里自带 16 种，另外加四种：头像用的正脸、闭眼睡觉、笑（眼睛弯起来）、低落（库里的高兴和难过眉眼都往里压，看着像生气） */
 export const BODY = Object.fromEntries(Bloub.SHAPES.map((s) => [s.id, s.radii]));

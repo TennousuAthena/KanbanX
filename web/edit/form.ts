@@ -10,7 +10,6 @@ import { scheduleRender } from '../canvas/flags.ts';
 import { reveal } from '../canvas/folds.ts';
 import { kd } from '../cards/parts.ts';
 import { $, $$, vpRect } from '../dom.ts';
-import { placeNew } from './new.ts';
 import { relayout, renderAll } from '../main/loop.ts';
 import { av } from '../mates/face.ts';
 import { finishNote, noteKey, seeEdit } from '../notes/edit.ts';
@@ -18,6 +17,7 @@ import { openMedia } from '../notes/viewer.ts';
 import { closePop } from '../popover/pop.ts';
 import { ui } from '../state.ts';
 import { say, sayStale } from '../ui/toast.ts';
+import { placeNew } from './new.ts';
 
 /* ---------- 就地编辑：每类卡能改哪些字段 ---------- */
 const FORM = {

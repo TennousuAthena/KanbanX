@@ -3,12 +3,11 @@ import { app, board, inBoard, nameOf } from '../../core/context.ts';
 import { bIcon, icon } from '../../core/icons.ts';
 import { kindInfo } from '../../core/labels.ts';
 import { md, mdi } from '../../core/md.ts';
-import { POL, TELL, firstSay, knowOf, polOf, tellName } from '../../core/tells.ts';
+import { firstSay, knowOf, POL, polOf, TELL, tellName } from '../../core/tells.ts';
 import { fmtNear } from '../../core/time.ts';
 import { esc } from '../../core/util.ts';
 import { askBtn, tellBtns } from '../cards/tell.ts';
 import { $ } from '../dom.ts';
-import { each, keyed } from './lens.ts';
 import { av } from '../mates/face.ts';
 import { closePop } from '../popover/pop.ts';
 import { ui } from '../state.ts';
@@ -16,6 +15,7 @@ import { note } from '../ui/notes.ts';
 import { setHTML } from '../ui/patch.ts';
 import { closeHelp } from '../views/help.ts';
 import { closeSwitch } from '../wall/switcher.ts';
+import { each, keyed } from './lens.ts';
 
 /* ---------- 要你知道：一页看完，不用一件一件点 ---------- */
 const polSeg = (k) =>

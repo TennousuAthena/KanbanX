@@ -7,8 +7,8 @@ import { stanceOf } from './lookup.ts';
 import { mdPlain } from './md.ts';
 import { LOOK, STANCE } from './stance.ts';
 import { isTask } from './state.ts';
-import { TELL, firstSay } from './tells.ts';
-import { HOUR, MIN, fmtSpan, fmtThen } from './time.ts';
+import { firstSay, TELL } from './tells.ts';
+import { fmtSpan, fmtThen, HOUR, MIN } from './time.ts';
 import { shortT } from './util.ts';
 
 /* ---------- 你做过什么，说成一句人话 ---------- */

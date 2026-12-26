@@ -7,14 +7,14 @@ import { shortT, uid } from '../../core/util.ts';
 import { CAM } from '../canvas/camera.ts';
 import { $, vp, vpRect } from '../dom.ts';
 import { newCard } from '../edit/new.ts';
-import { addMedia } from './add.ts';
-import { noteTone } from './edit.ts';
-import { flushNudge, gripAuto, gripEnd, gripMove, gripStart, offerDo, offerWait, readerAt, tenth } from './free.ts';
 import { closePop, worldOf } from '../popover/pop.ts';
 import { ui } from '../state.ts';
 import { HOSTED } from '../store/store.ts';
 import { tipHide } from '../ui/tips.ts';
 import { say } from '../ui/toast.ts';
+import { addMedia } from './add.ts';
+import { noteTone } from './edit.ts';
+import { flushNudge, gripAuto, gripEnd, gripMove, gripStart, offerDo, offerWait, readerAt, tenth } from './free.ts';
 
 /* ---------- 新建：右键、按 N、从左边拖出来 ---------- */
 /* pt 是看板坐标，不给就在视野中间。带了文字就直接贴上，不带就打开来写 */
@@ -199,8 +199,7 @@ export function bindFree() {
 }
 
 /* ---------- 颜色 ---------- */
-export const tonesHTML = (c) =>
-  `<div class="nt-tones">${N_TONES.map(([k, t]) => `<button data-ntone="${k}" class="${(c.tone || '') === k ? 'on' : ''}" title="${t}" aria-label="${t}"></button>`).join('')}</div>`;
+export const tonesOf = (c) => N_TONES.map(([k, t]) => ({ k, t, on: (c.tone || '') === k }));
 
 export const toneTo = (id, k) => {
   if (board.state.cards[id]) noteTone(id, k || '');

@@ -1,19 +1,19 @@
 import NoteEdit from './NoteEdit.svelte';
-import { noteEdit } from './view.ts';
-import { show } from '../ui/show.svelte.ts';
 import { removeCard, userEdit } from '../../core/actions.ts';
 import { board, live } from '../../core/context.ts';
 import { emit, snapshot } from '../../core/log.ts';
-import { CK, N_TONES, ckLines, isPic, noteNames, notePics, toneCls } from '../../core/notes.ts';
+import { CK, ckLines, isPic, N_TONES, noteNames, notePics } from '../../core/notes.ts';
 import { noteW } from '../../core/sizes.ts';
 import { did } from '../../core/undo.ts';
 import { clamp, same, uid } from '../../core/util.ts';
 import { CAM } from '../canvas/camera.ts';
-import { $, $$, vpRect } from '../dom.ts';
+import { $, vpRect } from '../dom.ts';
 import { commitEdit, sizeEdit } from '../edit/form.ts';
-import { pickMedia } from './place.ts';
 import { ui } from '../state.ts';
+import { show } from '../ui/show.svelte.ts';
 import { applyCam } from '../wall/camera.ts';
+import { pickMedia } from './place.ts';
+import { noteEdit } from './view.ts';
 
 /* 写长了，便签下沿和工具条跑到屏幕外：镜头跟着往上让一点。字太多时在框里滚，工具条始终够得着 */
 export function seeEdit() {

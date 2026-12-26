@@ -1,56 +1,20 @@
 import { agentState } from '../agents.ts';
-import { ansDo } from './act.ts';
-import {
-  ansCost,
-  ansDiff,
-  ansLeft,
-  ansNext,
-  ansNow,
-  ansOpt,
-  ansRisk,
-  ansSkip,
-  ansStuck,
-  ansTodo,
-  ansWhenAll,
-  ansWho,
-  askIdeas,
-  optAt,
-} from './board.ts';
-import {
-  ansCard,
-  ansDelay,
-  ansElse,
-  ansFrom,
-  ansImpact,
-  ansLate,
-  ansMatter,
-  ansMe,
-  ansNoPick,
-  ansPick,
-  ansPlain,
-  ansRemain,
-  ansSteps,
-  ansTerm,
-  ansTrust,
-  ansWaiting,
-  ansWhen,
-  ansWhy,
-  chainWalk,
-  trustLine,
-} from './card.ts';
-import { called, mentions, routeTo } from './match.ts';
-import { FORMAL, oral, plainQ } from './oral.ts';
-import { ansCall, recall } from './recall.ts';
-import { ansNumber, ansQuote, ansTalk, ansTell, ansTopic, bestSent, hitRow, known, seek } from './search.ts';
-import { RN, RT, RX, WHOLE_Q, alike, cardText, chars, gist, lap, ref, refId, refs, srcRef } from './text.ts';
 import { oneLine } from '../cards.ts';
 import { board, nameOf } from '../context.ts';
-import { SRC, graphOf, isAsk, openTask, stateOf, trace, troubleOf } from '../graph.ts';
+import { graphOf, isAsk, openTask, SRC, stateOf, trace, troubleOf } from '../graph.ts';
 import { kindInfo } from '../labels.ts';
 import { agentOf, tellsOf } from '../lookup.ts';
 import { isTask } from '../state.ts';
 import { firstSay } from '../tells.ts';
 import { shortT } from '../util.ts';
+import { ansDo } from './act.ts';
+import { ansCost, ansDiff, ansLeft, ansNext, ansNow, ansOpt, ansRisk, ansSkip, ansStuck, ansTodo, ansWhenAll, ansWho, askIdeas, optAt } from './board.ts';
+import { ansCard, ansDelay, ansElse, ansFrom, ansImpact, ansLate, ansMatter, ansMe, ansNoPick, ansPick, ansPlain, ansRemain, ansSteps, ansTerm, ansTrust, ansWaiting, ansWhen, ansWhy, chainWalk, trustLine } from './card.ts';
+import { called, mentions, routeTo } from './match.ts';
+import { FORMAL, oral, plainQ } from './oral.ts';
+import { ansCall, recall } from './recall.ts';
+import { ansNumber, ansQuote, ansTalk, ansTell, ansTopic, bestSent, hitRow, known, seek } from './search.ts';
+import { alike, cardText, chars, gist, lap, ref, refId, refs, RN, RT, RX, srcRef, WHOLE_Q } from './text.ts';
 
 /* ctx 正看着的卡，to 指名问谁，past 上一个回答说到的卡 */
 export function think(q0, ctx, to, past) {

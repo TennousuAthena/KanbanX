@@ -4,8 +4,11 @@ import { CAM } from '../canvas/camera.ts';
 import { box } from '../canvas/motion.ts';
 import { $, vpRect } from '../dom.ts';
 import { ui } from '../state.ts';
+import { clear, show } from '../ui/show.svelte.ts';
 
-/* ---------- 弹层跟着卡片走 ---------- */
+/* 弹层跟着卡片走。o 是打开的这一个：
+   key 再点一次就关；cls 样式；side 摆在旁边还是下面；anchor 跟着谁；
+   C、m 是里面的组件和数据，内容会一直变的改用 draw 自己画 */
 export function openPop(o) {
   if (app.inBack) return null;
   if (ui.popClosed.key === o.key && performance.now() - ui.popClosed.t < 350) {
@@ -15,9 +18,10 @@ export function openPop(o) {
   closePop();
   const el = $('#pop');
   el.className = o.cls;
-  el.innerHTML = o.html;
   el.hidden = false;
   board.pop = o;
+  if (o.draw) o.draw();
+  else show(el, o.C, o.m);
   placePop();
   el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130 });
   return el;
@@ -35,7 +39,7 @@ export function closePop() {
   const el = $('#pop');
   if (el.contains(document.activeElement)) document.activeElement.blur();
   el.hidden = true;
-  el.innerHTML = '';
+  clear(el);
 }
 
 export function anchorRect(a) {

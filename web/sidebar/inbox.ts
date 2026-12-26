@@ -14,12 +14,12 @@ import { $ } from '../dom.ts';
 import { pillsOn } from '../lens/lens.ts';
 import { todoKey } from '../lens/todo.ts';
 import { lvOn } from '../live/live.ts';
-import { MOOD_OF, av } from '../mates/face.ts';
-import { renderMe } from './keep.ts';
+import { av, MOOD_OF } from '../mates/face.ts';
 import { ui } from '../state.ts';
 import { note } from '../ui/notes.ts';
 import { setHTML, setText } from '../ui/patch.ts';
 import { elsewhere } from '../wall/paint.ts';
+import { renderMe } from './keep.ts';
 
 export const LEGEND = [
   ['goal', '目标', '--goal'],

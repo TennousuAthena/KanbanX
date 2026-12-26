@@ -4,11 +4,11 @@ import { fmtSize, notePics } from '../../core/notes.ts';
 import { clamp, esc, last } from '../../core/util.ts';
 import { $, $$ } from '../dom.ts';
 import { CALM } from '../env.ts';
-import { openNoteFile, saveMedia, stopVideo } from './play.ts';
-import { dropURL, mediaURL, urlOf } from './store.ts';
 import { closePop } from '../popover/pop.ts';
 import { ui } from '../state.ts';
 import { tipHide } from '../ui/tips.ts';
+import { openNoteFile, saveMedia, stopVideo } from './play.ts';
+import { dropURL, mediaURL, urlOf } from './store.ts';
 
 const nvBox = () => ({ w: innerWidth, h: innerHeight });
 

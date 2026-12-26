@@ -1,11 +1,10 @@
-import { samples } from '../samples.ts';
 import { app, board } from '../../core/context.ts';
 import { extOf } from '../../core/notes.ts';
 import { uid } from '../../core/util.ts';
-import { DEMO_PIC } from '../../demo/seed.ts';
 import { lvMediaURL, lvPutMedia } from '../live/live.ts';
+import { samples } from '../samples.ts';
+import { get, HOSTED, put } from '../store/store.ts';
 import { nope } from './prepare.ts';
-import { HOSTED, get, put } from '../store/store.ts';
 
 /* ---------- 附件存在哪 ---------- */
 const MURL = new Map();

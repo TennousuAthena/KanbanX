@@ -4,7 +4,7 @@ import { app, board, inBoard, nameOf } from '../core/context.ts';
 import { act, asAgent, emit, setRead } from '../core/log.ts';
 import { makeBoard, stories } from '../core/make.ts';
 import { isTask } from '../core/state.ts';
-import { MIN, ago, dayAt } from '../core/time.ts';
+import { ago, dayAt, MIN } from '../core/time.ts';
 import { shortT } from '../core/util.ts';
 import { past } from './scenes.ts';
 import { after } from './sim.ts';

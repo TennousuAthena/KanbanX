@@ -1,25 +1,25 @@
 import { oneLine } from '../../core/cards.ts';
 import { board, live, nameOf } from '../../core/context.ts';
 import { etaOf } from '../../core/eta.ts';
-import { SAY_REL, extText, graphOf, openTask, srcName, stateOf, troubleOf } from '../../core/graph.ts';
+import { extText, graphOf, openTask, SAY_REL, srcName, stateOf, troubleOf } from '../../core/graph.ts';
 import { icon } from '../../core/icons.ts';
 import { kindInfo } from '../../core/labels.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { mdPlain } from '../../core/md.ts';
 import { firstSay } from '../../core/tells.ts';
-import { MIN, fmtDur, fmtNear } from '../../core/time.ts';
+import { fmtDur, fmtNear, MIN } from '../../core/time.ts';
 import { esc, shortT } from '../../core/util.ts';
 import { kindVar } from '../canvas/minimap.ts';
-import { kd } from '../cards/parts.ts';
 import { para } from '../cards/old-text.ts';
+import { kd } from '../cards/parts.ts';
 import { $, $$ } from '../dom.ts';
 import { CALM } from '../env.ts';
-import { closeLens } from './lens.ts';
-import { wires } from './stuck.ts';
 import { av } from '../mates/face.ts';
 import { ui } from '../state.ts';
 import { note } from '../ui/notes.ts';
 import { setHTML } from '../ui/patch.ts';
+import { closeLens } from './lens.ts';
+import { wires } from './stuck.ts';
 
 /* ---------- 来龙去脉 ---------- */
 function taleSide(s, id, m, depth) {

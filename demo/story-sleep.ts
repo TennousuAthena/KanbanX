@@ -4,7 +4,7 @@ import { asAgent } from '../core/log.ts';
 import { speak } from '../core/tells.ts';
 import { glue } from '../core/util.ts';
 import { stepsDone } from './seed.ts';
-import { CLS, after, isDone, locked, picked } from './sim.ts';
+import { after, CLS, isDone, locked, picked } from './sim.ts';
 
 const BASE = [0.9, 0.47, 0.85, 0.84, 0.82];
 

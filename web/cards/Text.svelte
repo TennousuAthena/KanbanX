@@ -1,8 +1,8 @@
 <!-- 一段文字：首句深、其余浅；太长时收着，点“展开” -->
 <script lang="ts">
   import { html } from '../ui/html.ts';
-  import Icon from '../ui/Icon.svelte';
   import type { TextView } from './text.ts';
+  import Icon from '../ui/Icon.svelte';
 
   let { m }: { m: TextView } = $props();
 </script>

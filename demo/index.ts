@@ -3,7 +3,7 @@ import { samples } from '../web/samples.ts';
 import { DOCS } from './docs.ts';
 import { addRuns } from './runs.ts';
 import { addScenes } from './scenes.ts';
-import { DEMO_PIC, addStories } from './seed.ts';
+import { addStories, DEMO_PIC } from './seed.ts';
 
 export function addDemo() {
   Object.assign(samples.pics, DEMO_PIC);

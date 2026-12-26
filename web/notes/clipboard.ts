@@ -5,11 +5,11 @@ import { pad2 } from '../../core/time.ts';
 import { clamp, uid } from '../../core/util.ts';
 import { $, isTyping } from '../dom.ts';
 import { commitEdit } from '../edit/form.ts';
-import { addMedia, spotNow, stickNew } from './add.ts';
-import { typeIn } from './edit.ts';
 import { closePop } from '../popover/pop.ts';
 import { ui } from '../state.ts';
 import { say } from '../ui/toast.ts';
+import { addMedia, spotNow, stickNew } from './add.ts';
+import { typeIn } from './edit.ts';
 
 /* 从剪贴板认文件：截图没有像样的名字，按时间起一个 */
 const shotName = (f) => {

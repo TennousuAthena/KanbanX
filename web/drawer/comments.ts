@@ -1,35 +1,51 @@
-import { board } from '../../core/context.ts';
-import { icon } from '../../core/icons.ts';
+import { what } from '../../core/cards.ts';
+import { board, nameOf } from '../../core/context.ts';
 import { kindInfo } from '../../core/labels.ts';
+import { md } from '../../core/md.ts';
 import { mates } from '../../core/tells.ts';
-import { esc, last, shortT } from '../../core/util.ts';
+import { fmtShort } from '../../core/time.ts';
+import { last, shortT } from '../../core/util.ts';
 import { $ } from '../dom.ts';
-import { msgHTML } from './detail.ts';
-import { none } from '../sidebar/inbox.ts';
-import { note } from '../ui/notes.ts';
-import { setHTML } from '../ui/patch.ts';
+import { show } from '../ui/show.svelte.ts';
+import { avatar } from '../ui/views.ts';
+import Comments from './Comments.svelte';
 
-export function ctHTML(t) {
-  const c = t.card && board.view.cards[t.card];
-  return `<div class="ct${t.status === 'open' ? '' : ' closed'}" data-open="${t.id}"><div class="ct-h">${c ? icon(kindInfo(c)[0]) : ''}${esc(c ? shortT(c.title || c.text, 18) : board.view.meta[t.lane] ? board.view.meta[t.lane].title : '')}${t.label ? `<span class="at">${esc(t.label)}</span>` : ''}</div>${t.msgs.slice(-3).map(msgHTML).join('')}</div>`;
+export type MessageView = ReturnType<typeof message>;
+/* 一条评论。ref 是它提到的那张卡 */
+export function message(m, refs = false) {
+  const c = refs && m.ref && board.state.cards[m.ref];
+  return {
+    who: { ...avatar(m.by, true), t: nameOf(m.by) as string },
+    at: fmtShort(m.at) as string,
+    md: md(m.text) as string,
+    ref: c ? { id: c.id as string, ic: kindInfo(c)[0] as string, t: what(c) as string } : null,
+  };
 }
 
+/* 右栏里的一串：说的是哪张卡，最后三条 */
+export type TalkView = ReturnType<typeof talk>;
+export function talk(t) {
+  const c = t.card && board.view.cards[t.card],
+    lane = board.view.meta[t.lane];
+  return {
+    id: t.id as string,
+    open: t.status === 'open',
+    ic: (c ? kindInfo(c)[0] : '') as string,
+    t: (c ? shortT(c.title || c.text, 18) : lane ? lane.title : '') as string,
+    label: (t.label || '') as string,
+    msgs: t.msgs.slice(-3).map((m) => message(m)),
+  };
+}
+
+export type CommentsView = { open: TalkView[]; done: TalkView[]; mates: TalkView[] };
 export function renderCmts() {
-  const all = Object.values(board.view.threads)
+  const all = Object.values<any>(board.view.threads)
       .filter((t) => !t.gone && !t.cardGone)
       .sort((x, y) => last(y.msgs).at - last(x.msgs).at),
-    a = all.filter((t) => !mates(t)),
-    M = all.filter(mates),
-    o = a.filter((t) => t.status === 'open'),
-    d = a.filter((t) => t.status !== 'open');
-  setHTML(
-    $('#pane-cmts'),
-    (o.length ? o.map(ctHTML).join('') : none('comment', '暂无评论')) +
-      (d.length
-        ? `<div class="dr-sec"><h4>${icon('done')}已解决 ${d.length}</h4>${d.map(ctHTML).join('')}</div>`
-        : '') +
-      (M.length
-        ? `<details class="tech"><summary>agent 之间 ${M.length}</summary>${note('agent 之间的协调信息，无需处理')}${M.map(ctHTML).join('')}</details>`
-        : ''),
-  );
+    mine = all.filter((t) => !mates(t));
+  show($('#pane-cmts'), Comments, {
+    open: mine.filter((t) => t.status === 'open').map(talk),
+    done: mine.filter((t) => t.status !== 'open').map(talk),
+    mates: all.filter(mates).map(talk),
+  });
 }

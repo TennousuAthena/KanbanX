@@ -5,13 +5,13 @@ import { etaOf } from '../../core/eta.ts';
 import { extText } from '../../core/graph.ts';
 import { bIcon, icon } from '../../core/icons.ts';
 import { ST } from '../../core/labels.ts';
-import { MIN, fmtDur, fmtNear, span } from '../../core/time.ts';
+import { fmtDur, fmtNear, MIN, span } from '../../core/time.ts';
 import { esc } from '../../core/util.ts';
 import { stepRow } from '../cards/steps.ts';
 import { $ } from '../dom.ts';
-import { RANK, each, keyed, trail } from './lens.ts';
-import { MOOD_OF, av } from '../mates/face.ts';
+import { av, MOOD_OF } from '../mates/face.ts';
 import { putBefore, setHTML } from '../ui/patch.ts';
+import { each, keyed, RANK, trail } from './lens.ts';
 
 function liveHTML(b, a, st) {
   const c = board.state.cards[st.card],

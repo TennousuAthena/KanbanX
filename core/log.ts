@@ -1,4 +1,4 @@
-import { LANE_VER, LISTENERS, app, board } from './context.ts';
+import { app, board, LANE_VER, LISTENERS } from './context.ts';
 import { page } from './page.ts';
 import { apply, cloneState, emptyState, laneOf } from './state.ts';
 import { clone, fastClone } from './util.ts';

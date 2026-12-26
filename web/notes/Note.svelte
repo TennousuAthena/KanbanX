@@ -4,10 +4,10 @@
   import Kept from '../cards/Kept.svelte';
   import Tail from '../cards/Tail.svelte';
   import { html } from '../ui/html.ts';
+  import type { NoteView } from './view.ts';
   import Icon from '../ui/Icon.svelte';
   import Media from './Media.svelte';
   import Reads from './Reads.svelte';
-  import type { NoteView } from './view.ts';
 
   let { m }: { m: NoteView } = $props();
 </script>

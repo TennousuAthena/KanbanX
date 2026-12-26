@@ -1,9 +1,9 @@
-import { FEW, briefRows, goneAll, lookName, moreLook, tending, whyLook } from '../../core/brief.ts';
+import { briefRows, FEW, goneAll, lookName, moreLook, tending, whyLook } from '../../core/brief.ts';
 import { putDown, whenPicks } from '../../core/calls.ts';
 import { allBoards, app, board, live, projOf } from '../../core/context.ts';
 import { bIcon, icon } from '../../core/icons.ts';
 import { pending } from '../../core/inbox.ts';
-import { HOUR, MIN, fmtSpan } from '../../core/time.ts';
+import { fmtSpan, HOUR, MIN } from '../../core/time.ts';
 import { esc } from '../../core/util.ts';
 import { CH } from '../chat/chat.ts';
 import { $ } from '../dom.ts';
@@ -12,9 +12,9 @@ import { ui } from '../state.ts';
 import { solid } from '../ui/icon.ts';
 import { setHTML } from '../ui/patch.ts';
 import { say } from '../ui/toast.ts';
-import { checkAway, markCard, renderAway, renderPrev } from './away.ts';
 import { refreshWall } from '../wall/paint.ts';
 import { goWall, switchTo } from '../wall/switch.ts';
+import { checkAway, markCard, renderAway, renderPrev } from './away.ts';
 
 export function renderBrief() {
   const el = $('#away'),

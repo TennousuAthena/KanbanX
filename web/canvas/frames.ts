@@ -5,7 +5,7 @@ import { ST } from '../../core/labels.ts';
 import { nh } from '../../core/layout.ts';
 import { isUnread, laneThreads, msgCount, openOnly } from '../../core/threads.ts';
 import { esc } from '../../core/util.ts';
-import { MOOD_OF, av } from '../mates/face.ts';
+import { av, MOOD_OF } from '../mates/face.ts';
 import { LANE_WHY, word } from '../ui/notes.ts';
 import { setHTML } from '../ui/patch.ts';
 

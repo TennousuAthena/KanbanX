@@ -1,10 +1,7 @@
 import { what } from '../../core/cards.ts';
 import { app, board } from '../../core/context.ts';
 import { FOLD_ZH, foldsOf, spanOf } from '../../core/folds.ts';
-import { esc, last } from '../../core/util.ts';
-import { CAM, flyTo } from './camera.ts';
-import { redraw, view } from './cards.ts';
-import { kindVar } from './minimap.ts';
+import { last } from '../../core/util.ts';
 import { vpRect } from '../dom.ts';
 import { commitEdit } from '../edit/form.ts';
 import { saveIndex } from '../main/boot.ts';
@@ -12,6 +9,9 @@ import { renderAll } from '../main/loop.ts';
 import { closePop } from '../popover/pop.ts';
 import { renderToolbar } from '../popover/toolbar.ts';
 import { renderBoard, settle } from '../wall/make.ts';
+import { CAM, flyTo } from './camera.ts';
+import { redraw, view } from './cards.ts';
+import { kindVar } from './minimap.ts';
 
 /* 要看的卡被收着：一层层打开，直到它露出来 */
 export function reveal(id) {

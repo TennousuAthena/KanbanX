@@ -3,7 +3,7 @@
    m 是算好的纯数据：和上次一样就整个跳过，不一样时只改变了的那几处，
    所以 agent 一直在更新，图片、视频、动画、光标也不会从头来
    ========================================================= */
-import { flushSync, mount, unmount, type Component } from 'svelte';
+import { type Component, flushSync, mount, unmount } from 'svelte';
 
 class Slot<M> {
   C: Component<{ m: M }>;

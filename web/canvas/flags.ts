@@ -1,6 +1,5 @@
-import { LISTENERS, board, live } from '../../core/context.ts';
+import { board, LISTENERS, live } from '../../core/context.ts';
 import { wake } from '../main/loop.ts';
-import { ui } from '../state.ts';
 
 export const scheduleRender = () => {
   board.needSync = true;

@@ -1,8 +1,8 @@
 /* 页面从这里开始：接好核心要用的界面动作，登记演示内容，绑事件，启动 */
 import './env.ts';
 import './styles/app.css';
-import { page } from '../core/page.ts';
 import { watchWall } from '../core/context.ts';
+import { page } from '../core/page.ts';
 import { addDemo } from '../demo/index.ts';
 import { undoUI } from './actions/undo.ts';
 import { focusCard, inView, showBoth } from './canvas/camera.ts';

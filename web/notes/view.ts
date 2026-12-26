@@ -7,8 +7,8 @@ import { extOf, fmtLen, fmtSize, isPic, N_TONES, notePics, toneCls } from '../..
 import { mediaBox, noteW, ratioOf } from '../../core/sizes.ts';
 import { firstSay } from '../../core/tells.ts';
 import { esc, fileName, shortT } from '../../core/util.ts';
-import { bar, impact, kept, links, tells, waits } from '../cards/view.ts';
 import type { Fold } from '../cards/text.ts';
+import { bar, impact, kept, links, tells, waits } from '../cards/view.ts';
 import { ui } from '../state.ts';
 import { solid } from '../ui/icon.ts';
 import { avatar, type AvatarView } from '../ui/views.ts';

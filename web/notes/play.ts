@@ -5,12 +5,12 @@ import { redraw } from '../canvas/cards.ts';
 import { $ } from '../dom.ts';
 import { openDrawer } from '../drawer/drawer.ts';
 import { renderFile } from '../drawer/file.ts';
-import { mediaIn } from './drop.ts';
-import { blobOf, mediaURL, urlOf } from './store.ts';
-import { openMedia } from './viewer.ts';
 import { ui } from '../state.ts';
 import { HOSTED } from '../store/store.ts';
 import { say } from '../ui/toast.ts';
+import { mediaIn } from './drop.ts';
+import { blobOf, mediaURL, urlOf } from './store.ts';
+import { openMedia } from './viewer.ts';
 
 export let AUD = null;
 

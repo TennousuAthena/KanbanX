@@ -1,10 +1,7 @@
 import { app, board, later } from '../../core/context.ts';
-import { LX, frameBox, nh } from '../../core/layout.ts';
+import { frameBox, LX, nh } from '../../core/layout.ts';
 import { isTask } from '../../core/state.ts';
 import { clamp } from '../../core/util.ts';
-import { flashCard } from './cards.ts';
-import { reveal } from './folds.ts';
-import { box } from './motion.ts';
 import { vpRect } from '../dom.ts';
 import { CALM } from '../env.ts';
 import { closeLens } from '../lens/lens.ts';
@@ -13,6 +10,9 @@ import { ui } from '../state.ts';
 import { applyCam, camFromU, paintCam } from '../wall/camera.ts';
 import { switchTo } from '../wall/switch.ts';
 import { U, WALL } from '../wall/wall.ts';
+import { flashCard } from './cards.ts';
+import { reveal } from './folds.ts';
+import { box } from './motion.ts';
 
 /* ---------- 镜头 ---------- */
 /* CAM 是相对当前看板的镜头，卡片坐标直接拿来用；U 是整面大画布的镜头，两者在 11 里互换 */

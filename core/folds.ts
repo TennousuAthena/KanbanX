@@ -1,8 +1,8 @@
-import { LANE_VER, app, board } from './context.ts';
+import { app, board, LANE_VER } from './context.ts';
 import { idxOf } from './lookup.ts';
 import { cardW } from './sizes.ts';
 import { isUnread } from './threads.ts';
-import { DAY_OVER, UNIT, mmdd } from './time.ts';
+import { DAY_OVER, mmdd, UNIT } from './time.ts';
 import { clamp } from './util.ts';
 
 /* =========================================================
