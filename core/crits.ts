@@ -1,3 +1,4 @@
+import type { State } from './types.ts';
 import { board } from './context.ts';
 import { graphOf, openTask } from './graph.ts';
 import { idxOf } from './lookup.ts';
@@ -10,7 +11,7 @@ export const zi = (s) => (String(s || '').match(/[A-Za-z0-9][\w.,%:/-]*|[^\sA-Za
 const CAP =
   /(?:不(?:要|能|可以?|得)?超过|别超过|最多|控制在|少于|小于|压到)\s*(\d{2,5})\s*个?字|(\d{2,5})\s*个?字\s*(?:以内|之内|以下)/;
 
-export function capOf(v, name) {
+export function capOf(v: State, name) {
   // 哪条约束或标准管着这段原文；说的是标题、每一条这种局部的，不拿来卡整段
   const L = [
     ...Object.values(v.cards)
@@ -35,7 +36,7 @@ export const critsOf = (g) =>
 const serves = (c, t) => !!c.aim && (t.includes(c.aim) || c.aim.includes(t));
 
 /* 只有卡片写了自己是为哪条标准做的，才敢说“没人管”；没写就不下结论 */
-export function critState(s, t) {
+export function critState(s: State, t) {
   if (s.crit[t]) return { k: 'skip', t: '暂不处理', ids: [] };
   const ix = idxOf(s);
   if (ix.critMap.has(t)) return ix.critMap.get(t);
@@ -85,7 +86,7 @@ const critNum = (t) => {
 const critVal = (v, t) => {
   const m = String(v).match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/);
   return m && /[%％]/.test(t) && +m[2]
-    ? +((m[1] / m[2]) * 100).toFixed(2)
+    ? +((+m[1] / +m[2]) * 100).toFixed(2)
     : parseFloat(
         String(v)
           .replace(/^[^\d-]*/, '')
@@ -98,9 +99,9 @@ export function daysTo(c) {
   const m = c.kind === 'constraint' && String(c.title).match(/(\d{1,2}) ?月 ?(\d{1,2}) ?[日号]/);
   if (!m) return null;
   const n = new Date(),
-    d = new Date(n.getFullYear(), m[1] - 1, +m[2]);
-  if (d < n - DAY * 30) d.setFullYear(n.getFullYear() + 1);
-  return Math.ceil((d - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / DAY);
+    d = new Date(n.getFullYear(), +m[1] - 1, +m[2]);
+  if (+d < +n - DAY * 30) d.setFullYear(n.getFullYear() + 1);
+  return Math.ceil((+d - +new Date(n.getFullYear(), n.getMonth(), n.getDate())) / DAY);
 }
 
 /* 目标的每条标准，后面写着有没有人在做 */

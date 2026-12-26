@@ -86,7 +86,7 @@ export function stepTour(d) {
   showStop();
 }
 
-export function endTour(fit) {
+export function endTour(fit?) {
   if (!ui.tour) return;
   ui.tour = null;
   ui.hover = null;

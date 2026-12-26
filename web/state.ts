@@ -1,5 +1,5 @@
 /* 只有页面用得到的状态：开着哪个面板、鼠标在哪、正在做什么动画 */
-export const ui = {
+export const ui: Record<string, any> = {
   notes: true,
   help: false,
   ready: false,

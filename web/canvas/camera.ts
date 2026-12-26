@@ -75,7 +75,7 @@ const zoomLine = (a, b) => ({
 });
 
 /* o.wall：目标按大画布坐标给；o.hop：跨看板飞行；o.zoom：一档一档缩放，立刻就动 */
-export function flyTo(t, dur, o = {}) {
+export function flyTo(t, dur?, o: Record<string, any> = {}) {
   if (app.inBack) return;
   const r = vpRect(),
     K = o.wall ? U : CAM,
@@ -139,7 +139,7 @@ export function camForBox(b, maxZ = 1, pad = 50, left = 80) {
   return { z, x: L + W / 2 - (b.x + b.w / 2) * z, y: pad + H / 2 - (b.y + b.h / 2) * z };
 }
 
-export function contentBox(tight) {
+export function contentBox(tight?) {
   // tight：只算内容，给墙上的格子用
   let x0 = 0,
     y0 = tight ? 0 : -60,
@@ -189,7 +189,7 @@ export const isFit = () => {
   return Math.abs(f.z / CAM.z - 1) < 0.04 && Math.hypot(f.x - CAM.x, f.y - CAM.y) < 16;
 };
 
-export const fitAll = (dur) => flyTo(fitCam(), dur);
+export const fitAll = (dur?) => flyTo(fitCam(), dur);
 
 /* 把一张卡移到画面中间；高卡片让它顶部对齐，别把标题挤出去 */
 export function camForCard(id, side = 0) {

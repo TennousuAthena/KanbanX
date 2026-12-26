@@ -29,7 +29,7 @@ export function openPop(o) {
 
 /* 做了决定：收起输入框和弹层 */
 export function leaveForm() {
-  if (document.activeElement) document.activeElement.blur();
+  if (document.activeElement) (document.activeElement as any).blur();
   closePop();
 }
 
@@ -37,7 +37,7 @@ export function closePop() {
   if (!board.pop) return;
   board.pop = null;
   const el = $('#pop');
-  if (el.contains(document.activeElement)) document.activeElement.blur();
+  if (el.contains(document.activeElement)) (document.activeElement as any).blur();
   el.hidden = true;
   clear(el);
 }

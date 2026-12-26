@@ -142,7 +142,7 @@ export const onWall = (id) => {
   return x.b;
 };
 
-export function shelve(b, quiet) {
+export function shelve(b, quiet?) {
   if (allBoards().length < 2) {
     say('至少保留一个看板');
     return;
@@ -158,7 +158,7 @@ export function shelve(b, quiet) {
   if (!quiet) say(`「${b.name}」已归档${n ? `，${n} 项未完成的任务已暂停` : ''}`, wUndo);
 }
 
-export function unshelve(id, done) {
+export function unshelve(id, done?) {
   const b = onWall(id);
   if (b) switchTo(b, { fit: true, done });
 }
@@ -313,7 +313,7 @@ export function sendCard(id, to) {
               ? 'anchor'
               : board.agentIds.find((a) => nameOf(a) === ag) || board.agentIds[0],
         busy = c.kind === 'activity' && c.status !== 'done';
-      const card = {
+      const card: Record<string, any> = {
         id: nid,
         lane,
         kind: busy ? 'plan' : c.kind,
@@ -431,7 +431,7 @@ export function setAgents(b, agents) {
 
 export function addAgent() {
   const b = board,
-    a = {
+    a: Record<string, any> = {
       id: uid('a'),
       name: '助手',
       c: AGENT_C.find((c) => !b.agents.some((x) => x.c === c)) || AGENT_C[b.agents.length % AGENT_C.length],

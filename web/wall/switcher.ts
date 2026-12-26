@@ -22,7 +22,7 @@ import { TPL, unshelve } from './manage.ts';
 import { paintThumb, renaming } from './paint.ts';
 import { switchTo } from './switch.ts';
 
-export function openSwitch(tpl) {
+export function openSwitch(tpl?) {
   if (ui.switcher) {
     closeSwitch();
     return;
@@ -196,7 +196,7 @@ export function moveSwitch(dx, dy) {
   if (dy && a[i]) {
     const c = a[i].getBoundingClientRect(),
       far = a
-        .map((x) => ({ x, r: x.getBoundingClientRect() }))
+        .map((x): { x: any; r: DOMRect; d?: number } => ({ x, r: x.getBoundingClientRect() }))
         .filter((o) => (dy > 0 ? o.r.top > c.top + 20 : o.r.top < c.top - 20));
     to = far.length
       ? far.reduce((m, o) => {

@@ -26,7 +26,7 @@
     </button>{:else}{m.t}{/if}
 </h3>
 {#each m.body as x}{#if x.k === 'p'}<p class="sx-p">{x.t}</p>{:else if x.k === 'code'}<pre class="mc"><code>{x.t}</code
-      ></pre>{:else if x.k === 'text'}<div class="sx-p"><Text m={x.m} /></div>{:else}<Need
+      ></pre>{:else if x.k === 'text'}<div class="sx-p"><Text m={x.m} /></div>{:else if x.k === 'need'}<Need
       m={x.m}
       id={m.card}
       board={m.b}

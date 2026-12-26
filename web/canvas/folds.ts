@@ -79,7 +79,7 @@ export const foldAll = (on) => {
     let n = 0;
     for (let g = 0; g < 4; g++) {
       const f = foldsOf(board.view),
-        s = Object.values(f.items).filter((x) => x.k === 'stack');
+        s = Object.values<any>(f.items).filter((x) => x.k === 'stack');
       if (!s.length) break;
       s.forEach((x) => {
         board.open[x.key] = 1;
@@ -91,7 +91,7 @@ export const foldAll = (on) => {
   saveSoon();
 };
 
-let SAVE_T = 0;
+let SAVE_T: Timer = 0;
 
 export const saveSoon = () => {
   clearTimeout(SAVE_T);

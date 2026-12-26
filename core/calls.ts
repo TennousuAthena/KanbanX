@@ -1,3 +1,4 @@
+import type { State } from './types.ts';
 import { what } from './cards.ts';
 import { app, board, inBoard } from './context.ts';
 import { isAsk, openTask } from './graph.ts';
@@ -9,7 +10,7 @@ import { did, undoOn } from './undo.ts';
 import { uid } from './util.ts';
 
 /* ---------- 到时候叫我 ---------- */
-export function callDue(s, x, now = Date.now()) {
+export function callDue(s: State, x, now = Date.now()) {
   if (!x || x.st !== 'wait') return 0;
   const c = x.card && s.cards[x.card];
   if ((x.card || x.on) && !c) return 0;
@@ -27,7 +28,7 @@ export const callWhen = (x) => (x.on === 'done' ? '完成后' : x.on === 'change
 
 export const downOf = (s) => callsOf(s).find((x) => x.whole && !callDue(s, x));
 
-export const callName = (s, x) =>
+export const callName = (s: State, x) =>
   x.text || (x.whole ? `查看「${board.name}」` : x.card ? what(s.cards[x.card]) : '再次查看');
 
 export function addCall(o) {
@@ -43,7 +44,7 @@ export function addCall(o) {
   return cid;
 }
 
-export function endCall(cid, st = 'done', at) {
+export function endCall(cid, st = 'done', at?) {
   const x = board.state.calls[cid];
   if (!x) return;
   const was = { st: x.st, at: x.at };
@@ -56,7 +57,7 @@ export function endCall(cid, st = 'done', at) {
   app.wallDirty = true;
 }
 
-export const whenPicks = () => {
+export const whenPicks = (): [name: string, at: number][] => {
   const n = Date.now(),
     d = new Date(n),
     at = (off, h) => {
@@ -67,7 +68,7 @@ export const whenPicks = () => {
     };
   return [
     ['一小时后', n + HOUR],
-    ...(d.getHours() < 18 ? [['今天晚上', at(0, 20)]] : []),
+    ...(d.getHours() < 18 ? [['今天晚上', at(0, 20)] as [string, number]] : []),
     ['明天早上', at(1, 9)],
     ['下周一', at(7 - ((d.getDay() + 6) % 7), 9)],
     ['一个月后', at(30, 9)],

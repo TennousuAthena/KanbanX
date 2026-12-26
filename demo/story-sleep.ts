@@ -14,7 +14,7 @@ const C4 = [0.82, 0.33, 0.74, 0.7, 0.58];
 
 const FOLD = ['0.78', '0.77', '0.79', '0.77', '0.79'];
 
-const mean = (a) => (a.reduce((x, y) => x + y, 0) / a.length).toFixed(2);
+const mean = (a): any => (a.reduce((x, y) => x + y, 0) / a.length).toFixed(2);
 
 const ser = (name, color, values) => ({ name, color, values });
 

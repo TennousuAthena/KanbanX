@@ -451,7 +451,7 @@ const ENDS = '(?:呢|啊|呀|吧|了|吗|嘛|么|没有|没)*$';
 const oralRe = (s) => new RegExp(`^${LOOSE}(?:${s})${ENDS}`);
 
 /* [哪几种卡, 怎么问的, 换成哪句，或者直接答]。没选中卡的写 * */
-const ORAL = [
+const ORAL: [kinds: string, ask: RegExp, to: string | ((c, t: string) => any)][] = [
   [
     'question',
     oralRe(

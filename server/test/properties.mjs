@@ -72,7 +72,7 @@ async function prop(name, gen, fn, { runs = 250, seed = SEED } = {}) {
 /* ---------- 引擎与服务端：直接引用模块 ---------- */
 const WEB = await loadWeb([
   'server/host.ts',
-  'web/cards/card.ts',
+  'web/cards/view.ts',
   ...['md', 'crits', 'when', 'context', 'describe'].map((f) => `core/${f}.ts`),
 ]);
 const P = WEB.M,
@@ -480,9 +480,9 @@ try {
   fs.rmSync(tmpHome, { recursive: true, force: true });
 }
 
-// 19. I14 regression: optionless question card never crashes cardHTML
+// 19. I14 regression: optionless question card never crashes cardView
 await prop(
-  'I14-fix: cardHTML handles question cards without options',
+  'I14-fix: cardView handles question cards without options',
   (rng) =>
     pick(rng, [
       {
@@ -513,9 +513,8 @@ await prop(
     ]),
   (card) => {
     E.inBoard(E.board(bid), () => {
-      const html = E.cardHTML(card);
-      assert.equal(typeof html, 'string');
-      assert.ok(html.includes(card.title));
+      const m = JSON.stringify(E.cardView(card));
+      assert.ok(m.includes(card.title));
     });
   },
   { runs: 40 },

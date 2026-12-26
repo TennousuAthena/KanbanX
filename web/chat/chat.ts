@@ -66,7 +66,7 @@ import { activate, switchTo } from '../wall/switch.ts';
 import { askReal } from './model.ts';
 import { answerers, bar, empty, sections } from './view.ts';
 
-export const CH = { q: '', ctx: [], to: null, run: null, fresh: {} }; // 没发的字、拖进来的卡、指名问谁、正在答的、没看的条数
+export const CH: Record<string, any> = { q: '', ctx: [], to: null, run: null, fresh: {} }; // 没发的字、拖进来的卡、指名问谁、正在答的、没看的条数
 
 export const CHAT_U = new Map(); // 哪条回答照做了什么，好让你就地撤销
 
@@ -96,7 +96,7 @@ function chatCtx() {
 }
 
 /* 从任何地方打开。q：打开就问；ctx：带着哪张卡；to：问谁 */
-export function openChat(o = {}) {
+export function openChat(o: Record<string, any> = {}) {
   if (!app.started || app.inBack) return;
   if (!live()) exitHistory();
   if (ui.help) closeHelp();
@@ -133,7 +133,7 @@ export const keepChat = () => {
 
 const lastAns = () => [...chatList()].reverse().find((m) => m.a);
 
-export function ask(text, o = {}) {
+export function ask(text, o: Record<string, any> = {}) {
   text = String(text || '').trim();
   if (!text || CH.run) return;
   if (!live()) exitHistory();
@@ -606,7 +606,7 @@ export function copyText(t) {
   const ok = () => say('已复制'),
     old = () => {
       const x = document.createElement('textarea'),
-        f = document.activeElement;
+        f = document.activeElement as any;
       x.value = t;
       x.style.cssText = 'position:fixed;opacity:0';
       document.body.append(x);

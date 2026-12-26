@@ -47,7 +47,7 @@ function ansStory() {
     goal = C.find((c) => c.kind === 'goal'),
     T = [];
   if (!C.length) return { lead: '当前看板暂无内容。', read: [], next: [] };
-  const add = (w, c, t, x, d, bad) => T.push({ w, c, t, x, d, bad }),
+  const add = (w, c, t, x, d, bad?) => T.push({ w, c, t, x, d, bad }),
     one = (s) => oneLine(firstSay(mdPlain(s || ''))[0], 40);
   for (const c of C) {
     const t = c.decidedAt || c.finished || c.at,
@@ -293,8 +293,8 @@ function mineSpan(q) {
   return [Date.now() - 7 * DAY, 9e15, '近一周'];
 }
 
-function ansMine(q, wall) {
-  const [a, b, name] = mineSpan(q),
+function ansMine(q, wall?) {
+  const [a, b, name] = mineSpan(q) as [number, number, string],
     only = /定/.test(q),
     rows = (wall ? allBoards() : [board])
       .map((x) =>
@@ -508,7 +508,7 @@ export function wallRecall(q) {
     const a = allBoards()
         .map((b) => ({ b, r: relOf(b) }))
         .filter((x) => x.r.gone > HOUR || x.r.down)
-        .sort((x, y) => !!y.r.n - !!x.r.n || y.r.gone - x.r.gone),
+        .sort((x, y) => +!!y.r.n - +!!x.r.n || y.r.gone - x.r.gone),
       n = a.filter((x) => x.r.n && !x.r.down).length;
     return a.length
       ? {

@@ -904,7 +904,7 @@ export const SCENES = {
     seed() {
       const k = kit(),
         Y = (h, m) => dayAt(-1, h, m),
-        tell = (by, nid, id, kk, text, t, ops) => emit({ type: 'tell', by, nid, id, k: kk, text, ops: ops || [], t });
+        tell = (by, nid, id, kk, text, t, ops?) => emit({ type: 'tell', by, nid, id, k: kk, text, ops: ops || [], t });
       k.goal(
         '商城 3.0',
         '替换已使用五年的后台，用户端无感知，员工每日减少约两百次点击。',
@@ -2211,7 +2211,7 @@ export function setSpeed(v) {
 export function sceneMenu(el) {
   const r = el.getBoundingClientRect(),
     row = ([k, d]) => ({ i: d.icon || guessIcon(d.name, 'Kanban'), t: d.name, d: d.why, f: () => openScene(k) }),
-    all = Object.entries(SCENES),
+    all = Object.entries<any>(SCENES),
     it = [
       ...(all.some((x) => x[1].real)
         ? [{ h: '真实 agent 运行记录' }, ...all.filter((x) => x[1].real).map(row), { s: 1 }]

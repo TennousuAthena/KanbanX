@@ -100,7 +100,7 @@ export function thumb(btn, was) {
   );
 }
 
-export function openLens(k, o = {}) {
+export function openLens(k: string, o: Record<string, any> = {}) {
   if (k === 'know') {
     k = 'todo';
     o = { ...o, tab: 'know' };
@@ -174,7 +174,7 @@ export function openLens(k, o = {}) {
 }
 
 /* quick：接着要去别处（换看板、看某张卡），只淡出，不一张张退回 */
-export function closeLens(quick) {
+export function closeLens(quick?) {
   if (!ui.lens) return;
   const L = $('#lens'),
     my = ++ui.lensSeq,
@@ -186,7 +186,7 @@ export function closeLens(quick) {
         stillAll(L);
       }
     };
-  if (document.activeElement && L.contains(document.activeElement)) document.activeElement.blur();
+  if (document.activeElement && L.contains(document.activeElement)) (document.activeElement as any).blur();
   ui.lens = null;
   $('#app').classList.remove('lens');
   paintPills();
@@ -237,7 +237,7 @@ export function renderLens() {
         : why0,
     know = ui.lens.k === 'todo' && ui.lens.tab === 'know',
     chk = ui.lens.k === 'todo' && ui.lens.tab === 'check',
-    cnt = (k) =>
+    cnt = (k): ((b?: any) => number) =>
       k === 'run'
         ? () => board.agentIds.filter((a) => agentState(board.state, a).state === 'run').length
         : k === 'stuck'
@@ -251,7 +251,7 @@ export function renderLens() {
                 : () => inDay(ui.lens.day, board.state).res.length;
   const tale = ui.lens.k === 'tale',
     f = cnt(ui.lens.k),
-    sum = (f) => scope().reduce((n, b) => n + inBoard(b, () => f(b)), 0),
+    sum = (f: (b?: any) => number) => scope().reduce((n, b) => n + inBoard(b, () => f(b)), 0),
     here = tale ? 0 : f(board),
     all = tale ? 0 : allBoards().reduce((n, b) => n + inBoard(b, () => f(b)), 0);
   if (!$('.ls-hd', L)) L.innerHTML = '<div class="ls-hd"></div><div class="ls-b"></div>';

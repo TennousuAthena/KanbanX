@@ -30,7 +30,7 @@ import { parseWhen } from '../core/when.ts';
    3. 把用户刚说的话、刚改的东西带回去，让它照着做。
    ========================================================= */
 app.seeding = true; // 这一头不弹提示
-const HOST = { out() {}, mute: false };
+const HOST: Record<string, any> = { out() {}, mute: false };
 LISTENERS.push((e) => {
   if (!HOST.mute) HOST.out(board.id, e);
 });
@@ -53,10 +53,10 @@ const arr = (x) => {
     .map((s) => s.replace(/^\s*(?:[-*•]|\d+[.、)])\s*/, '').trim())
     .filter(Boolean);
 };
-const said1 = (o) => {
+const said1 = (o): string => {
   for (const k of ['title', 'label', 'text', 't', 'description', 'content', 'name', 'item', 'value'])
     if (typeof o[k] === 'string' && o[k].trim()) return o[k];
-  return Object.values(o).find((v) => typeof v === 'string' && v.trim()) || JSON.stringify(o);
+  return Object.values<any>(o).find((v) => typeof v === 'string' && v.trim()) || JSON.stringify(o);
 }; // 该给一句话却给了个对象：取里头那句
 const str = (x, n = 1200) => {
   const s = typeof x === 'object' && x ? said1(x) : String(x ?? '');
@@ -147,7 +147,7 @@ function alike(a, b) {
 const nums = (s) => (String(s || '').match(/\d+(?:\.\d+)?/g) || []).join(),
   twin = (a, b) => (nums(a) === nums(b) ? alike(a, b) : 0);
 /* agent 说的“哪张卡”：编号、标题、短名都认；只有一张像的也认 */
-function findCard(ref, ok = () => true, mine) {
+function findCard(ref, ok: (c) => boolean = () => true, mine?) {
   if (ref == null || ref === '') return null;
   const r = str(ref, 200),
     id = (r.match(/\(#?([\w~-]+)\)/) || r.match(/^#?([\w~-]+)$/) || [])[1];
@@ -359,10 +359,10 @@ function newsFor(a, k0) {
   const todo = [],
     fyi = [],
     mates = [],
-    ack = new Set(),
-    ids = new Set(),
+    ack = new Set<string>(),
+    ids = new Set<string>(),
     said = new Set(),
-    notes = new Set();
+    notes = new Set<string>();
   let was = null,
     stop = false;
   const old = (id) => (was || (was = project(k0))).cards[id]; // notes：有新话的便签
@@ -724,7 +724,7 @@ const ownN = (a) =>
       (c) => c.kind === 'activity' && c.status === 'done' && !c.dropped && agentOf(c) === a,
     ).length;
 const helper = (o) => ({ id: nextId('t'), kind: 'plan', status: 'todo', ...o });
-const mkSteps = (list, old) =>
+const mkSteps = (list, old?) =>
   arr(list)
     .map((x) => str(x, 60))
     .filter(Boolean)
@@ -741,7 +741,7 @@ function aimOf(t) {
   if (!k || !L.length) return null;
   const n = k.match(/^第?\s*([一二三四1-4])\s*条?$/);
   if (n) return L['一二三四'.indexOf(n[1]) >= 0 ? '一二三四'.indexOf(n[1]) : +n[1] - 1] || null;
-  const s = L.map((x) => [alike(x, k), x]).sort((a, b) => b[0] - a[0])[0];
+  const s = L.map((x): [number, any] => [alike(x, k), x]).sort((a, b) => b[0] - a[0])[0];
   return s && s[0] >= 0.34 ? s[1] : null;
 }
 
@@ -773,7 +773,7 @@ function enough(note) {
 }
 
 /* ---------- 工具：排活 ---------- */
-const TOOL = {};
+const TOOL: Record<string, any> = {};
 TOOL.board_plan = (a, x) => {
   const list = arr(x.tasks)
     .map((t) => (typeof t === 'string' ? { title: t } : t || {}))
@@ -801,7 +801,7 @@ TOOL.board_plan = (a, x) => {
     )
       lose.push(str(t.for, 30));
     if (c) {
-      const p = {},
+      const p: Record<string, any> = {},
         steps = arr(t.steps);
       if (title && title !== c.title) {
         p.title = title;
@@ -916,7 +916,7 @@ TOOL.board_update = (a, x) => {
   if (c.parked && st1 !== 'done') return FAIL(`用户已搁置${nm(c)}，请勿处理，执行其他任务`);
   let met = '';
   const again = c.status === 'done' && st1 === 'doing',
-    p = {},
+    p: Record<string, any> = {},
     hints = [],
     now = Date.now(),
     mineEdit = (f) => !(c.edited && c.edited.fields.includes(f)),
@@ -1859,7 +1859,7 @@ HOST.addGoal = (id, a, x0) =>
         .filter((t) => t && !NEVER.test(t));
     if (!g) return;
     const own = (f) => !(g.edited && g.edited.fields.includes(f)) && g.by !== 'user',
-      p = {};
+      p: Record<string, any> = {};
     if (
       crit.length &&
       own('crit') &&
@@ -1924,7 +1924,7 @@ HOST.call = (id, a, tool, x, k0) =>
     if (!f) return FAIL('不存在此工具：' + tool);
     return f(a, zhArgs(x || {}, '', { files: 1, ...(tool === 'board_result' ? { detail: 1, text: 1 } : {}) }));
   });
-HOST.tail = (id, a, k0, hints, o = {}) =>
+HOST.tail = (id, a, k0, hints, o: Record<string, any> = {}) =>
   inBoard(app.boards[id], () => {
     const t = tail(a, k0, hints, o.again);
     if (o.dry) return { ...t, k: board.log.length - 1 };

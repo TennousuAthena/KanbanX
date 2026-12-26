@@ -21,7 +21,7 @@ export function tellDo(nid, v) {
   if (!n || !live()) return;
   const c = n.card && board.state.cards[n.card],
     o = v === 'ok' ? null : n.ops[+v],
-    mark = (st, how) => emit({ type: 'told', by: 'user', nid, st, how }),
+    mark = (st, how?) => emit({ type: 'told', by: 'user', nid, st, how }),
     u0 = board.undo.length;
   mark('ok', o ? o.t : null);
   if (!o) {

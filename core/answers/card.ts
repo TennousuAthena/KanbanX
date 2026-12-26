@@ -227,7 +227,7 @@ export function ansPlain(c) {
     };
   const P = c.plain,
     o = c.options || [],
-    base = c.kind === 'question' ? ansPick(c) : { read: [c.id] };
+    base: Record<string, any> = c.kind === 'question' ? ansPick(c) : { read: [c.id] };
   if (P)
     return {
       ...base,
@@ -458,7 +458,7 @@ export function ansImpact(c) {
   };
 }
 
-export function ansDelay(c, no) {
+export function ansDelay(c, no?) {
   if (c && openTask(c) && !graphOf(board.state).by[c.id]) return ansLate(c, no); // 一件正常做着、排着的活
   const g = graphOf(board.state),
     x = c ? g.by[c.id] : g.src[0],
@@ -929,7 +929,7 @@ export function ansMatter(c) {
   };
 }
 
-export function ansLate(c, no) {
+export function ansLate(c, no?) {
   const d = trace(c.id, 1, 3, 8).filter((x) => openTask(board.state.cards[x.id])),
     due = dueLeft();
   return {

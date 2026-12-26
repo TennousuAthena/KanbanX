@@ -7,7 +7,7 @@ import { whyOf } from './notes.ts';
 import { show } from './show.svelte.ts';
 
 /* ---------- 图标的名字：鼠标停一下就出现，比浏览器自带的快；连着看几个时马上出 ---------- */
-export const HT = { el: null, t: 0, off: 0 };
+export const HT = { el: null, t: 0 as Timer, off: 0 };
 
 export function tipHide() {
   clearTimeout(HT.t);
@@ -38,7 +38,7 @@ export function bindTips() {
     'pointerover',
     (e) => {
       if (e.pointerType === 'touch') return;
-      const el = e.target.closest && e.target.closest('[title],[data-tip]');
+      const el = (e.target as any).closest && (e.target as any).closest('[title],[data-tip]');
       if (el === HT.el) return;
       tipHide();
       if (!el || ui.press) return;

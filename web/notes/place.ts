@@ -18,7 +18,7 @@ import { flushNudge, gripAuto, gripEnd, gripMove, gripStart, offerDo, offerWait,
 
 /* ---------- 新建：右键、按 N、从左边拖出来 ---------- */
 /* pt 是看板坐标，不给就在视野中间。带了文字就直接贴上，不带就打开来写 */
-export function newNoteAt(pt, text) {
+export function newNoteAt(pt, text?) {
   if (!live() || app.mode === 'wall') return null;
   if (!text) {
     newCard('note', pt || {});
@@ -183,7 +183,7 @@ export function bindFree() {
   addEventListener(
     'click',
     (e) => {
-      if (ui.dragged && e.detail && e.target.closest && e.target.closest('#viewport')) {
+      if (ui.dragged && e.detail && (e.target as any).closest && (e.target as any).closest('#viewport')) {
         e.stopPropagation();
         e.preventDefault();
       }

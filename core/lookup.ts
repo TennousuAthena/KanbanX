@@ -1,3 +1,4 @@
+import type { State } from './types.ts';
 import { board, LANE_VER } from './context.ts';
 
 /* ---------- 谁负责这张卡、agent 此刻的状态：都从卡片推出来，不另存一份 ---------- */
@@ -7,7 +8,7 @@ export const agentOf = (c) =>
 /* ---------- 懒索引：每个 (s, s._rev) 只扫一遍 ---------- */
 const IDX_CACHE = new WeakMap();
 
-export function idxOf(s) {
+export function idxOf(s: State) {
   const rev = s._rev || 0,
     hit = IDX_CACHE.get(s);
   if (hit && hit.rev === rev && hit.lv === LANE_VER) return hit;
@@ -101,7 +102,7 @@ export function idxOf(s) {
   return idx;
 }
 
-export const tellsOf = (s, id) => {
+export const tellsOf = (s, id?) => {
   const ix = idxOf(s);
   return id ? ix.tellsByCard.get(id) || [] : ix.tellsAll;
 };

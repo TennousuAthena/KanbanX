@@ -54,7 +54,7 @@ function nvPaint() {
   $('#nv').classList.toggle('far', ui.viewer.s > nvFit() * 1.01);
 }
 
-function nvZoom(k, cx, cy) {
+function nvZoom(k, cx?, cy?) {
   if (!ui.viewer || ui.viewer.L[ui.viewer.i].t === 'video') return;
   const f = nvFit(),
     s = clamp(ui.viewer.s * k, Math.min(f, 1), Math.max(8, f * 4)),
@@ -140,7 +140,7 @@ const nvGone = (box) => {
 };
 
 /* 从便签上那张图的位置放大出来，关掉时缩回去。缩略图是裁过的，边放大边把裁掉的露出来 */
-function nvFly(t, back) {
+function nvFly(t, back?) {
   const box = $('#nv .nv-c'),
     a = box.getBoundingClientRect(),
     r = t.r,
@@ -159,7 +159,7 @@ function nvFly(t, back) {
   });
 }
 
-export function openMedia(id, mid) {
+export function openMedia(id, mid?) {
   const c = board.view.cards[id],
     L = c ? notePics(c) : [];
   if (!L.length) {
@@ -192,7 +192,7 @@ export function openMedia(id, mid) {
     ),
   );
   const t = nvThumb();
-  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if (document.activeElement && (document.activeElement as any).blur) (document.activeElement as any).blur();
   if (CALM) return;
   $('.nv-bg', el).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
   $$('header,.nv-a', el).forEach((x) =>
@@ -210,7 +210,7 @@ const nvHide = (el) => {
   if (el) el.style.visibility = 'hidden';
 };
 
-function closeMedia(now) {
+function closeMedia(now?) {
   const v = ui.viewer,
     el = $('#nv');
   if (!v) return;

@@ -1,3 +1,4 @@
+import type { State } from './types.ts';
 import { agentState } from './agents.ts';
 import { callName, callsOf, callWhen } from './calls.ts';
 import { mdLink, oneLine, what } from './cards.ts';
@@ -17,7 +18,7 @@ import { last, shortT } from './util.ts';
 
 const SUM_CACHE = new WeakMap();
 
-export function agentSummary(s) {
+export function agentSummary(s: State) {
   const rev = s._rev || 0,
     upto = live() ? board.log.length - 1 : board.histAt,
     min = Math.floor(nowView() / 60e3),

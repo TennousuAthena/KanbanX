@@ -1,3 +1,4 @@
+import type { State } from './types.ts';
 import { board } from './context.ts';
 import { asAgent, emit, setRead } from './log.ts';
 import { stanceOf, tellsOf } from './lookup.ts';
@@ -50,7 +51,7 @@ export const mates = (t) =>
         board.state.cards[t.card].edited)
     ));
 
-export const unreadBack = (s) =>
+export const unreadBack = (s: State) =>
   Object.values(s.threads).filter(
     (t) => t.status === 'open' && !t.gone && !t.cardGone && (!t.card || s.cards[t.card]) && isUnread(t) && !mates(t),
   ); // mates：agent 之间说的，或者它在自己卡上留的话，不算回你

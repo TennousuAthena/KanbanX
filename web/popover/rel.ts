@@ -1,3 +1,4 @@
+import type { State } from '../../core/types.ts';
 import Rel from './Rel.svelte';
 import { userLink } from '../../core/actions.ts';
 import { oneLine, what } from '../../core/cards.ts';
@@ -40,7 +41,7 @@ export function relGroups(s, id) {
 
 export const REL_H = { wait: '前置', hold: '后续', up: '来源', down: '影响' };
 
-export const relDesc = (s, k, r) => {
+export const relDesc = (s: State, k, r) => {
   const c = s.cards[r.id];
   return k === 'wait' || k === 'hold'
     ? stateOf(s, r.id)
@@ -61,7 +62,7 @@ export type RelGroup = {
   n: number;
   rows: { id: string; c: string; ic: string; t: string; d: string; bad: boolean; fresh: boolean; cut: string }[];
 };
-export function relRows(s, id, on, cut = 99): RelGroup[] {
+export function relRows(s: State, id, on, cut = 99): RelGroup[] {
   const G = relGroups(s, id);
   return Object.keys(REL_H)
     .filter((k) => G[k].length)
@@ -115,12 +116,14 @@ function relCan(id, v) {
             : openTask(c)),
   ).sort((x, y) =>
     v === 'ref'
-      ? (y.kind === 'result') - (x.kind === 'result') || y.upd - x.upd
-      : (y.status === 'running') - (x.status === 'running') || (agentOf(y) === a) - (agentOf(x) === a) || x.at - y.at,
+      ? +(y.kind === 'result') - +(x.kind === 'result') || y.upd - x.upd
+      : +(y.status === 'running') - +(x.status === 'running') ||
+        +(agentOf(y) === a) - +(agentOf(x) === a) ||
+        x.at - y.at,
   );
 }
 
-export function openRel(id, pick) {
+export function openRel(id, pick?) {
   if (!board.view.cards[id] || app.inBack) return;
   if (board.edit) commitEdit();
   if (app.mode === 'wall') {
@@ -146,7 +149,7 @@ export function openRel(id, pick) {
   else renderRel();
 }
 
-export function startPick(v) {
+export function startPick(v?) {
   const c = board.state.cards[board.pop.rel];
   if (!c || !live()) return renderRel();
   board.pop.pick = v || relVerbs(c)[0][0];

@@ -22,7 +22,7 @@ export function makeBoard({
   seen,
   mark,
   ckq,
-}) {
+}: Record<string, any>) {
   const looks = shapesFor(agents);
   agents = agents.map((a) => ({ ...a, shape: looks[a.id] })); // 造型定下来就不再变
   const clk = () => Object.fromEntries(agents.map((a) => [a.id, 0]));

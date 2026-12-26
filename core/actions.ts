@@ -38,7 +38,7 @@ export function stepPatch(c, next) {
   };
 }
 
-export function userEdit(id, patch, label) {
+export function userEdit(id, patch, label?) {
   const c = board.state.cards[id],
     nm = shortT(c.title || c.text, 8),
     before = {},
@@ -121,7 +121,7 @@ export function moveCard(id, p, label = '移动') {
 }
 
 /* 换人做。正在做的先停下来排队，做完的步骤留着，新的人从这一步接着做 */
-export function giveTo(id, a, before) {
+export function giveTo(id, a, before?) {
   const c = board.state.cards[id],
     s0 = snapshot(id),
     first =
@@ -348,7 +348,7 @@ function noteParts(c, kind) {
   };
 }
 
-export function convertNote(id, kind, to) {
+export function convertNote(id, kind, to?) {
   const c = board.state.cards[id],
     s0 = snapshot(id),
     lane =
@@ -525,7 +525,7 @@ export const redoTask = (id) =>
 
 /* ---------- 拍板与改主意 ---------- */
 /* 回答问题：问题卡就地变成决策卡，白板再把它归进“决策”那条线 */
-export function answerQ(qid, i, t, text) {
+export function answerQ(qid, i, t, text?) {
   const q = board.state.cards[qid],
     o = i >= 0 ? q.options[i] : { label: text, why: '自行填写' };
   act(
@@ -548,7 +548,7 @@ export function answerQ(qid, i, t, text) {
   );
 }
 
-export function fileQ(qid, t) {
+export function fileQ(qid, t?) {
   const q = board.state.cards[qid];
   for (const b of q.blocks || []) {
     asAgent.unlink('board', qid, b, t);
@@ -559,11 +559,11 @@ export function fileQ(qid, t) {
 }
 
 /* 选项里写明会推翻哪条旧决策：选中就划掉旧的，改主意就恢复 */
-function syncSupersede(id, t) {
+function syncSupersede(id, t?) {
   const c = board.state.cards[id];
   if (!c || c.kind !== 'decision' || !c.options) return;
   const ch = c.options[c.answer];
-  for (const o of new Set(c.options.map((x) => x.supersedes).filter(Boolean))) {
+  for (const o of new Set<string>(c.options.map((x) => x.supersedes).filter(Boolean))) {
     const x = board.state.cards[o];
     if (!x) continue;
     const want = ch ? ch.supersedes === o : c.options.every((y) => y.supersedes === o),
@@ -579,7 +579,7 @@ function syncSupersede(id, t) {
   }
 }
 
-export function userAnswer(qid, i, text) {
+export function userAnswer(qid, i, text?) {
   const q = board.state.cards[qid];
   if (!q || q.kind !== 'question') return;
   const s0 = snapshot(qid),
@@ -632,7 +632,7 @@ export const recOf = (c) =>
     c.options.findIndex((o) => o.rec),
   );
 
-export function rechoose(id, i, text) {
+export function rechoose(id, i, text?) {
   const c = board.state.cards[id];
   page.closePop();
   if (i >= 0 && i === c.answer) return;

@@ -1,3 +1,4 @@
+import type { State } from './types.ts';
 import { app, board, LANE_VER } from './context.ts';
 import { idxOf } from './lookup.ts';
 import { cardW } from './sizes.ts';
@@ -35,7 +36,7 @@ function splitTime(ids, at) {
 /* 每条线从左到右摆什么：card 一张卡，stack 收着的一叠，grip 打开后左边的把手，bar 整行收起 */
 const FOLD_CACHE = new WeakMap();
 
-export function foldsOf(s) {
+export function foldsOf(s: State) {
   const rev = s._rev || 0,
     fv = board._foldVer || 0,
     ed = (board.edit && board.edit.id) || '',
@@ -80,7 +81,7 @@ export function foldsOf(s) {
     (c.kind === 'result' && c.review !== 'pending' && !c.stale) ||
     (c.kind === 'assumption' && c.status === 'confirmed');
   const pack = (out, lane, ids, type) => {
-    const put = (key, ids, day) => {
+    const put = (key, ids, day?) => {
       const it = { id: (open[key] ? '¤' : '§') + key, k: open[key] ? 'grip' : 'stack', key, ids, type, lane, day };
       items[it.id] = it;
       out.push(it);
@@ -172,7 +173,7 @@ export function foldsOf(s) {
   return fl;
 }
 
-export const itemW = (s, it) =>
+export const itemW = (s: State, it) =>
   it.k === 'card'
     ? cardW(s.cards[it.id])
     : it.lane === 'anchor' && it.k !== 'bar'

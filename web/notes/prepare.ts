@@ -11,8 +11,8 @@ const M_PRE = 1600;
 
 const M_LONG = 4096; // 单个文件上限；演示页里超过这么大先压一压；预览的最长边，压过以后的最长边
 
-export const loadURL = (u) =>
-  new Promise((ok, no) => {
+export const loadURL = (u: string) =>
+  new Promise<{ im: HTMLImageElement; w: number; h: number }>((ok, no) => {
     const im = new Image();
     im.onload = () => ok({ im, w: im.naturalWidth, h: im.naturalHeight });
     im.onerror = () => no(new Error('decode'));
@@ -30,7 +30,8 @@ const loadPic = async (blob) => {
   }
 };
 
-async function shrink(im, w, h, max, q) {
+type Pic = Blob & { w?: number; h?: number };
+async function shrink(im, w: number, h: number, max: number, q: number): Promise<Pic | null> {
   const k = Math.min(1, max / Math.max(w, h)),
     cv = document.createElement('canvas');
   cv.width = Math.max(1, Math.round(w * k));
@@ -47,12 +48,12 @@ async function shrink(im, w, h, max, q) {
   x.drawImage(im, 0, 0, cv.width, cv.height);
   if (im.close) im.close();
   /* Safari 不会写 webp；JPEG 没有透明，先垫白底 */
-  let b = await new Promise((r) => cv.toBlob(r, 'image/webp', q));
+  let b = await new Promise<Pic | null>((r) => cv.toBlob(r, 'image/webp', q));
   if (!b || b.type !== 'image/webp') {
     x.globalCompositeOperation = 'destination-over';
     x.fillStyle = '#fff';
     x.fillRect(0, 0, cv.width, cv.height);
-    b = await new Promise((r) => cv.toBlob(r, 'image/jpeg', q));
+    b = await new Promise<Pic | null>((r) => cv.toBlob(r, 'image/jpeg', q));
   }
   if (b) {
     b.w = cv.width;
@@ -62,10 +63,11 @@ async function shrink(im, w, h, max, q) {
 }
 
 /* 视频：量尺寸和时长，截一帧当封面。音频只量时长 */
-const probeClip = (blob, kind) =>
-  new Promise((ok) => {
+type Clip = { w?: number; h?: number; dur: number; pre?: Pic | null };
+const probeClip = (blob: Blob, kind: 'video' | 'audio') =>
+  new Promise<Clip | null>((ok) => {
     const u = URL.createObjectURL(blob),
-      v = document.createElement(kind);
+      v = document.createElement(kind) as HTMLVideoElement; // 声音也用它的一套写法
     let over = false;
     const end = (r) => {
         if (over) return;
@@ -100,7 +102,7 @@ const probeClip = (blob, kind) =>
     v.src = u;
   });
 
-export const nope = (code, more) => Object.assign(new Error(code), { code, more });
+export const nope = (code, more?) => Object.assign(new Error(code), { code, more });
 
 export async function readyMedia(f) {
   const name =
@@ -109,7 +111,7 @@ export async function readyMedia(f) {
         .trim()
         .slice(-120) || '附件',
     type = f.type || '',
-    m = { id: uid('m'), t: mediaKind(type, name), name, type, size: f.size };
+    m: Record<string, any> = { id: uid('m'), t: mediaKind(type, name), name, type, size: f.size };
   let blob = f,
     pre = null;
   if (!f.size) throw nope('empty');
@@ -139,7 +141,7 @@ export async function readyMedia(f) {
       p.off();
     }
   } else if (m.t === 'video' || m.t === 'audio') {
-    const p = await probeClip(f, m.t);
+    const p = await probeClip(f, m.t as 'video' | 'audio');
     if (!p) {
       m.t = 'file';
       m.odd = 1;

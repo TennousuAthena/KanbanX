@@ -207,7 +207,7 @@ const WEB = await loadWeb(
     'web/ui/patch.ts',
     'web/wall/camera.ts',
     'web/canvas/camera.ts',
-    'web/cards/card.ts',
+    'web/cards/view.ts',
     ...['context', 'make', 'log', 'state', 'util', 'folds', 'layout', 'graph'].map((f) => `core/${f}.ts`),
   ],
   { createElement: dom.createElement, importNode: dom.importNode },
@@ -395,10 +395,10 @@ for (let seq = 0; seq < 60; seq++) {
       assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y) && p.w > 0, `I12 bad geometry for ${id}`);
     }
 
-    // I14: cardHTML total function (no crash on any reachable card)
+    // I14: cardView total function (no crash on any reachable card), and its result is plain data
     for (const c of Object.values(ctx.S.cards)) {
-      const html = ctx.cardHTML(c);
-      assert.equal(typeof html, 'string');
+      const m = ctx.cardView(c);
+      assert.deepEqual(JSON.parse(JSON.stringify(m)).id, c.id);
     }
   });
 }

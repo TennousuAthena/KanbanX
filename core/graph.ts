@@ -1,3 +1,4 @@
+import type { State } from './types.ts';
 import { what } from './cards.ts';
 import { board, LANE_VER, nameOf, nowView } from './context.ts';
 import { etaOf } from './eta.ts';
@@ -9,7 +10,7 @@ import { fmtDur, fmtEta, MIN } from './time.ts';
 /* ---------- 顺着连线往后找：O(V+E) 用 graphOf 索引 ---------- */
 const FLOW = { 影响: 1, 产出: 1, 依据: 1, 依赖: -1 };
 
-export function downstream(s, id) {
+export function downstream(s: State, id) {
   const ix = idxOf(s),
     cache = ix.dsCache,
     hit = cache[id];
@@ -78,7 +79,7 @@ export const SRC = {
 
 export const SRC_RANK = { ask: 0, need: 0, fail: 0, loop: 0, quiet: 0, off: 1, paused: 1, ext: 2, parked: 3 };
 
-export const troubleOf = (s, c) =>
+export const troubleOf = (s: State, c) =>
   !c
     ? ''
     : c.kind === 'question'
@@ -201,7 +202,7 @@ export function graphOf(s = board.view) {
   // 从每个源头往后数：它卡着谁，隔着几层
   for (const x of src) {
     const q = x.ids ? x.ids.slice() : [x.id],
-      got = new Map(q.map((id) => [id, x.ids ? 1 : 0]));
+      got = new Map<string, number>(q.map((id) => [id, x.ids ? 1 : 0]));
     x.out = (x.ids || []).map((id) => ({ id, from: x.id, d: 1 }));
     for (let qi = 0; qi < q.length; qi++) {
       const id = q[qi];
@@ -231,7 +232,7 @@ export function graphOf(s = board.view) {
 }
 
 /* 源头叫什么、为什么停着，说成一句话 */
-export const srcName = (s, x) =>
+export const srcName = (s: State, x) =>
   x.k === 'loop'
     ? x.ids
         .slice(0, 2)
@@ -246,7 +247,7 @@ export const extText = (x, now = nowView()) =>
   (x.eta ? (x.eta > now ? `，预计${fmtEta(x.eta)}有结果` : `，已超过预计时间`) : '');
 
 /* 等的那件事现在怎样了，三四个字 */
-export function stateOf(s, id) {
+export function stateOf(s: State, id) {
   if (id[0] === '@') return '已暂停';
   if (graphOf(s).ring.has(id)) return '循环依赖';
   const c = s.cards[id],
@@ -271,7 +272,7 @@ export function stateOf(s, id) {
 }
 
 /* 从 a 往前找，会不会等到 b：再加一条“b 等 a”就成了互相等 */
-export function reaches(s, a, b) {
+export function reaches(s: State, a, b) {
   const g = graphOf(s),
     q = [a],
     got = new Set(q);
@@ -332,7 +333,8 @@ export const relText = (rel, a, b) =>
     取代: `${b}取代${a}`,
   })[rel] || `${a}与${b}相关`; // a 在前，b 在后
 
-export const relLine = (s, e) => relText(e.rel, `「${what(s.cards[causeOf(e)])}」`, `「${what(s.cards[fruitOf(e)])}」`);
+export const relLine = (s: State, e) =>
+  relText(e.rel, `「${what(s.cards[causeOf(e)])}」`, `「${what(s.cards[fruitOf(e)])}」`);
 
 export const relFor = (c) =>
   ['decision', 'constraint', 'goal'].includes(c.kind) ? '影响' : c.kind === 'note' ? '补充' : '依据';

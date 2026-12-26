@@ -99,7 +99,7 @@ export function tickCalls(now) {
     });
   if (!$('#mkc').hidden && now > MKT && !$('#mkc').matches(':hover,:focus-within')) $('#mkc').hidden = true;
   renderPrev();
-  flushHeld(now);
+  flushHeld();
 }
 
 /* ---------- 管多细：选一档；或者整块先放下 ---------- */
@@ -123,7 +123,7 @@ export function paintStance() {
   $('#help').hidden = false;
 }
 
-export function openStance(b) {
+export function openStance(b?) {
   if (b && b !== board) activate(b);
   if (ui.help) closeHelp();
   closePop();

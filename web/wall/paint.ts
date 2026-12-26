@@ -46,7 +46,7 @@ export type SheetView = {
   me: { cls: string; ic: string; t: string; go: boolean } | null;
 };
 function sheetView(b): SheetView {
-  const l = relLine1(b) || nowLine(b);
+  const l: any = relLine1(b) || nowLine(b);
   return inBoard(b, () => ({
     id: b.id,
     ic: bIcon(b),

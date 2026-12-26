@@ -17,11 +17,21 @@ export const nearAgent = (y) => {
   return last(board.agentIds);
 };
 
-export function newCard(kind, w = {}) {
+export function newCard(kind, w: Record<string, any> = {}) {
   if (!live() || app.mode === 'wall') return;
   if (board.edit) commitEdit();
   closePop();
-  const c = { id: 'new', kind, by: 'user', at: Date.now(), upd: Date.now(), v: 1, hist: [], title: '', text: '' },
+  const c: Record<string, any> = {
+      id: 'new',
+      kind,
+      by: 'user',
+      at: Date.now(),
+      upd: Date.now(),
+      v: 1,
+      hist: [],
+      title: '',
+      text: '',
+    },
     r = vpRect();
   if (kind === 'note') {
     const z = CAM.z,

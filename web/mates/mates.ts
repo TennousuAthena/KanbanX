@@ -276,7 +276,7 @@ export function stepMates(now) {
 }
 
 /* 你做了什么、它做成了什么，当场给个反应 */
-export function cheer(a, mood, ms, jump) {
+export function cheer(a, mood, ms, jump?) {
   const m = board.mates[a],
     n = performance.now();
   if (m) m.react = { mood, until: n + ms, jump };

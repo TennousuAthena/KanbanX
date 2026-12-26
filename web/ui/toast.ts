@@ -56,11 +56,11 @@ export function showToast(o) {
 }
 
 const UNDO_BTN: Bit = { undo: true };
-let SAY_T = 0;
+let SAY_T: Timer = 0;
 
 export let SAY_UNDO = null;
 
-export function say(text, canUndo) {
+export function say(text, canUndo?) {
   if (app.inBack) return;
   const b = board;
   SAY_UNDO =

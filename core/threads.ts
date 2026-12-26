@@ -1,3 +1,4 @@
+import type { State } from './types.ts';
 import { readersOf } from './cards.ts';
 import { board } from './context.ts';
 import { idxOf } from './lookup.ts';
@@ -5,7 +6,7 @@ import { last } from './util.ts';
 
 export const threadsOf = (s, id) => (id ? idxOf(s).threadsByCard.get(id) || [] : []);
 
-export const laneThreads = (s, k) => Object.values(s.threads).filter((t) => t.lane === k && !t.gone);
+export const laneThreads = (s: State, k) => Object.values(s.threads).filter((t) => t.lane === k && !t.gone);
 
 export const openOnly = (a) => a.filter((t) => t.status === 'open');
 

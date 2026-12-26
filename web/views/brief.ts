@@ -62,12 +62,12 @@ export type BriefView = {
   todo: number;
 };
 
-export function openBrief(gone) {
+export function openBrief(gone?) {
   ui.brief = { gone: gone || goneAll() };
   renderAway();
 }
 
-export function briefDo(k, id) {
+export function briefDo(k, id?) {
   if (k === 'open') {
     if (ui.brief) {
       ui.brief = null;
@@ -89,7 +89,7 @@ export function briefDo(k, id) {
 }
 
 /* ---------- 看一圈 ---------- */
-function goLook(b, done) {
+function goLook(b, done?) {
   if (!b) return;
   const id = whyLook(b).id;
   switchTo(b, { card: id, done });

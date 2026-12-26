@@ -28,7 +28,7 @@ function zoomFocus() {
 }
 
 /* 一档一停，每一档都对得齐：全部看板 ↔ 看板全貌 ↔ 100% ↔ 更近。held 是按住不放，不越过看板的边界 */
-export function zoomStep(d, held) {
+export function zoomStep(d, held?) {
   if (!app.started) return;
   if (app.mode === 'wall') {
     if (held) return;
@@ -75,7 +75,7 @@ export function zoomKey(e) {
 /* 比 ⌘+ 走得远：全貌 → 看得清 → 看得细，再双击回到全貌。指针下面的那一点不动 */
 const ZSTOP = [1, 2];
 
-export function zoomInAt(cx, cy, out) {
+export function zoomInAt(cx, cy, out?) {
   if (!app.started || ui.lens) return;
   const r = vpRect(),
     px = cx - r.left,

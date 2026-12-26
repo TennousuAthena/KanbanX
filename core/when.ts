@@ -82,8 +82,8 @@ export function parseWhen(q, now = Date.now()) {
     if (mo < 1 || mo > 12 || da < 1 || da > 31) return null;
     const d = new Date(d0.getFullYear(), mo - 1, da, 9);
     if (d.getMonth() !== mo - 1 || d.getDate() !== da) return null;
-    if (d < now - DAY) d.setFullYear(d.getFullYear() + 1);
-    day = Math.round((d - at(0)) / DAY);
+    if (+d < now - DAY) d.setFullYear(d.getFullYear() + 1);
+    day = Math.round((+d - at(0)) / DAY);
     cut(m[0]);
   }
   if (day === null && (m = t.match(/(?:^|[^\d])(\d{1,2})\s*[日号]/))) {
@@ -91,8 +91,8 @@ export function parseWhen(q, now = Date.now()) {
     if (da < 1 || da > 31) return null;
     const d = new Date(d0.getFullYear(), d0.getMonth(), da, 9);
     if (d.getDate() !== da) return null;
-    if (d < now) d.setMonth(d.getMonth() + 1);
-    day = Math.round((d - at(0)) / DAY);
+    if (+d < now) d.setMonth(d.getMonth() + 1);
+    day = Math.round((+d - at(0)) / DAY);
     cut(m[0].replace(/^[^\d]/, ''));
   }
   if (day === null && (m = t.match(/月底|年底|下个?月初?|下周/))) {
@@ -104,7 +104,7 @@ export function parseWhen(q, now = Date.now()) {
           : m[0] === '下周'
             ? new Date(at(7 - ((d0.getDay() + 6) % 7)))
             : new Date(d0.getFullYear(), d0.getMonth() + 1, 1, 9);
-    day = Math.max(0, Math.round((d - at(0)) / DAY));
+    day = Math.max(0, Math.round((+d - at(0)) / DAY));
     cut(m[0]);
   }
   if (

@@ -87,7 +87,7 @@ function routeCtx() {
   }
   const rowOf = {};
   for (let i = 0; i < board.laneKeys.length; i++) rowOf[board.laneKeys[i]] = i;
-  const rc = {
+  const rc: Record<string, any> = {
     b: board,
     fl: board.fl,
     vr: app.visRev,
@@ -204,7 +204,7 @@ const SPREAD = [0, 5, -5, 9, -9];
 
 const PORTS = [0, 17, -17, 34, -34, 51, -51];
 
-function route(e, useOrRc = {}) {
+function route(e, useOrRc: Record<string, any> = {}) {
   const rc = useOrRc && useOrRc.getGap ? useOrRc : null,
     use = rc ? rc.use : useOrRc;
   const rf = rep(e.from),
@@ -249,7 +249,7 @@ function route(e, useOrRc = {}) {
         end = { x: w.x, y: w.y0 };
       d += ` C${q1.x.toFixed(1)},${q1.y.toFixed(1)} ${q2.x.toFixed(1)},${q2.y.toFixed(1)} ${end.x.toFixed(1)},${end.y.toFixed(1)} L${w.x.toFixed(1)},${w.y1.toFixed(1)}`;
       for (let n = 0; n < MIDS.length; n++) {
-        const p = bez(MIDS[n], c, q1, q2, end);
+        const p: { x: number; y: number; n?: number } = bez(MIDS[n], c, q1, q2, end);
         p.n = n;
         mids.push(p);
       }
@@ -316,7 +316,7 @@ function route(e, useOrRc = {}) {
   return curve(P, Q, between(e, rc));
 }
 
-export let HOVT = 0; // 一直显示全部；正指着哪张
+export let HOVT: Timer = 0; // 一直显示全部；正指着哪张
 
 const LINE_ZH = {
   依赖: '先完成',

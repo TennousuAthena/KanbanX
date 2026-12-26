@@ -38,7 +38,7 @@ export const camFromU = () => {
 };
 
 /* still：不是你在动画布（右栏开合、镜头自己飞到位），这时候不跟着视野换看板 */
-export function applyCam(still) {
+export function applyCam(still?) {
   uFromCam();
   paintCam();
   if (!ui.camAnim) {

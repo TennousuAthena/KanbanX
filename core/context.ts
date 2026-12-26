@@ -1,10 +1,17 @@
 import { shapesFor } from './looks.ts';
+import type { Board, Project } from './types.ts';
 
 /* =========================================================
    正在操作的看板，和整个应用只有一份的状态。
    同一时间只对着一块看板（board），别的在后台照常干活；换看板就是换指针，不搬数据
    ========================================================= */
-export const app = {
+interface App {
+  boards: Record<string, Board>;
+  projects: Project[];
+  shelf: Record<string, any>;
+  [k: string]: any;
+}
+export const app: App = {
   live: null, // 由看板服务打开时才有：内容是真的 agent 放上来的，不再模拟。页面启动时填上
   inBack: 0, // 大于 0 表示正在替后台看板干活
   mode: 'board', // wall 看全部，board 在看板里
@@ -24,7 +31,7 @@ export const app = {
 };
 
 /* 还没打开任何看板时的空位，省得到处判断有没有 */
-const blank = () => ({
+const blank = (): Board => ({
   id: '',
   agentIds: [],
   actors: {},
@@ -73,7 +80,7 @@ const blank = () => ({
   beats: {},
   qa: {},
 });
-export let board = blank();
+export let board: Board = blank();
 export function unbind() {
   board = blank();
 }
@@ -84,7 +91,7 @@ const PEOPLE = {
   board: { name: '白板', c: '#7a7f88', icon: 'Widget' },
 };
 
-export const nameOf = (id) => {
+export const nameOf = (id): string => {
   const m = (board.view || board.state) && (board.view || board.state).meta[id];
   return m && board.agentIds.includes(id) ? m.title : (board.actors[id] || board.actors.board).name;
 };
@@ -114,20 +121,20 @@ export function laneSetup(agents) {
   };
 }
 
-export const LISTENERS = [];
+export const LISTENERS: ((e?: any) => void)[] = [];
 
 export const live = () => board.histAt === null;
 
 export const nowView = () => (live() ? Date.now() : board.log[board.histAt].t);
 
 /* ---------- 每个看板一整套状态：同一时间只对着一块，换看板就是换指针 ---------- */
-export function bind(b) {
+export function bind(b: Board) {
   board = b;
   app.readVer++;
 }
 
 /* 临时换到某个看板里做一件事，做完换回来 */
-export function inBoard(b, fn) {
+export function inBoard<T>(b: Board, fn: () => T): T {
   if (b === board) return fn();
   const prev = board;
   bind(b);
@@ -141,16 +148,16 @@ export function inBoard(b, fn) {
 }
 
 /* 过一会儿再做的事，要回到当初那个看板里做 */
-export const later = (fn, ms) => {
+export const later = (fn: () => void, ms: number) => {
   const b = board;
   return setTimeout(() => {
     if (app.boards[b.id] === b) inBoard(b, fn);
   }, ms);
 };
 
-export const projOf = (b) => app.projects.find((p) => p.boards.includes(b.id));
+export const projOf = (b): Project => app.projects.find((p) => p.boards.includes(b.id));
 
-export const allBoards = () => app.projects.flatMap((p) => p.boards.map((id) => app.boards[id]));
+export const allBoards = (): Board[] => app.projects.flatMap((p) => p.boards.map((id) => app.boards[id]));
 
 export function watchWall() {
   LISTENERS.push(() => {

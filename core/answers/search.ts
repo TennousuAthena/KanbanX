@@ -53,9 +53,9 @@ export function seek(sub, rx, why) {
 }
 
 /* 一段话里最贴着问题的那一句 */
-export function bestSent(text, sub, rx) {
+export function bestSent(text, sub, rx?) {
   const G = [...sub.g];
-  let best = [0, ''];
+  let best: [number, string] = [0, ''];
   for (const p of String(text)
     .split(/\n|(?<=[。！？；])/)
     .map((x) => mdPlain(x))) {

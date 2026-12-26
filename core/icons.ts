@@ -92,7 +92,6 @@ export const IC = {
   cost: 'Coins',
   odd: 'AlertTriangle',
   gone: 'Fire',
-  out: 'Earth',
   clash: 'ArrowSwapHorizontal',
   found: 'Eye',
   chat: 'Dialog',
@@ -154,7 +153,7 @@ export const icon = (k, cls = '') => {
 };
 
 /* 项目、看板起名时自动配图标；你自己选过的优先 */
-const GUESS = [
+const GUESS: [RegExp, string][] = [
   [/睡|眠/, 'MoonSleep'],
   [/测试|缺陷|bug|qa/i, 'Bug'],
   [/实验|试验|研究|科研/, 'Flask'],

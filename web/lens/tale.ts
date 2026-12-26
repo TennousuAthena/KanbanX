@@ -1,3 +1,4 @@
+import type { State } from '../../core/types.ts';
 import Tale from './Tale.svelte';
 import { oneLine } from '../../core/cards.ts';
 import { board, live } from '../../core/context.ts';
@@ -20,7 +21,7 @@ import { closeLens } from './lens.ts';
 import { wires } from './wires.ts';
 
 /* ---------- 上下游：以一张卡为中心，左边是它的由来，右边是它牵动的，点哪张就换哪张当中心 ---------- */
-function taleSide(s, id, m, depth) {
+function taleSide(s: State, id, m, depth) {
   const cols = [],
     got = new Set([id]);
   let cur = [id];

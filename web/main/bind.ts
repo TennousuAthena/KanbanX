@@ -120,7 +120,7 @@ export function bindUI() {
   }).observe(V_);
 
   // 松手后自己摆正：缩小到底就回到全部看板正中；从墙上一路放大进来的，停在看板全貌
-  let SNAP = 0;
+  let SNAP: Timer = 0;
   const snap = () => {
     clearTimeout(SNAP);
     SNAP = setTimeout(() => {
@@ -146,7 +146,7 @@ export function bindUI() {
     (e) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      if (app.started && !e.target.closest('#viewport')) {
+      if (app.started && !(e.target as any).closest('#viewport')) {
         const p = mid();
         zoomAt(p.x, p.y, CAM.z * pinchBy(e));
         snap();
@@ -186,7 +186,7 @@ export function bindUI() {
     e.preventDefault();
     GZ = CAM.z;
   });
-  document.addEventListener('gesturechange', (e) => {
+  document.addEventListener('gesturechange', (e: any) => {
     e.preventDefault();
     if (!app.started) return;
     const p = gAt(e),
@@ -524,7 +524,7 @@ export function bindUI() {
   document.addEventListener(
     'pointerdown',
     (e) => {
-      if (ui.switcher && !e.target.closest('#switch, #btn-switch')) closeSwitch();
+      if (ui.switcher && !(e.target as any).closest('#switch, #btn-switch')) closeSwitch();
     },
     true,
   );
@@ -566,9 +566,9 @@ export function bindUI() {
   });
 
   document.addEventListener('click', (e) => {
-    const q = (s) => e.target.closest(s);
+    const q = (s) => (e.target as any).closest(s);
     let b;
-    if (e.target.isContentEditable) return;
+    if ((e.target as any).isContentEditable) return;
     if (ui.help && (q('[data-hp]') || !q('.hp'))) return closeHelp();
     if (!$('#chto').hidden && !q('#chto, [data-chto]')) $('#chto').hidden = true;
     if (q('#pane-chat, #chto') && chatClick(e)) return;
@@ -830,7 +830,7 @@ export function bindUI() {
     );
   });
   document.addEventListener('input', (e) => {
-    const t = e.target;
+    const t = e.target as any;
     if (t.id === 'sw-q') {
       ui.switcher.q = t.value;
       renderSwitch();
@@ -861,14 +861,14 @@ export function bindUI() {
     addEventListener(k, stillHere, { capture: true, passive: true });
   addEventListener('keydown', (e) => {
     if (e.isComposing || e.keyCode === 229) return; // 中文输入法正在选字
-    const t = e.target,
+    const t = e.target as any,
       k = e.key.toLowerCase(),
       mod = e.metaKey || e.ctrlKey,
       hit = (f) => {
         e.preventDefault();
         f();
       };
-    const ar = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
+    const ar = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k] as [number, number];
     if (!$('#intro').hidden) {
       if (k === 'enter') hit(() => $('.intro-act .btn.on').click());
       return;

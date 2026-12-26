@@ -37,7 +37,7 @@ export function closeDrawer() {
   }, 300);
 }
 
-export function renderDrawer(force) {
+export function renderDrawer(force?) {
   if (!drawerOpen()) return;
   ({
     chat: renderChat,

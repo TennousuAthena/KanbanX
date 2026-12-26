@@ -23,7 +23,7 @@ const hasFiles = (e) => {
   );
 }; // 文件，或者从别的网页拖来的链接
 
-function dropAt(e) {
+function dropAt(e): Record<string, any> | null {
   if (!app.started || ui.viewer || !$('#intro').hidden) return null;
   const el = document.elementFromPoint(e.clientX, e.clientY),
     v = el && el.closest('#viewport');
@@ -36,7 +36,7 @@ function dropAt(e) {
   return c && c.kind === 'note' ? { id, t: '添加到此便签' } : { ...worldOf(e.clientX, e.clientY), t: '放置于此' };
 }
 
-function dropHint(a, e) {
+function dropHint(a, e?) {
   let h = $('#npd');
   if (!a) {
     if (h) h.hidden = true;
@@ -61,7 +61,7 @@ function dropHint(a, e) {
 }
 
 export function bindNoteDrop() {
-  for (const k of ['dragenter', 'dragover'])
+  for (const k of ['dragenter', 'dragover'] as const)
     addEventListener(
       k,
       (e) => {
@@ -155,16 +155,16 @@ export function bindNoteClicks() {
     true,
   );
   document.addEventListener('mousedown', (e) => {
-    if (e.target.closest && e.target.closest('.np-tb,.np-x')) e.preventDefault();
+    if ((e.target as any).closest && (e.target as any).closest('.np-tb,.np-x')) e.preventDefault();
   }); // 点工具时光标还留在字里
   document.addEventListener('click', (e) => {
-    const q = (s) => (e.target.closest ? e.target.closest(s) : null),
+    const q = (s) => ((e.target as any).closest ? (e.target as any).closest(s) : null),
       go = (f) => {
         e.stopImmediatePropagation();
         f();
       };
     let b;
-    if (e.target.closest && !q('.np,.np-tb,.np-s,.np-dt,#pane-file')) return;
+    if ((e.target as any).closest && !q('.np,.np-tb,.np-s,.np-dt,#pane-file')) return;
     if ((b = q('[data-ned]')) && board.edit && board.edit.kind === 'note') return go(() => NED[b.dataset.ned](b));
     if ((b = q('[data-nrm]')) && board.edit && board.edit.kind === 'note')
       return go(() => {
@@ -191,10 +191,10 @@ export function bindNoteClicks() {
     if (q('[data-vslot]')) e.stopImmediatePropagation();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && e.target.matches && e.target.matches('.np-f[data-nf]')) {
+    if (e.key === 'Enter' && (e.target as any).matches && (e.target as any).matches('.np-f[data-nf]')) {
       e.preventDefault();
       e.stopPropagation();
-      openNoteFile(e.target.dataset.id, e.target.dataset.nf);
+      openNoteFile((e.target as any).dataset.id, (e.target as any).dataset.nf);
     }
   });
 }

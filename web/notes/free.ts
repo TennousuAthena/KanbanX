@@ -31,7 +31,7 @@ import { boardAt, toU } from '../wall/wall.ts';
    别的卡位置有含义，拖动等于下指令；便签只是贴在那里，所以不归位、不吸附，也不猜你的意思。
    跟着指针走的时候只写这张便签自己的位置，不等整页重画；松手才记一条事件
    ========================================================= */
-const NOTE_W = [140, 960];
+const NOTE_W: [min: number, max: number] = [140, 960];
 
 export const tenth = (v) => Math.round(v * 10) / 10;
 
@@ -179,7 +179,7 @@ export function endFree(d, ok) {
 }
 
 /* 复制一张。给了位置就放在那里，没给就错开一点 */
-export function copyNote(id, at) {
+export function copyNote(id, at?) {
   const c = board.state.cards[id],
     n = uid('u'),
     p = board.pos[id] || c,
@@ -424,7 +424,7 @@ export const offerWait = (ms) => {
   if (ms) OFFER.tm = setTimeout(() => offerOff(true), ms);
 };
 
-export function offerOff(slow) {
+export function offerOff(slow?) {
   const o = OFFER,
     el = $('#nsg');
   if (!o) return;

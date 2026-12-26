@@ -27,7 +27,7 @@ export const agentOff = (c) =>
    右侧抽屉里“读”的部分：摘要和文件
    摘要是一页 Markdown，agent 开工先读它；人看的是同一份，只是排好了版，提到的卡片能点过去
    ========================================================= */
-export const mdLink = (c, t) =>
+export const mdLink = (c, t?) =>
   `[${String(t || c.title || mdPlain(c.text) || '未命名')
     .replace(/[[\]\n]/g, ' ')
     .trim()}](#${c.id})`;

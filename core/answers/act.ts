@@ -32,7 +32,7 @@ const cleanAsk = (m) =>
     .trim();
 
 export function ansDo(q, c, a) {
-  const did1 = (lead, id, next) => ({ lead, ran: true, read: id ? [id] : [], next: next || ['当前进展如何？'] }),
+  const did1 = (lead, id, next?) => ({ lead, ran: true, read: id ? [id] : [], next: next || ['当前进展如何？'] }),
     task = c && openTask(c),
     open = (id) => board.state.cards[id];
   if (/(都|全部|全|所有人?).{0,3}(停|暂停)/.test(q)) {

@@ -50,13 +50,16 @@ export function todoList() {
       .sort((x, y) => x.pr - y.pr || x.at - y.at);
   // 到点的先说；其余同一块看板的挨着，急的那块在前。一块过完再换下一块，不用来回想
   if (scope().length > 1) {
-    const best = {};
+    const best: Record<string, number> = {};
     rows.forEach((x, i) => {
       if (x.k !== 'call' && !(x.b.id in best)) best[x.b.id] = i;
     });
     rows.sort(
       (x, y) =>
-        (y.k === 'call') - (x.k === 'call') || (best[x.b.id] ?? 0) - (best[y.b.id] ?? 0) || x.pr - y.pr || x.at - y.at,
+        +(y.k === 'call') - +(x.k === 'call') ||
+        (best[x.b.id] ?? 0) - (best[y.b.id] ?? 0) ||
+        x.pr - y.pr ||
+        x.at - y.at,
     );
   }
   return [
@@ -249,7 +252,7 @@ export function todoDo(k, v) {
     );
     return;
   }
-  const post = (text, o) =>
+  const post = (text, o?) =>
     emit({
       type: 'comment',
       by: 'user',

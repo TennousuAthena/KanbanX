@@ -96,7 +96,7 @@ export const LANE_WHY = { anchor: '项目目标与须遵守的约束', decision:
 
 export const whyOf = (t) => WHY[t] || WHY[String(t || '').split(' · ')[0]] || '';
 
-export function setNotes(on, quiet) {
+export function setNotes(on, quiet?) {
   ui.notes = on;
   $('#app').classList.toggle('notes', on);
   $('#btn-notes').classList.toggle('on', on);
@@ -107,7 +107,6 @@ export function setNotes(on, quiet) {
     for (const k in E) E[k]._v = -1;
     b.needSync = true;
   } // 高度会变，重新量
-  for (const el of $$('#inbox [id], #pane-agent, #pane-detail')) el._h = null;
   board.needSync = true;
   app.wallDirty = true;
   app.wallAt = 0;

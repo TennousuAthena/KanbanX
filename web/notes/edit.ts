@@ -116,7 +116,7 @@ export function finishNote(E, c, text) {
     removeCard(E.id);
     return;
   }
-  const p = {};
+  const p: Record<string, any> = {};
   if (text !== (c.text || '').trim()) p.text = text;
   if (!same(A, c.media || [])) p.media = A;
   if (tone !== (c.tone || null)) p.tone = tone;
@@ -217,7 +217,7 @@ function listLines(t) {
 }
 
 export function noteKey(e) {
-  const t = e.target,
+  const t = e.target as any,
     mod = e.metaKey || e.ctrlKey,
     k = e.key.toLowerCase(),
     hit = (f) => {
@@ -271,7 +271,7 @@ export function noteKey(e) {
 export function bindNoteTyping() {
   /* 行首打“[] ”就是一条待办 */
   document.addEventListener('input', (e) => {
-    const t = e.target;
+    const t = e.target as any;
     if (!board.edit || board.edit.kind !== 'note' || t.tagName !== 'TEXTAREA' || !t.closest('.np')) return;
     const p = t.selectionStart,
       [a] = lineAt(t);
@@ -286,7 +286,12 @@ export function bindNoteTyping() {
   addEventListener(
     'wheel',
     (e) => {
-      const t = !ui.viewer && !e.ctrlKey && !e.metaKey && e.target.closest && e.target.closest('.np.ed textarea');
+      const t =
+        !ui.viewer &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        (e.target as any).closest &&
+        (e.target as any).closest('.np.ed textarea');
       if (
         t &&
         t.scrollHeight > t.clientHeight + 2 &&

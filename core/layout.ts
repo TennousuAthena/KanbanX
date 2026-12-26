@@ -1,3 +1,4 @@
+import type { State } from './types.ts';
 import { app, board, LANE_VER, later, live } from './context.ts';
 import { itemW } from './folds.ts';
 import { page } from './page.ts';
@@ -41,7 +42,7 @@ function laneH(k, need) {
 
 const LAYOUT_CACHE = new WeakMap();
 
-export function layout(s) {
+export function layout(s: State) {
   const fl = board.fl,
     rev = s._rev || 0,
     hnRev = board.hnRev || 0,

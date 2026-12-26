@@ -124,11 +124,12 @@ export const placeDrag = () => {
 };
 
 /* ---------- 放在这里会怎样 ---------- */
-function aimAt(cx, cy) {
+type Aim = { k: string; t: string; d?: string; [k: string]: any };
+function aimAt(cx: number, cy: number): Aim {
   const d = board.drag,
     c = board.state.cards[d.id],
     hit = document.elementsFromPoint(cx, cy).filter((x) => !x.closest('.mate')),
-    on = (s) => hit.map((x) => x.closest(s)).find(Boolean),
+    on = (s: string) => hit.map((x) => x.closest<HTMLElement>(s)).find(Boolean),
     tr = on('[data-tray]');
   if (tr) {
     const k = tr.dataset.tray;
@@ -147,7 +148,7 @@ function aimAt(cx, cy) {
   if (!hit[0] || !hit[0].closest('#viewport') || hit[0].closest('#palette, #zoombar, #timeline, #minimap, #tray'))
     return back;
   const p = worldOf(cx, cy),
-    el = hit.map((x) => x.closest('.card')).find((x) => x && !x.classList.contains('lifted')),
+    el = hit.map((x) => x.closest<HTMLElement>('.card')).find((x) => x && !x.classList.contains('lifted')),
     T = el && board.state.cards[el.dataset.id];
   if (c.kind === 'constraint' && p.x > ANCHOR.x && p.x < ANCHOR.x + ANCHOR.w && p.y > 0 && p.y < board.anchorH)
     return ruleAim(c, p.y) || back;

@@ -53,7 +53,7 @@ import { ansNumber, ansQuote, ansTalk, ansTell, ansTopic, bestSent, hitRow, know
 import { alike, cardText, chars, gist, lap, ref, refId, refs, RN, RT, RX, srcRef, WHOLE_Q } from './text.ts';
 
 /* ctx 正看着的卡，to 指名问谁，past 上一个回答说到的卡 */
-export function think(q0, ctx, to, past) {
+export function think(q0, ctx, to, past?) {
   {
     const o = board.state.cards[(ctx || [])[0]],
       x = o && (board.qa[o.id] || []).find((y) => y[0] === q0.trim());
@@ -63,7 +63,7 @@ export function think(q0, ctx, to, past) {
     or = to ? null : oral(q, board.state.cards[(ctx || [])[0]]),
     a = or && typeof or !== 'string' ? or : think0(plainQ(or || q), ctx, to, past),
     k = q0.trim().replace(/[？?。]$/, '');
-  a.next = [...new Set(a.next || [])].filter((x) => x.replace(/[？?。]$/, '') !== k);
+  a.next = [...new Set<string>(a.next || [])].filter((x) => x.replace(/[？?。]$/, '') !== k);
   const t = (x) => (typeof x === 'string' ? x.replace(/。{2,}/g, '。').replace(/[，：、]。/g, '。') : x);
   a.lead = t(a.lead);
   a.foot = t(a.foot);
@@ -134,7 +134,7 @@ function think0(q, ctx = [], to = null, past = []) {
   // 事先备好的问答
   const pool = Object.entries(board.qa)
       .filter(([i]) => board.state.cards[i] && (!c || c.id === i))
-      .flatMap(([i, a]) => a.map((x) => [alike(x[0], q), x, i]))
+      .flatMap(([i, a]: [string, any]) => a.map((x) => [alike(x[0], q), x, i]))
       .sort((x, y) => y[0] - x[0]),
     hit = pool[0];
   if (hit && hit[0] > 0.55) return ansQA(board.state.cards[hit[2]], hit[1], to);

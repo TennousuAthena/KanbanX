@@ -1,3 +1,4 @@
+import type { State } from '../types.ts';
 import { board, nameOf } from '../context.ts';
 import { isAsk, openTask } from '../graph.ts';
 import { agentOf } from '../lookup.ts';
@@ -18,7 +19,7 @@ export const called = (q) =>
 export function routeTo(q) {
   const s = gist(q),
     a = board.agentIds
-      .map((x) => [
+      .map((x): [number, string] => [
         lap(
           s,
           `${nameOf(x)} ${board.actors[x].job || ''} ${Object.values(board.state.cards)
@@ -32,7 +33,7 @@ export function routeTo(q) {
   return a[0] && a[0][0] ? a[0][1] : null;
 }
 
-export function mentions(s, q) {
+export function mentions(s: State, q) {
   const Q = grams(q),
     out = [];
   for (const c of Object.values(s.cards)) {

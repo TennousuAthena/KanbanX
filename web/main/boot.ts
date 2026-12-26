@@ -46,7 +46,7 @@ export const KEY = 'agent-board/3';
 
 const OLD_KEY = 'agent-board/2';
 
-export const DIRTY = new Set();
+export const DIRTY = new Set<string>();
 
 export function saveBoard(b) {
   if (app.started && !app.live)
@@ -109,7 +109,7 @@ export function watchSaves() {
   for (const [o, t] of [
     [window, 'pagehide'],
     [document, 'visibilitychange'],
-  ])
+  ] as [EventTarget, string][])
     o.addEventListener(t, () => {
       if (t === 'pagehide' || document.hidden) {
         if (board.id && !app.inBack && app.mode === 'board') {
@@ -271,7 +271,7 @@ function enterFirst() {
   });
 }
 
-export function restart(mine) {
+export function restart(mine?) {
   app.started = false;
   clearSaved();
   closePop();

@@ -14,7 +14,7 @@
 <div class={['tale', m.slim && 'slim']}>
   <svg class="wires" aria-hidden="true"></svg>{#each m.left as x (x.key)}<TaleCol m={x} />{/each}
   <div class="tc mid">
-    {#if !m.slim}<h4>&nbsp;</h4>{/if}
+    {#if !m.slim}<h4>{'\u00a0'}</h4>{/if}
     <article class="tm" data-t={c.id} data-src={c.src} style="--acc:var({c.c})">
       <header>
         <span class="kd" title={c.zh + (c.ok ? ' · ' + c.ok : '')}>

@@ -107,7 +107,7 @@ let SEEN_AT = 0; // AWAY { b, t }：离开的那段时间，别处按它筛；BA
 
 export let FF = null;
 
-let FFT = 0; // 刚才在哪块；正在快进
+let FFT: Timer = 0; // 刚才在哪块；正在快进
 
 const lvOf = (gone) => (gone > 5 * DAY ? 3 : gone > 3 * HOUR ? 2 : gone > 10 * MIN ? 1 : 0);
 
@@ -223,7 +223,7 @@ function awayView(R): AwayView {
 export const backSide = () =>
   app.back && app.back.open && !app.back.off && app.back.b === board.id && vpRect().width >= 900 ? 298 : 0;
 
-export function backDo(k, id) {
+export function backDo(k, id?) {
   const R = app.back;
   if (!R) return;
   R.touch = true;
@@ -349,7 +349,7 @@ function stepFF() {
   FFT = setTimeout(stepFF, i < 0 ? 1500 : 760);
 }
 
-export function stopFF(done) {
+export function stopFF(done?) {
   if (!FF) return;
   const F = FF;
   FF = null;

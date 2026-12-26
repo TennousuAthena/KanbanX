@@ -80,7 +80,7 @@ Train on one dataset only. Test on the others as is.`,
       ['分阶段', '分析下降', 310],
     ]
       .map(
-        ([a, b, x], i) =>
+        ([a, b, x]: [string, string, number], i) =>
           `<rect x="${x}" y="55" width="110" height="80" rx="12"/><text x="${x + 55}" y="91">${a}</text><text x="${x + 55}" y="113">${b}</text>${i < 2 ? `<path d="M${x + 116} 95h21m-6 -5l6 5l-6 5"/>` : ''}`,
       )
       .join('')}</svg>`,

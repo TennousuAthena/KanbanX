@@ -23,7 +23,7 @@ const GX = 120; // 格子间距
 
 export const U = { x: 0, y: 0, z: 0.2 }; // 大画布的镜头
 
-export const WALL = { z: 0.2, w: TW, h: TH }; // 全部看板摆好后的总大小，和正好看全时的缩放
+export const WALL: Record<string, any> = { z: 0.2, w: TW, h: TH }; // 全部看板摆好后的总大小，和正好看全时的缩放
 
 /* “＋Agent”骑在这张纸的下边线上 */
 export function seatPlus() {

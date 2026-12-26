@@ -133,6 +133,6 @@ export function cardOp(k, id, el) {
 
 export const cardAt = (x, y) => {
   const el = document.elementsFromPoint(x, y).find((q) => !q.closest('.mate')),
-    c = el && el.closest('.card');
+    c = el && el.closest<HTMLElement>('.card');
   return c ? c.dataset.id : null;
 }; // 小家伙可能正坐在卡片角上，透过它看

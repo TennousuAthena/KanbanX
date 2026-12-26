@@ -1,9 +1,10 @@
+import type { State } from './types.ts';
 import { what } from './cards.ts';
 import { board } from './context.ts';
 import { extText } from './graph.ts';
 import { agentOf, idxOf } from './lookup.ts';
 
-export function agentState(s, a) {
+export function agentState(s: State, a) {
   const ix = idxOf(s);
   const cached = ix.agentStates.get(a);
   if (cached) return cached;

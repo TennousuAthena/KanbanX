@@ -1,3 +1,4 @@
+import type { State } from './types.ts';
 import { app, board, LANE_VER, LISTENERS } from './context.ts';
 import { page } from './page.ts';
 import { apply, cloneState, emptyState, laneOf } from './state.ts';
@@ -30,7 +31,7 @@ function _putWin(c, k, s) {
 }
 
 /* 写时复制单步推进：update/edit 等单卡事件只拷贝被改的那 1 张卡，而非整块看板 200 张卡 */
-function cowStep(s, e) {
+function cowStep(s: State, e) {
   const r = {
     cards: s.cards,
     edges: s.edges,
@@ -178,17 +179,18 @@ export function snapshot(id) {
 export const eid = (a, b) => `e_${a}_${b}`;
 
 export const asAgent = {
-  place: (by, card, pos, t) => emit({ type: 'place', by, card, pos, t }),
-  update: (by, id, patch, t) => board.state.cards[id] && emit({ type: 'update', by, id, patch, t }),
-  file: (by, id, lane, pos, t) => emit({ type: 'relane', by, id, lane, pos, t }),
-  link: (by, from, to, rel, t) =>
+  place: (by: string, card, pos?, t?) => emit({ type: 'place', by, card, pos, t }),
+  update: (by: string, id: string, patch, t?) => board.state.cards[id] && emit({ type: 'update', by, id, patch, t }),
+  file: (by: string, id: string, lane: string, pos?, t?) => emit({ type: 'relane', by, id, lane, pos, t }),
+  link: (by: string, from: string, to: string, rel: string, t?) =>
     board.state.cards[from] && board.state.cards[to] && emit({ type: 'link', by, id: eid(from, to), from, to, rel, t }),
-  unlink: (by, from, to, t) =>
+  unlink: (by: string, from: string, to: string, t?) =>
     board.state.edges[eid(from, to)] && emit({ type: 'unlink', by, id: eid(from, to), from, to, t }),
-  reply: (by, tid, text, ref, t) => emit({ type: 'comment', by, tid, text, ref, t }),
-  suggest: (by, sid, id, field, value, why, t) => emit({ type: 'suggest', by, sid, id, field, value, why, t }),
-  ack: (by, id, text, t) => emit({ type: 'ack', by, id, text, t }),
+  reply: (by: string, tid: string, text: string, ref?, t?) => emit({ type: 'comment', by, tid, text, ref, t }),
+  suggest: (by: string, sid: string, id: string, field: string, value, why: string, t?) =>
+    emit({ type: 'suggest', by, sid, id, field, value, why, t }),
+  ack: (by: string, id: string, text: string | null, t?) => emit({ type: 'ack', by, id, text, t }),
 };
 
 /* 你在卡片上做的操作 */
-export const act = (op, id, patch, t) => emit({ type: 'update', by: 'user', op, id, patch, t });
+export const act = (op, id, patch, t?) => emit({ type: 'update', by: 'user', op, id, patch, t });

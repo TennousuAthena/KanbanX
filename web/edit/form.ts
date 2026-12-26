@@ -30,7 +30,7 @@ export function sizeEdit() {
   board.needLayout = true;
 }
 
-function focusField(el, f) {
+function focusField(el, f?) {
   const t =
     (f && (el.querySelector(`[data-ef="${f}"]`) || el.querySelector(`[data-el="${f}"] .er:not(.locked) textarea`))) ||
     el.querySelector('textarea:not([readonly])');
@@ -68,7 +68,7 @@ function nearEdit(id) {
   flyTo({ z, x: x - p.x * z, y: y - p.y * z }, 260, { zoom: true });
 }
 
-export function startEdit(id, field) {
+export function startEdit(id, field?) {
   if (/^media:/.test(field || '')) {
     openMedia(id, field.slice(6));
     return;
@@ -127,7 +127,7 @@ export function commitEdit() {
   board.edit = null;
   board.fresh = null;
   scheduleRender();
-  if (document.activeElement && el && el.contains(document.activeElement)) document.activeElement.blur();
+  if (document.activeElement && el && el.contains(document.activeElement)) (document.activeElement as any).blur();
   if (on && !form && c.kind === 'note') finishNote(E, c, text);
   if (!vals) return;
   const main = vals.title;
@@ -146,7 +146,7 @@ export function commitEdit() {
 }
 
 /* Esc：没改就关；改过就问一句，再按一次才放弃 */
-export function cancelEdit(force) {
+export function cancelEdit(force?) {
   if (!board.edit) return;
   if (board.edit.kind === 'note' && !force) {
     commitEdit();

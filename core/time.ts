@@ -1,3 +1,4 @@
+import type { State } from './types.ts';
 import { app } from './context.ts';
 
 /* ---------- 时间 ---------- */
@@ -109,7 +110,7 @@ export const clock1 = (t) => {
 };
 
 /* 往后说：今天 20:00、明天 9:00、周五 9:00、下周一 9:00、1 月 8 日 */
-export function fmtThen(t, short) {
+export function fmtThen(t, short?) {
   const k = -dayDiff(t),
     d = new Date(t),
     w = weekNo(t) - weekNo(Date.now()),
@@ -144,7 +145,7 @@ export const DAYS = [
   ['all', '全部'],
 ];
 
-export function inDay(k, s) {
+export function inDay(k: string, s: State) {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
   const t0 = d.getTime(),

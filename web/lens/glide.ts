@@ -49,7 +49,7 @@ export const cardIn = (el) => $(':scope>.sx-l', el) || el;
 export const restIn = (el) => (el.matches('.sx') ? $$(':scope>.sx-c,:scope>.wires', el) : []);
 
 /* 同一张卡：从 f 移到新位置；back 是原路退回。等比缩放，字不会被压扁；多出来的高度先裁着，快到位了再展开，路上不互相盖住 */
-export function glide(el, f, back) {
+export function glide(el, f, back?) {
   const to = el.getBoundingClientRect(),
     s = f.width / to.width,
     cut = Math.max(-2, to.height - f.height / s),
@@ -102,7 +102,7 @@ export const drift = (el, dir, out, wait = 80) =>
         { duration: 240, delay: wait, easing: SETTLE, fill: 'backwards' },
       );
 
-export function lensEnter(dir, from, o = {}) {
+export function lensEnter(dir, from, o: Record<string, any> = {}) {
   const L = $('#lens'),
     my = ui.lensSeq;
   if (CALM) return;

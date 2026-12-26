@@ -15,7 +15,7 @@ import { STORIES } from './stories.ts';
    ========================================================= */
 /* 搭一个看板常用的几种卡 */
 export const kit = () => {
-  const P = (by, card, t, pos) => asAgent.place(by, card, pos, t);
+  const P = (by, card, t, pos?) => asAgent.place(by, card, pos, t);
   const running = (names, i) => {
     const s = st(names, i);
     s[i].s = 'run';
@@ -106,7 +106,7 @@ const SEEDS = {
   sleep() {
     const { P, D, Y, talk } = kit(),
       U = asAgent.update;
-    const done = (a, id, line, t, warn) =>
+    const done = (a, id, line, t, warn?) =>
       U(a, id, { status: 'done', progress: 1, doneLine: line, finished: t, ...(warn ? { doneWarn: true } : {}) }, t);
     const job = (a, id, title, t, more = {}) =>
       P(
@@ -828,8 +828,8 @@ export const DEMO_PIC = {
         ['F4', 'A1', '#d97706', 'F4-A1', '外部测试', [-0.42, 0.4]],
         ['C4', 'A1', '#0f9d8a', 'C4-A1', '外部测试', [-0.34, -0.26]],
       ],
-      hot = {};
-    L.forEach(([a, b, c]) => {
+      hot: Record<string, any> = {};
+    L.forEach(([a, b, c]: any) => {
       hot[a] = c;
       hot[b] = hot[b] ? '#3f4047' : c;
     });
@@ -837,7 +837,7 @@ export const DEMO_PIC = {
     return (
       `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="430" viewBox="0 0 640 430" font-family="-apple-system,'PingFang SC','Microsoft YaHei',sans-serif"><rect width="640" height="430" fill="#fbfaf7"/><g fill="none" stroke="#c9c6bd" stroke-width="2"><path d="M176 72.5q20-30 40 0" stroke-linejoin="round"/><path d="M44 200q-17 22 0 44M348 200q17 22 0 44"/><circle cx="196" cy="222" r="152" fill="#fff"/><g stroke-dasharray="3 6"><circle cx="196" cy="222" r="121.6"/><path d="M196 70v304M44 222h304"/></g></g>` +
       L.map(
-        ([a, b, c, , , q]) =>
+        ([a, b, c, , , q]: any) =>
           `<path d="M${X(P[a][0])} ${Y(P[a][1])}Q${X(q[0])} ${Y(q[1])} ${X(P[b][0])} ${Y(P[b][1])}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`,
       ).join('') +
       Object.entries(P)
@@ -949,7 +949,7 @@ export function seedAll() {
       });
     }
   // 你和这几块看板的关系：哪块盯着、哪块放手、哪块先放下了，各停在哪
-  for (const [id, m] of Object.entries(MARKS)) {
+  for (const [id, m] of Object.entries<any>(MARKS)) {
     const b = app.boards[id];
     if (b)
       inBoard(b, () => {

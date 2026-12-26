@@ -89,11 +89,11 @@ export const urlOf = async (ref) => {
 export const mediaURL = (m, small) => refURL((small && m.pre) || m.src) || '';
 
 function fillRef(ref, u) {
-  for (const im of document.querySelectorAll('[data-ref]'))
+  for (const im of document.querySelectorAll<HTMLImageElement>('[data-ref]'))
     if (im.dataset.ref === ref) {
       if (u) im.src = u;
       else {
-        const t = im.closest('.np-t');
+        const t = im.closest('.np-t') as any;
         if (t) t.classList.add('gone');
       }
     }
@@ -103,7 +103,7 @@ export function bindNoteImages() {
   document.addEventListener(
     'load',
     (e) => {
-      const t = e.target;
+      const t = e.target as any;
       if (t && t.dataset && t.dataset.ref) {
         MSEEN.add(t.dataset.ref);
         t.classList.remove('wait');
@@ -114,7 +114,7 @@ export function bindNoteImages() {
   document.addEventListener(
     'error',
     (e) => {
-      const t = e.target;
+      const t = e.target as any;
       if (t && t.dataset && t.dataset.ref && t.getAttribute('src')) {
         const p = t.closest('.np-t');
         if (p) p.classList.add('gone');
@@ -154,7 +154,7 @@ export const blobOf = async (m) => {
     return x.b;
   }
   const r = await fetch(await urlOf(m.src));
-  if (!r.ok) throw new Error(r.status);
+  if (!r.ok) throw new Error(String(r.status));
   return r.blob();
 };
 
@@ -186,10 +186,10 @@ async function storeOne(blob, info) {
     throw why || (e && /Quota/.test(e.name || '') ? e : nope('nostore'));
   }
   MURL.set('idb:' + key, URL.createObjectURL(blob));
-  return { src: 'idb:' + key };
+  return { src: 'idb:' + key } as { src: string; pre?: string };
 }
 
-export async function putMedia(blob, info = {}) {
+export async function putMedia(blob, info: Record<string, any> = {}) {
   if (app.live) return lvPutMedia(blob, { ...info, pre: info.pre || undefined }); // 没给预览的，服务那边自己看要不要
   const { pre, ...o } = info,
     r = await storeOne(blob, o);

@@ -23,15 +23,15 @@ const MEM = {};
 
 const PARTS = {};
 
-const GEN = {};
+const GEN: Record<string, string> = {};
 
-const TOSAVE = new Set();
+const TOSAVE = new Set<string>();
 
 const PART = 16000; // 手上这份、已经存进去的各段、自己写的是哪一套、等着存的
 
 let BANK = null;
 
-let outT = 0;
+let outT: Timer = 0;
 
 let outAt = 0;
 
@@ -144,7 +144,7 @@ export async function pushOut() {
   outT = 0;
   if (!BANK || outBusy || !TOSAVE.size) return;
   outBusy = true;
-  const ks = [...TOSAVE];
+  const ks: string[] = [...TOSAVE];
   TOSAVE.clear();
   while (ks.length) {
     try {
@@ -171,7 +171,7 @@ export async function pushOut() {
 export async function openBank() {
   if (LS || !window.claude || !claude.use) return;
   let late = false;
-  const t = new Promise((r) =>
+  const t = new Promise<void>((r) =>
     setTimeout(() => {
       late = true;
       r();

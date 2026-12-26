@@ -10,7 +10,7 @@ import { DAY, mmdd } from './time.ts';
 /* ---------- 盘一盘：你可能忘了的，和没经过你的 ---------- */
 const SPAN = { old: 14 * DAY, park: 7 * DAY };
 
-export function checkItems(all) {
+export function checkItems(all?) {
   const C = Object.values(board.state.cards),
     now = Date.now(),
     out = [],

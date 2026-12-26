@@ -95,7 +95,7 @@ export function stickNew(o, at, label) {
 }
 
 /* 把文件放进便签。给了 id 就加进那张；没给就在 x、y（指针在看板上的位置）新贴一张 */
-export async function addMedia(files, o = {}) {
+export async function addMedia(files, o: Record<string, any> = {}) {
   const b = o.b || board,
     F = [...files].slice(0, 30),
     E = board.edit && board.edit.kind === 'note' && o.id === board.edit.id && b === board ? board.edit : null;

@@ -1,8 +1,9 @@
+import type { State } from './types.ts';
 import { board } from './context.ts';
 import { FIELD_ZH } from './labels.ts';
 import { clamp, clone, fastClone, last, merge } from './util.ts';
 
-const bumpRev = (s) => {
+const bumpRev = (s: State) => {
   s._rev = (s._rev || 0) + 1;
 };
 
@@ -27,20 +28,20 @@ export function emptyState() {
   return s;
 }
 
-export function cloneState(s) {
+export function cloneState(s: State) {
   const r = fastClone(s);
   Object.defineProperty(r, '_rev', { value: s._rev || 0, writable: true });
   return r;
 }
 
-function laneRemove(s, id) {
+function laneRemove(s: State, id) {
   for (const k in s.lanes) {
     const i = s.lanes[k].indexOf(id);
     if (i >= 0) s.lanes[k].splice(i, 1);
   }
 }
 
-export function laneInsert(s, lane, id, pos) {
+export function laneInsert(s: State, lane, id, pos?) {
   const arr = s.lanes[lane];
   if (!arr) return;
   let i = arr.length;
@@ -49,14 +50,14 @@ export function laneInsert(s, lane, id, pos) {
   arr.splice(i, 0, id);
 }
 
-const laneIn = (s, k) => (s.lanes[k] ? k : board.agentIds[0] || 'anchor'); // 那条线已经删了，就放到第一个 agent 名下
+const laneIn = (s: State, k) => (s.lanes[k] ? k : board.agentIds[0] || 'anchor'); // 那条线已经删了，就放到第一个 agent 名下
 
 const seat = (s, c) => {
   c.free = false;
   c.lane = laneIn(s, c.lane && c.lane !== 'board' ? c.lane : c.agent);
 };
 
-export function laneOf(s, id) {
+export function laneOf(s: State, id) {
   for (const k in s.lanes) {
     const i = s.lanes[k].indexOf(id);
     if (i >= 0) return { lane: k, idx: i };
@@ -66,7 +67,7 @@ export function laneOf(s, id) {
 
 export const isTask = (c) => c.kind === 'plan' || c.kind === 'activity';
 
-export function apply(s, e) {
+export function apply(s: State, e) {
   const C = s.cards[e.id];
   const touch = (id) => {
     const c = s.cards[id];

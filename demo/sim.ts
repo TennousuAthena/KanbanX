@@ -307,7 +307,7 @@ function answerComments(a, now) {
 function replyTo(a, t) {
   const m = last(t.msgs).text.trim(),
     c = t.card ? board.state.cards[t.card] : null,
-    rep = (x, ref) => asAgent.reply(a, t.id, x, ref);
+    rep = (x, ref?) => asAgent.reply(a, t.id, x, ref);
   const step = t.part && t.part.startsWith('step:') ? t.part.slice(5) : null,
     open = c && isTask(c) && c.status !== 'done';
   const qa = c && (board.qa[c.id] || []).find((x) => x[0] === m);

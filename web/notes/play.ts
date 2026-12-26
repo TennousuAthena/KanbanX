@@ -16,7 +16,7 @@ export let AUD = null;
 
 export function seatVideo() {
   if (!ui.video) return;
-  for (const s of document.querySelectorAll('.board [data-vslot]'))
+  for (const s of document.querySelectorAll<HTMLElement>('.board [data-vslot]'))
     if (s.dataset.vslot === ui.video.k && ui.video.el.parentNode !== s) s.append(ui.video.el);
 }
 
@@ -67,7 +67,7 @@ export const audTime = (on, m) =>
 
 function paintAudio() {
   if (!AUD) return;
-  for (const r of document.querySelectorAll('.np-a'))
+  for (const r of document.querySelectorAll<HTMLElement>('.np-a'))
     if (r.dataset.ak === AUD.k) {
       const on = !AUD.el.paused;
       if (r.classList.contains('on') !== on) {
@@ -79,7 +79,7 @@ function paintAudio() {
     }
 }
 
-export async function playAudio(id, mid, at) {
+export async function playAudio(id, mid, at?) {
   const m = mediaIn(id, mid),
     k = `${board.id}/${id}/${mid}`;
   if (!m) return;
@@ -172,7 +172,7 @@ const READS =
 export function noteDoc(m) {
   const k = m.src;
   if (NDOC[k]) return NDOC[k];
-  const o = (NDOC[k] = { wait: true }),
+  const o: Record<string, any> = (NDOC[k] = { wait: true }),
     ext = extOf(m.name),
     end = () => {
       o.wait = false;

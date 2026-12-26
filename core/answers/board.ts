@@ -71,7 +71,7 @@ const srcRow = (x) => ({
 });
 
 /* ---------- 整块看板 ---------- */
-export function ansNow(a) {
+export function ansNow(a?) {
   const g = graphOf(board.state),
     C = Object.values(board.state.cards),
     todo = inboxItems(board.state),
@@ -264,7 +264,7 @@ export function ansDiff() {
     return { lead: `${away ? '上次查看后' : '近 24 小时'}没有新的更新。`, next: ['当前进展如何？'], read: [] };
   return {
     lead: `${away ? `上次查看后的 ${fmtDur(Date.now() - t0)}内` : '近 24 小时'}：${[n('done') && `完成 **${n('done')} 项**`, n('result') && `提交 **${n('result')} 个结果**`, n('decision') && `作出 **${n('decision')} 项决策**`, n('failed') && `**${n('failed')} 项出错**`, n('question') + n('need') && `新增 **${n('question') + n('need')} 项待处理**`].filter(Boolean).join('，')}。`,
-    rows: ev.slice(0, 6).map((e) => ({
+    rows: ev.slice(0, 6).map((e: Record<string, any>) => ({
       ic: e.k,
       tone: e.bad ? 'bad' : '',
       t: e.x,
@@ -350,9 +350,9 @@ export function dueLeft() {
   if (!c) return null;
   const [, a, b] = c.title.match(/(\d+) ?月 ?(\d+) ?[日号]/),
     n = new Date(),
-    d = new Date(n.getFullYear(), a - 1, +b);
-  if (d < n - DAY) d.setFullYear(n.getFullYear() + 1);
-  return { c, n: Math.ceil((d - n) / DAY) };
+    d = new Date(n.getFullYear(), +a - 1, +b);
+  if (+d < +n - DAY) d.setFullYear(n.getFullYear() + 1);
+  return { c, n: Math.ceil((+d - +n) / DAY) };
 }
 
 export function ansCost() {

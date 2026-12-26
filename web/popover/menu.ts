@@ -178,7 +178,7 @@ export function cardMenu(id, anchor) {
 }
 
 export function newMenu(pt) {
-  const it = [
+  const it: MenuItem[] = [
     { i: 'note', t: '新建便签', k: 'N', f: () => newNoteAt(pt) },
     { i: 'Clipboard', t: '粘贴', k: '⌘V', f: () => pasteAt(pt) },
     { i: 'Image', t: '添加图片或文件…', f: () => pickMedia({ x: pt.x, y: pt.y }) },
@@ -189,7 +189,7 @@ export function newMenu(pt) {
     { i: 'decision', t: '新建决策', f: () => newCard('decision') },
     { i: 'constraint', t: '新建约束', f: () => newCard('constraint') },
   );
-  const st = Object.values(board.fl.items);
+  const st = Object.values<any>(board.fl.items);
   it.push(
     { s: 1 },
     ...(st.some((x) => x.k === 'stack') ? [{ i: 'fold', t: '全部展开', f: () => foldAll(true) }] : []),

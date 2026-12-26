@@ -31,7 +31,7 @@ import { switchTo } from '../wall/switch.ts';
 export const nearAim = (t) => {
   const g = gist(t),
     a = board.agentIds
-      .map((x) => [
+      .map((x): [number, string] => [
         lap(
           g,
           `${nameOf(x)} ${board.actors[x].job || ''} ${Object.values(board.state.cards)

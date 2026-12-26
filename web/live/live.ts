@@ -33,7 +33,7 @@ import { wallLayout } from '../wall/wall.ts';
    页面由本机的看板服务打开时走这条路：内容不再是模拟的，agent 一动这边就跟着变，你做的事它们也收得到。
    你做的事先在页面上生效，再送过去；次序由服务那边排，两边对不上时听它的
    ========================================================= */
-export const LV = app.live
+export const LV: Record<string, any> | null = app.live
   ? {
       id: uid('w'),
       q: [],
@@ -50,7 +50,7 @@ export const LV = app.live
     }
   : null;
 
-const lvReq = (p, method = 'GET', v) =>
+const lvReq = (p, method = 'GET', v?) =>
   fetch(p, {
     method,
     headers: { 'X-Board-Key': app.live.k, ...(v ? { 'Content-Type': 'application/json' } : {}) },
@@ -137,7 +137,7 @@ function lvAbsent(e) {
   const c =
       board.state.cards[e.id || (e.card && e.card.id) || e.card] ||
       (e.type === 'comment' && board.state.threads[e.tid] && board.state.cards[board.state.threads[e.tid].card]),
-    t = e.type === 'comment' ? (board.state.threads[e.tid] || {}).to : null,
+    t = e.type === 'comment' ? board.state.threads[e.tid]?.to : null,
     a = t && board.agentIds.includes(t) ? t : c ? (c.kind === 'decision' ? c.by : agentOf(c)) : null;
   if (!a || !board.agentIds.includes(a) || lvOn(a) || Date.now() - LV.told < 30e3) return;
   if (!(
@@ -485,7 +485,7 @@ export function openLive() {
   ui.help = 'live';
   const on = allBoards()
     .flatMap((b) => b.agents.map((a) => ({ b, a, x: (LV.on[b.id] || {})[a.id] || {} })))
-    .sort((p, q) => !!q.x.on - !!p.x.on || (q.x.at || 0) - (p.x.at || 0));
+    .sort((p, q) => +!!q.x.on - +!!p.x.on || (q.x.at || 0) - (p.x.at || 0));
   show($('#help'), Online, {
     list: on
       .filter((o) => !isGhost(o.b))
@@ -591,10 +591,8 @@ export function liveDoc(b, c, i) {
   const q = `/api/file?b=${b.id}&c=${c.id}&i=${i}`,
     f = c.files[i],
     ext = f.split('.').pop().toLowerCase(),
-    o = (FILES[k] = { wait: true }),
+    o: Record<string, any> = (FILES[k] = { wait: true }),
     done = () => {
-      const p = $('#pane-file');
-      if (p) p._h = '';
       board.needSync = true;
       renderFile();
     };
@@ -648,7 +646,7 @@ const lvSend = (blob, q, on) =>
     x.setRequestHeader('X-Board-Key', app.live.k);
     x.upload.onprogress = (e) => on(e.total ? e.loaded / e.total : 0);
     x.onload = () => {
-      let j = {};
+      let j: Record<string, any> = {};
       try {
         j = JSON.parse(x.responseText);
       } catch (e) {
@@ -684,7 +682,9 @@ async function lvShrink(blob, side = 1568) {
     const g = c.getContext('2d');
     g.imageSmoothingQuality = 'high';
     g.drawImage(im, 0, 0, c.width, c.height);
-    const out = await new Promise((r) => c.toBlob(r, /jpe?g/.test(blob.type) ? 'image/jpeg' : 'image/webp', 0.86));
+    const out = await new Promise<Blob | null>((r) =>
+      c.toBlob(r, /jpe?g/.test(blob.type) ? 'image/jpeg' : 'image/webp', 0.86),
+    );
     return out && (k < 1 || odd || out.size < blob.size) ? out : null;
   } catch (e) {
     return null;
@@ -695,7 +695,7 @@ async function lvShrink(blob, side = 1568) {
 }
 
 /* 存一个：返回 { src, pre }。断了不算失败：说清哪个没传完，连上就接着传，也可以点重试；点了取消才算没传成 */
-export async function lvPutMedia(blob, info = {}) {
+export async function lvPutMedia(blob, info: Record<string, any> = {}) {
   if (blob.size > 200e6) throw new Error('文件超过 200 MB，无法添加');
   const b = (info.b && info.b.id) || info.b || board.id,
     name = info.name || blob.name || '',
@@ -733,9 +733,9 @@ export async function lvPutMedia(blob, info = {}) {
   LVUP.set(k, j);
   setTimeout(lvUpShow, 350);
   try {
-    const r = await put1(blob, name, (p) => at(p * 0.9)),
+    const r: any = await put1(blob, name, (p) => at(p * 0.9)),
       small = info.pre === undefined ? await lvShrink(blob) : info.pre,
-      q =
+      q: any =
         small && small !== blob
           ? await put1(
               small,

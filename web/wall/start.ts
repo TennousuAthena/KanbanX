@@ -40,7 +40,7 @@ export function renderStart() {
 export function startWith(t) {
   t = String(t || '').trim();
   if (!t || Object.keys(board.state.cards).length) return;
-  if (document.activeElement) document.activeElement.blur();
+  if (document.activeElement) (document.activeElement as any).blur();
   const go = () =>
     emit({
       type: 'place',

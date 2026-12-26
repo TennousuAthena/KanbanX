@@ -98,7 +98,7 @@ function named(o, v, label) {
   );
 }
 
-export const renameBoard = (b, el) =>
+export const renameBoard = (b, el?) =>
   inlineRename(el || (app.mode === 'board' && b === board ? $('[data-crb]') : $('.sheet-nm', b.dom.hd)), b.name, (v) =>
     named(b, v, '重命名'),
   );
@@ -126,5 +126,5 @@ export function pickFor(key, pt) {
   });
 }
 
-export const renameProj = (p, el) =>
+export const renameProj = (p, el?) =>
   inlineRename(el || $('[data-nm]', PDOM[p.id]), p.name, (v) => named(p, v, '重命名'));

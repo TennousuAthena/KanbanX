@@ -1,3 +1,4 @@
+import type { State } from './types.ts';
 import { callDue, callName, downOf } from './calls.ts';
 import { app, board, inBoard, LANE_VER } from './context.ts';
 import { addedText } from './describe.ts';
@@ -13,7 +14,7 @@ import { last } from './util.ts';
    ========================================================= */
 const INBOX_CACHE = new WeakMap();
 
-export function inboxItems(s) {
+export function inboxItems(s: State) {
   const rev = s._rev || 0,
     min = Math.floor(Date.now() / 10000),
     ix = idxOf(s);

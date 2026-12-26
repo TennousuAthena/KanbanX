@@ -1,3 +1,4 @@
+import type { State } from '../../core/types.ts';
 import Result from './Result.svelte';
 import Trends from './Trends.svelte';
 import Done from './Done.svelte';
@@ -47,7 +48,7 @@ function resultOf(b, c) {
 }
 
 /* 同一个指标交过三次以上：画一条走势，一眼看出在变好还是变差 */
-function trends(s) {
+function trends(s: State) {
   const m = new Map();
   Object.values(s.cards)
     .filter((c) => c.kind === 'result' && c.metrics && !c.stale)

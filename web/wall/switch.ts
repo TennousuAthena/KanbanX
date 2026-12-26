@@ -69,7 +69,7 @@ export function activate(b) {
 }
 
 /* 进某个看板。o.card 直接落在某张卡上；o.fit 看全貌；否则回到上次离开时的位置 */
-export function switchTo(b, o = {}) {
+export function switchTo(b, o: Record<string, any> = {}) {
   if (!b || app.inBack) return;
   closeSwitch();
   tipOff();

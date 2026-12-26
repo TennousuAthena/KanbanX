@@ -1,3 +1,4 @@
+import type { Board } from './types.ts';
 import { what } from './cards.ts';
 import { allBoards, board, inBoard } from './context.ts';
 import { inboxItems } from './inbox.ts';
@@ -8,7 +9,18 @@ import { shortT } from './util.ts';
 const BR_MAX = 3;
 
 /* 这块为什么要看：只说最要紧的那一个理由 */
-export function whyLook(b) {
+/* 这块看板为什么值得看：w 是分量，t 是一句话，id 是先看哪张 */
+export type Look = {
+  b: Board;
+  r: any;
+  n: number;
+  w: number;
+  id?: string | null;
+  t?: string;
+  bad?: number;
+  late?: number;
+};
+export function whyLook(b): Look {
   const r = relOf(b),
     m = b.mark;
   if (r.down) return { b, r, w: 0, n: 0 };

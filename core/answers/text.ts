@@ -84,7 +84,7 @@ export function gist(q) {
   for (const run of t.toLowerCase().split(/[^\p{L}\p{N}]+/u))
     for (let i = 0; i < run.length - 1; i++) {
       const x = run.slice(i, i + 2),
-        s = SMALL.has(x[0]) + SMALL.has(x[1]);
+        s = +SMALL.has(x[0]) + +SMALL.has(x[1]);
       if (s === 2 || (s && !docs().tv.has(x))) continue;
       g.add(x);
     }
@@ -93,7 +93,7 @@ export function gist(q) {
 
 /* 问的那几个字，这段话里有几成。“首页变慢了”和“打开首页慢了 0.4 秒”两两不挨着，但说的是一回事 */
 export const chars = (sub, t) => {
-  const a = [...new Set(sub.text.replace(/[^\p{L}\p{N}]/gu, ''))].filter((x) => !SMALL.has(x));
+  const a = [...new Set<string>(sub.text.replace(/[^\p{L}\p{N}]/gu, ''))].filter((x) => !SMALL.has(x));
   return a.length ? a.filter((x) => t.includes(x)).length / a.length : 0;
 };
 
@@ -142,7 +142,7 @@ export const at1 = (t, f = fmtNear) => {
   return (/^\d/.test(s) ? ' ' : '') + s + (/\d$/.test(s) ? ' ' : '');
 };
 
-export const ref = (c, t) => mdLink(c, t || what(c));
+export const ref = (c, t?) => mdLink(c, t || what(c));
 
 export const refId = (id) => ref(board.state.cards[id]);
 
