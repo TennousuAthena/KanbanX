@@ -1,8 +1,9 @@
 * text=auto eol=lf
 *.png binary
 demo.html linguist-generated=true
-src/03a-icons.html linguist-generated=true
-src/04a-bloub.js linguist-generated=true
-src/12e-real.js linguist-generated=true
+web/icons.html linguist-generated=true
+web/vendor/bloub.js linguist-generated=true
+demo/real.json linguist-generated=true
 # 测试素材保持原样，其中的换行是题目的一部分
 server/test/scenes/** -text
+package-lock.json linguist-generated=true

@@ -2,6 +2,7 @@
   "name": "kanbanx",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "面向多个 agent 项目的看板：agent 通过 MCP 更新进度、提交结果、提出问题，用户在网页上查看和回复",
   "repository": {
     "type": "git",
@@ -9,13 +10,18 @@
   },
   "scripts": {
     "start": "node server/board.mjs open",
-    "build": "./build.sh",
+    "dev": "vite",
+    "build": "vite build",
     "check": "node server/test/check.mjs",
+    "test": "npm run check && npm run test:prop && npm run test:inv && npm run test:layers",
     "test:prop": "node server/test/properties.mjs",
     "test:inv": "node server/test/invariants.mjs",
+    "test:layers": "node scripts/layers.mjs",
+    "types": "svelte-check --tsconfig tsconfig.json",
+    "format": "prettier --write .",
     "bench": "node scripts/bench.mjs",
-    "icons": "node scripts/icons.mjs && ./build.sh",
-    "bloub": "node scripts/bloub.mjs && ./build.sh"
+    "icons": "node scripts/icons.mjs && vite build",
+    "bloub": "node scripts/bloub.mjs && vite build"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.4.0",

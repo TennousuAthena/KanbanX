@@ -1,0 +1,10 @@
+demo.html
+dist
+node_modules
+package-lock.json
+web/icons.html
+web/vendor
+demo/real.json
+server/test/scenes
+*.md
+index.html

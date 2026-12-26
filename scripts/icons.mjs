@@ -23,16 +23,25 @@ Balloon BellOff ClipboardCheck Handshake Glasses Walk SearchZoomIn Clipboard Dow
 // 只要填充
 const FILL = `FastForward MoreH`;
 
-const words = s => s.trim().split(/\s+/);
-const want = [...words(BOTH).map(n => [n, 'O', 'F']), ...words(LINE).map(n => [n, 'O']), ...words(FILL).map(n => [n, 'F'])];
+const words = (s) => s.trim().split(/\s+/);
+const want = [
+  ...words(BOTH).map((n) => [n, 'O', 'F']),
+  ...words(LINE).map((n) => [n, 'O']),
+  ...words(FILL).map((n) => [n, 'F']),
+];
 
 async function load(name) {
   const r = await fetch(`https://unpkg.com/reicon@${VER}/icons/${name}.js`);
   if (!r.ok) throw new Error(`Reicon 里没有 ${name}`);
-  const src = await r.text(), pick = w => (src.match(new RegExp(`\\b${w}: \`([\\s\\S]*?)\``)) || [])[1];
+  const src = await r.text(),
+    pick = (w) => (src.match(new RegExp(`\\b${w}: \`([\\s\\S]*?)\``)) || [])[1];
   return { O: pick('O'), F: pick('F') };
 }
-const slim = s => s.replace(/<!--[\s\S]*?-->/g, '').replace(/\s*\n\s*/g, '').replace(/\d+\.\d{3,}/g, n => String(+(+n).toFixed(2)));
+const slim = (s) =>
+  s
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\s*\n\s*/g, '')
+    .replace(/\d+\.\d{3,}/g, (n) => String(+(+n).toFixed(2)));
 /* Reicon 有两种画法：线条的直接调线宽；已经转成轮廓的，在外面再描一圈补足差值。--w 是 24 网格上的线宽 */
 function symbol(name, w, html) {
   if (!html) throw new Error(`${name} 没有 ${w === 'F' ? '填充' : '描边'} 样式`);
@@ -40,14 +49,29 @@ function symbol(name, w, html) {
   html = slim(html);
   const id = `r-${name}${w === 'F' ? '-f' : ''}`;
   if (w === 'F') return `<symbol id="${id}" viewBox="0 0 24 24" fill="none">${html}</symbol>`;
-  if (html.includes('stroke-width=')) return `<symbol id="${id}" viewBox="0 0 24 24" fill="none"><g class="r-s">${html.replace(/\sstroke-width="[^"]*"/g, '')}</g></symbol>`;
+  if (html.includes('stroke-width='))
+    return `<symbol id="${id}" viewBox="0 0 24 24" fill="none"><g class="r-s">${html.replace(/\sstroke-width="[^"]*"/g, '')}</g></symbol>`;
   return `<symbol id="${id}" viewBox="0 0 24 24" fill="none"><g class="r-o">${html}</g></symbol>`;
 }
 
 const out = [];
-for (let i = 0; i < want.length; i += 12) out.push(...await Promise.all(want.slice(i, i + 12).map(async ([n, ...ws]) => { const d = await load(n); return ws.map(w => symbol(n, w, d[w])).join('\n'); })));
+for (let i = 0; i < want.length; i += 12)
+  out.push(
+    ...(await Promise.all(
+      want.slice(i, i + 12).map(async ([n, ...ws]) => {
+        const d = await load(n);
+        return ws.map((w) => symbol(n, w, d[w])).join('\n');
+      }),
+    )),
+  );
 // 许可要求附上全文
-const lic = await fetch('https://raw.githubusercontent.com/dqev/reicon/main/LICENSE').then(r => { if (!r.ok) throw new Error('取不到许可全文'); return r.text(); });
+const lic = await fetch('https://raw.githubusercontent.com/dqev/reicon/main/LICENSE').then((r) => {
+  if (!r.ok) throw new Error('取不到许可全文');
+  return r.text();
+});
 if (!/MIT/.test(lic) || lic.includes('--')) throw new Error('许可变了，先看一眼');
-writeFileSync(new URL('../src/03a-icons.html', import.meta.url), `<!-- 由 scripts/icons.mjs 生成，别手改。Reicon ${VER}，https://reicon.dev\n\n${lic.trim()}\n-->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n${out.join('\n')}\n</svg>\n`);
+writeFileSync(
+  new URL('../web/icons.html', import.meta.url),
+  `<!-- 由 scripts/icons.mjs 生成，别手改。Reicon ${VER}，https://reicon.dev\n\n${lic.trim()}\n-->\n<svg width="0" height="0" style="position:absolute" aria-hidden="true">\n${out.join('\n')}\n</svg>\n`,
+);
 console.log(`${want.length} 个图标，${out.join('').length} 字节`);

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Agent 项目白板</title>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="tb-left">
+      <button class="logo" id="btn-wall" title="全部看板"><svg class="ico" aria-hidden="true"><use href="#r-Widget-f"/></svg></button>
+      <div id="btn-switch" role="button" tabindex="0" title="切换看板、搜索卡片 ⌘K"><span id="cr-in"></span><b id="cr-n" hidden></b><svg class="ico chev" aria-hidden="true"><use href="#r-ChevronDown"/></svg></div>
+      <span class="sim"><button class="tag-sim" id="btn-scene" title="模拟演示" data-why="内容与 agent 均为脚本模拟。点击可切换场景、调整速度"><svg class="ico" aria-hidden="true"><use href="#r-Clapperboard"/></svg>模拟演示</button><button id="btn-sim" title="停止演示"><svg class="ico med" aria-hidden="true"><use href="#r-Pause-f"/></svg></button></span>
+    </div>
+    <div id="pills"></div>
+    <div class="tb-right">
+      <button class="tbi talk" id="btn-chat" data-dr="chat" title="对话 /" data-why="就看板内容提问"><svg class="ico" aria-hidden="true"><use href="#r-Dialog"/></svg><span class="tx0">对话</span><b id="ch-n"></b></button>
+      <button class="tbi" data-dr="cmts" title="评论"><svg class="ico" aria-hidden="true"><use href="#r-CommentDots"/></svg><span class="tx">评论</span><b id="cmt-n"></b></button>
+      <button class="tbi" data-dr="agent" title="摘要"><svg class="ico" aria-hidden="true"><use href="#r-BookOpen"/></svg><span class="tx">摘要</span></button>
+      <button class="tbi" data-dr="calls" title="记录"><svg class="ico" aria-hidden="true"><use href="#r-History"/></svg><span class="tx">记录</span></button>
+      <button class="tbi" id="btn-notes" data-notes="1" title="注释 T"><svg class="ico" aria-hidden="true"><use href="#r-Subtitles"/></svg></button>
+      <button class="tbi" id="btn-help" title="帮助 ?"><svg class="ico" aria-hidden="true"><use href="#r-HelpSquare"/></svg></button>
+      <button class="tbi" id="btn-theme" title="切换主题"></button>
+    </div>
+  </header>
+
+  <aside id="inbox">
+    <div id="me-row"></div>
+    <section id="sec-cont" hidden>
+      <h3><svg class="ico" aria-hidden="true"><use href="#r-Walk"/></svg>最近查看</h3><p class="nt">点击可返回上次查看的位置</p>
+      <div id="cont-list"></div>
+    </section>
+    <section>
+      <h3><svg class="ico" aria-hidden="true"><use href="#r-Inbox"/></svg>待处理<span class="count zero" id="inbox-count">0</span></h3><p class="nt">等待决策的事项，点击可定位</p>
+      <div id="inbox-list"></div>
+      <div id="ib-rest" hidden><button id="ib-more"></button><button id="ib-hush" class="mini" title="免打扰" data-why="暂不提示其他看板的通知，紧急事项除外"></button></div>
+    </section>
+    <section id="sec-know" hidden>
+      <h3><svg class="ico" aria-hidden="true"><use href="#r-BellRing"/></svg>知会<span class="count zero" id="know-count">0</span><button class="mini" data-policy="1" title="通知规则"><svg class="ico" aria-hidden="true"><use href="#r-Tuning2"/></svg></button></h3><p class="nt">无需处理，供了解</p>
+      <div id="know-list"></div>
+    </section>
+    <section id="sec-keep">
+      <h3><svg class="ico" aria-hidden="true"><use href="#r-AlarmSleep"/></svg>提醒事项</h3><p class="nt">输入内容与时间，到期时提醒</p>
+      <div id="keep-list"></div>
+      <label class="kp-in"><svg class="ico" aria-hidden="true"><use href="#r-Add"/></svg><input id="keep-q" placeholder="周五上午联系财务" maxlength="80" autocomplete="off" aria-label="提醒事项"></label>
+    </section>
+    <section>
+      <h3><svg class="ico" aria-hidden="true"><use href="#r-Cpu"/></svg>Agent</h3><p class="nt">各 agent 的当前状态，点击可定位</p>
+      <div id="agent-list"></div>
+    </section>
+    <section id="sec-legend">
+      <h3><svg class="ico" aria-hidden="true"><use href="#r-Palette"/></svg>图例</h3><p class="nt">点击类型可筛选卡片</p>
+      <div class="legend-grid" id="legend"></div>
+      <button id="lines" data-lines="1" title="关联 G" data-why="默认仅显示阻塞关系；悬停在卡片上时显示其全部关联"></button>
+    </section>
+  </aside>
+
+  <main id="viewport">
+    <div id="sheets"><button id="new-proj" title="新项目"><svg class="ico" aria-hidden="true"><use href="#r-Add"/></svg><svg class="ico" aria-hidden="true"><use href="#r-Folder"/></svg></button></div>
+    <div id="gauge" aria-hidden="true"></div>
+    <div id="world"></div>
+    <div id="mates"></div>
+    <div id="history-banner" hidden><span id="hb-text"></span><button class="btn" id="hb-back"><svg class="ico" aria-hidden="true"><use href="#r-ArrowRight"/></svg>现在</button></div>
+    <div id="toasts"></div>
+    <div id="palette">
+      <button data-new="note" title="新建便签 N" data-why="点击放在视野中间，也可按住拖到需要的位置；在空白处点击右键同样可以新建"><svg class="ico" aria-hidden="true"><use href="#r-Stickynote"/></svg>便签</button>
+      <button data-new="plan" title="新建任务"><svg class="ico" aria-hidden="true"><use href="#r-Checklist"/></svg>任务</button>
+      <button data-new="decision" title="新建决策"><svg class="ico" aria-hidden="true"><use href="#r-Judge"/></svg>决策</button>
+      <button data-new="constraint" title="新建约束"><svg class="ico" aria-hidden="true"><use href="#r-Lock"/></svg>约束</button>
+    </div>
+    <div id="zoombar">
+      <button id="z-undo" title="撤销 ⌘Z" disabled><svg class="ico" aria-hidden="true"><use href="#r-Undo"/></svg></button>
+      <button id="z-redo" title="重做 ⇧⌘Z" disabled><svg class="ico" aria-hidden="true"><use href="#r-Redo"/></svg></button>
+      <i class="sep"></i>
+      <button id="z-out" title="缩小 ⌘−"><svg class="ico" aria-hidden="true"><use href="#r-Minus"/></svg></button>
+      <button id="zoom-val" title="恢复至 100% ⌘0">100%</button>
+      <button id="z-in" title="放大 ⌘+"><svg class="ico" aria-hidden="true"><use href="#r-Add"/></svg></button>
+      <button id="z-fit" title="查看全貌 F"><svg class="ico" aria-hidden="true"><use href="#r-Fullscreen"/></svg></button>
+    </div>
+    <div id="timeline">
+      <span class="tl-l kl" title="回放">回放</span><button class="btn icon" id="tl-play" title="播放"><svg class="ico" aria-hidden="true"><use href="#r-Play-f"/></svg></button>
+      <span class="tl-r"><span id="tl-ticks"></span><input type="range" id="tl-range" min="0" max="0" value="0" step="1" aria-label="时间轴"></span>
+      <span id="tl-label">现在</span>
+    </div>
+    <canvas id="minimap" width="220" height="136"></canvas>
+    <div id="tray" hidden></div>
+    <button id="nrz" tabindex="-1" title="调整宽度" data-why="左右拖动调整；双击恢复自动宽度" hidden></button>
+    <div id="nsg" hidden></div>
+    <div id="ctb" hidden></div>
+    <div id="pop" hidden></div>
+    <div id="say" hidden></div>
+    <div id="tip" hidden></div>
+    <div id="away" hidden></div>
+    <button id="shelf" title="已归档的看板" data-why="不再显示，可随时恢复" hidden></button>
+    <button id="brf" hidden></button>
+    <button id="bkto" title="返回看板 B" hidden></button>
+    <div id="mkc" hidden></div>
+    <div id="tour" role="dialog" aria-label="引导浏览" hidden></div>
+    <div id="start" hidden></div>
+    <section id="lens" tabindex="-1" hidden></section>
+  </main>
+
+  <aside id="drawer">
+    <div class="dr-hd">
+      <button class="dr-tab" data-dr="chat" title="对话"><svg class="ico" aria-hidden="true"><use href="#r-Dialog"/></svg>对话</button>
+      <button class="dr-tab on" data-dr="detail" title="详情"><svg class="ico" aria-hidden="true"><use href="#r-InfoCircle"/></svg>详情</button>
+      <button class="dr-tab" data-dr="cmts" title="评论"><svg class="ico" aria-hidden="true"><use href="#r-CommentDots"/></svg>评论</button>
+      <button class="dr-tab" data-dr="agent" title="摘要"><svg class="ico" aria-hidden="true"><use href="#r-BookOpen"/></svg>摘要</button>
+      <button class="dr-tab" data-dr="calls" title="记录"><svg class="ico" aria-hidden="true"><use href="#r-History"/></svg>记录</button>
+      <button class="dr-tab" data-dr="file" hidden><svg class="ico" aria-hidden="true"><use href="#r-File"/></svg>文件</button>
+      <button class="tbi dr-x" id="dr-close" title="收起"><svg class="ico" aria-hidden="true"><use href="#r-X"/></svg></button>
+    </div>
+    <div class="dr-pane" id="pane-chat"></div>
+    <div class="dr-pane on" id="pane-detail"></div>
+    <div class="dr-pane" id="pane-cmts"></div>
+    <div class="dr-pane" id="pane-agent"></div>
+    <div class="dr-pane" id="pane-calls"></div>
+    <div class="dr-pane" id="pane-file"></div>
+  </aside>
+</div>
+
+<svg id="faces" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+<div id="switch" hidden></div>
+<div id="ht" hidden></div>
+<div id="dragger" hidden></div>
+<div id="chto" hidden></div>
+<div id="help" hidden></div>
+
+<div id="intro">
+  <div class="intro-card">
+    <h1>项目白板 <span class="tag-sim">模拟演示</span></h1>
+    <p class="lead">每个项目对应一个白板。agent 在其中更新进度、提交结果、提出问题，你可以在此决策、编辑和提问。再次打开时，将显示期间的更新与建议优先处理的事项。</p>
+    <div class="ges">
+      <div><svg class="ico" aria-hidden="true"><use href="#r-Widget"/></svg><b>左上角</b><span>切换看板</span></div>
+      <div><svg class="ico" aria-hidden="true"><use href="#r-SearchZoomOut"/></svg><b>缩小</b><span>查看全部看板</span></div>
+      <div><svg class="ico" aria-hidden="true"><use href="#r-Cursor"/></svg><b>双击</b><span>放大，再次双击返回</span></div>
+      <div><svg class="ico" aria-hidden="true"><use href="#r-Dialog"/></svg><b>按 /</b><span>打开对话</span></div>
+      <div><svg class="ico" aria-hidden="true"><use href="#r-Hand"/></svg><b>拖动</b><span>转交任务，便签随意摆放</span></div>
+      <div><svg class="ico" aria-hidden="true"><use href="#r-Mouse"/></svg><b>右键</b><span>新建便签、更多操作</span></div>
+    </div>
+    <p class="intro-new" id="intro-new" hidden><svg class="ico" aria-hidden="true"><use href="#r-Restart"/></svg><span><b>示例内容已更新</b>载入后，此前在示例看板中的操作将清除，自建看板会保留。</span></p>
+    <div class="intro-act"><button class="btn" id="intro-resume" hidden><svg class="ico" aria-hidden="true"><use href="#r-History"/></svg>继续上次</button><button class="btn on" id="intro-go"><svg class="ico med" aria-hidden="true"><use href="#r-Play-f"/></svg>开始</button><button class="btn" id="intro-back"><svg class="ico" aria-hidden="true"><use href="#r-History"/></svg>十天后的更新</button><button class="btn" id="intro-real"><svg class="ico" aria-hidden="true"><use href="#r-Users"/></svg>真实记录</button></div>
+  </div>
+</div>
+<!-- icons -->
+<script type="module" src="/web/main.ts"></script>
+</body>
+</html>
