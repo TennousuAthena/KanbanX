@@ -1,14 +1,5 @@
 import Toolbar from './Toolbar.svelte';
-import {
-  cameTask,
-  convertNote,
-  doFirst,
-  parkTask,
-  pauseTask,
-  redoTask,
-  resumeTask,
-  retryTask,
-} from '../../core/actions.ts';
+import { cameTask, convertNote, doFirst, parkTask, pauseTask, redoTask, resumeTask, retryTask } from '../../core/actions.ts';
 import { board, live } from '../../core/context.ts';
 import { openTask } from '../../core/graph.ts';
 import { clamp } from '../../core/util.ts';

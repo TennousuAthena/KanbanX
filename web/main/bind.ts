@@ -1,13 +1,4 @@
-import {
-  copyCard,
-  pauseTask,
-  rechoose,
-  removeCard,
-  resumeTask,
-  shiftTask,
-  userAnswer,
-  userUnlink,
-} from '../../core/actions.ts';
+import { copyCard, pauseTask, rechoose, removeCard, resumeTask, shiftTask, userAnswer, userUnlink } from '../../core/actions.ts';
 import { endCall, pickUp, putDown } from '../../core/calls.ts';
 import { allBoards, app, board, inBoard, live, nameOf, nowView } from '../../core/context.ts';
 import { bIcon } from '../../core/icons.ts';

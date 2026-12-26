@@ -1,65 +1,71 @@
+import Live from './Live.svelte';
+import BoardLink from './BoardLink.svelte';
+import Sum from './Sum.svelte';
 import { agentState } from '../../core/agents.ts';
 import { what } from '../../core/cards.ts';
-import { board, nameOf, projOf } from '../../core/context.ts';
+import { board, projOf } from '../../core/context.ts';
 import { etaOf } from '../../core/eta.ts';
 import { extText } from '../../core/graph.ts';
-import { bIcon, icon } from '../../core/icons.ts';
+import { bIcon } from '../../core/icons.ts';
 import { ST } from '../../core/labels.ts';
-import { fmtDur, fmtNear, MIN, span } from '../../core/time.ts';
-import { esc } from '../../core/util.ts';
-import { stepRow } from '../cards/steps.ts';
+import { fmtDur, fmtNear, MIN } from '../../core/time.ts';
+import { stepOf } from '../cards/view.ts';
 import { $ } from '../dom.ts';
-import { av, MOOD_OF } from '../mates/face.ts';
-import { putBefore, setHTML } from '../ui/patch.ts';
+import { MOOD_OF } from '../mates/face.ts';
+import { putBefore } from '../ui/patch.ts';
+import { show } from '../ui/show.svelte.ts';
+import { avatar, spent } from '../ui/views.ts';
 import { each, keyed, RANK, trail } from './lens.ts';
 
-function liveHTML(b, a, st) {
+export type LiveView = ReturnType<typeof liveView>;
+function liveView(b, a: string, st) {
   const c = board.state.cards[st.card],
-    act = c && c.kind === 'activity' && c.status !== 'done' && !c.ext,
-    pct = act ? Math.round((c.progress || 0) * 100) : 0,
-    q = board.state.lanes[a]
+    [cls, t, ic] = ST[st.state],
+    queue = board.state.lanes[a]
       .map((id) => board.state.cards[id])
-      .filter((x) => x && x.kind === 'plan' && x.id !== st.card),
-    [cls, zh, ic] = ST[st.state],
-    at = `data-b="${b.id}"`;
-  let mid = '';
-  if (st.state === 'idle')
-    mid = `<p class="lv-e">当前无任务</p><label class="lv-in">${icon('plus')}<input data-give="${b.id}/${a}" placeholder="输入任务，按回车分配" autocomplete="off"></label>`;
-  else if (c) {
-    const s = c.steps || [],
-      k = s.findIndex((x) => x.s !== 'done'),
-      i = k < 0 ? s.length : k,
-      near = s.slice(Math.max(0, i - 1), i + 3),
-      left = s.length - Math.min(s.length, i + 3);
-    mid =
-      `<h3><button ${at} data-go="${c.id}" title="在白板中查看">${esc(c.title)}${icon('go')}</button></h3>` +
-      (act
-        ? `<div class="lv-p"><i style="width:${pct}%"></i></div><div class="lv-m"><b>${pct}%</b><span>已用 ${span(c.started || c.at)}${etaOf(c) > MIN ? ` · 剩余约 ${fmtDur(etaOf(c))}` : ''}</span>${s.length ? `<span>第 ${Math.min(i + 1, s.length)} 步，共 ${s.length} 步</span>` : ''}</div>`
-        : '') +
-      (['wait', 'fail', 'stuck'].includes(st.state)
-        ? `<button class="btn on lv-do" ${at} data-todo="${c.id}">${icon({ wait: 'question', fail: 'failed', stuck: 'eta' }[st.state])}前往处理</button>`
-        : st.state === 'ext'
-          ? `<p class="lv-w">${icon('ext')}${esc(extText(c.ext))}</p>`
-          : st.state === 'blocked'
-            ? `<p class="lv-w">${icon('wait')}${esc(c.blockedText || '等待其他任务')}</p>`
-            : near.length
-              ? `<ol class="sl">${near.map((x) => stepRow(c, x, s.indexOf(x)).replace(/<button class="pin.*?<\/button>/g, '')).join('')}${left > 0 ? `<li class="more"><span class="si"></span><span>其余 ${left} 步</span></li>` : ''}</ol>`
-              : '');
-  }
-  const tr = trail(a);
-  return (
-    `<header>${av(a, false, '', MOOD_OF[st.state])}<div><b>${esc(nameOf(a))}</b>${board.actors[a].job ? `<span class="kl">${esc(board.actors[a].job)}</span>` : ''}</div><span class="lv-s ${cls}">${icon(ic, st.state === 'run' ? 'spin' : '')}${zh}</span></header>${mid}` +
-    (tr.length
-      ? `<div class="lv-l"><h4>近期动态</h4>${tr.map(([t, x]) => `<p><time>${fmtNear(t)}</time>${esc(x)}</p>`).join('')}</div>`
-      : '') +
-    (q.length
-      ? `<div class="lv-q"><h4>后续任务</h4><p>${q
-          .slice(0, 3)
-          .map((x) => esc(what(x)))
-          .join('、')}${q.length > 3 ? ` 等 ${q.length} 项` : ''}</p></div>`
-      : '') +
-    `<footer><button class="btn" ${at} data-lp="${a}">${icon(board.state.meta[a].paused ? 'play' : 'pause')}${board.state.meta[a].paused ? '继续' : '暂停'}</button><button class="btn" ${at} data-lt2="${a}">${icon('comment')}留言</button></footer>`
-  );
+      .filter((x) => x && x.kind === 'plan' && x.id !== st.card);
+  return {
+    b: b.id as string,
+    a,
+    who: avatar(a, false, '', MOOD_OF[st.state]),
+    job: (board.actors[a].job || '') as string,
+    st: { cls, t, ic, spin: st.state === 'run' },
+    idle: st.state === 'idle',
+    card: c ? cardOf(c, st.state) : null,
+    trail: trail(a).map(([at, t]) => ({ at: fmtNear(at) as string, t: t as string })),
+    next: queue.slice(0, 3).map(what).join('、') + (queue.length > 3 ? ` 等 ${queue.length} 项` : ''),
+    paused: !!board.state.meta[a].paused,
+  };
+}
+function cardOf(c, state: string) {
+  const act = c.kind === 'activity' && c.status !== 'done' && !c.ext,
+    s = c.steps || [],
+    k = s.findIndex((x) => x.s !== 'done'),
+    i = k < 0 ? s.length : k,
+    eta = etaOf(c),
+    ask = { wait: 'question', fail: 'failed', stuck: 'eta' }[state] || '';
+  const wait =
+    state === 'ext'
+      ? { ic: 'ext', t: extText(c.ext) as string }
+      : state === 'blocked'
+        ? { ic: 'wait', t: (c.blockedText || '等待其他任务') as string }
+        : null;
+  return {
+    id: c.id as string,
+    t: c.title as string,
+    run: act
+      ? {
+          pct: Math.round((c.progress || 0) * 100),
+          ago: spent(c.started || c.at),
+          left: eta > MIN ? ` · 剩余约 ${fmtDur(eta)}` : '',
+          at: s.length ? `第 ${Math.min(i + 1, s.length)} 步，共 ${s.length} 步` : '',
+        }
+      : null,
+    todo: ask,
+    wait,
+    steps: s.slice(Math.max(0, i - 1), i + 3).map((x) => ({ ...stepOf(c, x, s.indexOf(x)), pin: null })),
+    rest: Math.max(0, s.length - i - 3),
+  };
 }
 
 export function lensRun(host) {
@@ -73,7 +79,8 @@ export function lensRun(host) {
         key: b.id + '/' + a,
         src: b.id + '/' + (st.card || Object.keys(board.state.cards)[0] || ''),
         cls: 'lv is-' + st.state,
-        html: liveHTML(b, a, st),
+        C: Live,
+        m: liveView(b, a, st),
       };
     }),
   );
@@ -85,22 +92,21 @@ export function lensRun(host) {
     host.innerHTML = '<p class="ls-sum ls-x"></p><div class="lv-secs"></div>';
     host._run = 1;
   }
-  setHTML(
-    host.firstChild,
-    [
-      ['run', '个进行中'],
-      ['wait', '个待决策'],
-      ['fail', '个出错'],
-      ['stuck', '个无进展'],
-      ['ext', '个等待外部'],
-      ['blocked', '个等待其他任务'],
-      ['off', '个已暂停'],
-      ['idle', '个空闲'],
-    ]
-      .filter(([k]) => n[k])
-      .map(([k, t]) => `<span class="c-${k}"><b>${n[k]}</b> ${t}</span>`)
-      .join(''),
-  );
+  const SAY = {
+    run: '进行中',
+    wait: '待决策',
+    fail: '出错',
+    stuck: '无进展',
+    ext: '等待外部',
+    blocked: '等待其他任务',
+    off: '已暂停',
+    idle: '空闲',
+  };
+  show(host.firstChild, Sum, {
+    list: Object.keys(SAY)
+      .filter((k) => n[k])
+      .map((k) => ({ cls: 'c-' + k, a: '', n: n[k], z: ` 个${SAY[k]}` })),
+  });
   // 看全部时一块看板一小片，宽屏上并排放
   const many = rows.length > 1,
     secs = host.lastChild;
@@ -122,12 +128,7 @@ export function lensRun(host) {
     const next = at ? at.nextSibling : secs.firstChild;
     if (next !== s) putBefore(secs, s, next);
     at = s;
-    setHTML(
-      s.firstChild,
-      many
-        ? `<button class="lv-bd" data-b="${b.id}" data-goto="1">${icon(bIcon(b))}${esc(b.name)}<span>${esc(projOf(b).name)}</span></button>`
-        : '',
-    );
+    show(s.firstChild, BoardLink, many ? { b: b.id, ic: bIcon(b), t: b.name, p: projOf(b).name } : null);
     keyed(
       s.lastChild,
       r.sort((x, y) => RANK[x.st.state] - RANK[y.st.state]),

@@ -28,6 +28,7 @@ import { paintPills } from '../sidebar/pills.ts';
 import { ui } from '../state.ts';
 import { note } from '../ui/notes.ts';
 import { putBefore, setHTML } from '../ui/patch.ts';
+import { clear, show } from '../ui/show.svelte.ts';
 import { tipHide } from '../ui/tips.ts';
 import { say } from '../ui/toast.ts';
 import { renderAway } from '../views/away.ts';
@@ -298,7 +299,7 @@ export function renderLens() {
 export function keyed(host, list) {
   const old = Object.fromEntries([...host.children].map((e) => [e.dataset.key, e]));
   let at = null;
-  for (const { key, cls, html, src } of list) {
+  for (const { key, cls, html, src, C, m } of list) {
     let el = old[key];
     delete old[key];
     if (!el) {
@@ -308,12 +309,15 @@ export function keyed(host, list) {
     if (el.className !== cls) el.className = cls;
     if (src && el.dataset.src !== src) el.dataset.src = src;
     const f = document.activeElement;
-    if (!(el.contains(f) && /^(INPUT|TEXTAREA)$/.test(f.tagName))) setHTML(el, html);
+    if (!(el.contains(f) && /^(INPUT|TEXTAREA)$/.test(f.tagName))) C ? show(el, C, m) : setHTML(el, html);
     const next = at ? at.nextSibling : host.firstChild;
     if (next !== el) putBefore(host, el, next);
     at = el;
   }
-  for (const k in old) old[k].remove();
+  for (const k in old) {
+    clear(old[k]);
+    old[k].remove();
+  }
 }
 
 /* ---------- 进行中：每个 agent 一格，看得到做到哪、刚做了什么、接着做什么 ---------- */
