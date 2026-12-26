@@ -1,4 +1,3 @@
-import type { State } from './types.ts';
 import { callDue, callName, downOf } from './calls.ts';
 import { app, board, inBoard, LANE_VER } from './context.ts';
 import { addedText } from './describe.ts';
@@ -7,6 +6,7 @@ import { FIELD_ZH } from './labels.ts';
 import { agentOf, idxOf } from './lookup.ts';
 import { asksBack, unreadBack } from './tells.ts';
 import { inDay } from './time.ts';
+import type { State } from './types.ts';
 import { last } from './util.ts';
 
 /* =========================================================

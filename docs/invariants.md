@@ -44,13 +44,13 @@
 ## I4 — 折叠划分完备性（`foldsOf`）
 - **谓词**：对每条工作线 `l ∈ ALL_LANES`，令 `vis(l)` 为 `flow[l]` 中 `k === 'card'` 的卡片 ID 集合，`grp(l)` 为所有折叠项 `ids` 的并集。则 `vis(l) ∩ grp(l) = ∅` 且 `vis(l) ∪ grp(l) = { id ∈ s.lanes[l] | id ∈ s.cards }`，无重复、无丢失。
 - **基线反例（已修复）**：
-  - **C5**：`src/04e-fold.js` 的 `anchor` 分支在 `continue;` 前未处理 `aside`（`parked: true` 的卡片）。一旦目标列存在搁置卡片，该卡片被静默丢弃。
+  - **C5**：`core/folds.ts` 的 `anchor` 分支在 `continue;` 前未处理 `aside`（`parked: true` 的卡片）。一旦目标列存在搁置卡片，该卡片被静默丢弃。
 - **修复与证明**：在 `anchor` 分支 `continue;` 前补上 `if (aside.length) pack(out, k, aside, 'z');`。其余分支分别对 `head`、`plans`、`aside` 执行互斥 `lay`/`pack`，每个元素恰好归入 `one(id)` 或一个 `stack/bar` 的 `ids`。
 
 ## I5 — 依赖图环检测完备性与可达性一致性（Tarjan SCC）
 - **谓词**：在等待图 `G.wait` 上，节点 `v` 属于 `G.ring` 当且仅当 `v` 位于某条有向环上（包含 8 字形相交环）；`downstream(s, id)` 等于沿 `FLOW` 边可到达的所有 `activity`/`result` 节点集合。
 - **基线反例（已修复）**：
-  - **C6**：原 DFS 环检测判断 `if (!ring.some(y => inLoop.has(y)))`，且 `seen[x] === 2` 后不再重入，在相交环（8 字环）或共享节点的多环图中会漏标第二个环；且 `B.gr` 缓存键为 `LOG.length + '/' + HIST`，在跨快照调用时会返回过期图；`downstream` 在 BFS 内线性扫描全量边，复杂度 `O(V·E)`；`08b-rel.js` 中 `v === 'front'` 选错提示文案。
+  - **C6**：原 DFS 环检测判断 `if (!ring.some(y => inLoop.has(y)))`，且 `seen[x] === 2` 后不再重入，在相交环（8 字环）或共享节点的多环图中会漏标第二个环；且 `B.gr` 缓存键为 `LOG.length + '/' + HIST`，在跨快照调用时会返回过期图；`downstream` 在 BFS 内线性扫描全量边，复杂度 `O(V·E)`；`web/popover/rel.ts` 中 `v === 'front'` 选错提示文案。
 - **修复与证明**：
   - 改用标准 **Tarjan 强连通分量算法**（`O(V + E)`）：节点 `v` 位于有向环上 ⟺ `v` 所属 SCC 大小 `≥ 2`（或存在自环）。Tarjan 定理保证所有 SCC 被精确划分，绝无漏报。
   - 缓存改用 `WeakMap<state, { rev, lanes, g }>`，配合非枚举 `s._rev` 杜绝跨快照脏读。
@@ -62,6 +62,9 @@
 - **边界说明**：若在撤销前其他卡片对本卡新建了边，`restore` 会按快照替换该卡全部关联边（符合单卡快照语义，但若并发修改其他卡则需以多步逆操作撤销）。
 
 ## I7 — `setHTML` DOM 结构等价性与大列表无退化
+
+页面大部分已由 Svelte 组件绘制，`setHTML`（`web/ui/patch.ts`）现仅用于排版后的 Markdown。
+
 - **谓词**：任意 `setHTML(el, html)` 后，子节点的标签、属性、文本顺序与全新解析 `html` 严格一致（除受保护的输入焦点与运行时类）；对任意长度 `M, Q` 的列表均按 `O(M + Q)` 键/签名对齐，不出现全量销毁重建。
 - **基线反例（已修复）**：
   - **C7**：原 `ptKids` 在 `M * Q > 60000`（如 >245 项）时放弃全部对齐（`to` 全为 `-1`），导致整表卸载重建并丢失 DOM 状态；且时间复杂度为 `O(M·Q)`。
@@ -107,11 +110,11 @@
 - **谓词**：`zi('') === 0`；`∀s: zi(s) >= 0`；`∀a, b: zi(a + ' ' + b) === zi(a) + zi(b)`（按空格分隔后独立计数）。
 - **证明**：正则 `/[A-Za-z0-9][\w.,%:/-]*|[^\sA-Za-z0-9]/g` 不跨越空白字符，故空格两侧匹配集合完全不相交且个数可加；非负性由数组长度 `>= 0` 保证。∎
 
-## I14 — `cardHTML(c)` 全函数性（无未捕获异常）
-- **谓词**：对任意合法状态 `s` 中经 `apply` 构造的卡片 `c`，`cardHTML(c)` 正常返回字符串而不抛异常。
+## I14 — `cardView(c)` 全函数性（无未捕获异常）
+- **谓词**：对任意合法状态 `s` 中经 `apply` 构造的卡片 `c`，`cardView(c)`（`web/cards/view.ts`）正常返回可序列化的数据而不抛异常。
 - **基线反例（已修复）**：
   - **C9**：`question` 卡片无 `options`（如仅含 `need` 或空提问）时，`optsShown(c)` 调用 `c.options.map(...)` 抛出 `TypeError`。
-- **修复**：在 `optsShown(c)` 及渲染处统一改为 `(c.options || [])`。
+- **修复**：读取选项处统一改为 `(c.options || [])`。
 
 ## I15 — 服务端路径边界、样式沙盒与媒体完整性
 - **谓词**：
@@ -124,4 +127,4 @@
 
 ## 补充说明：基线发现的其他两项改进
 - **C10**：`apply()` 新增非枚举 `s._rev` 递增计数器，配合 `WeakMap` 索引使派生缓存（`graphOf`、`idxOf`、`foldsOf`、`agentSummary`、`inboxItems`）零脏读且无需全量重算。
-- **C11**：`src/04-engine.js` 的 `downstream`、`src/04g-keep.js` 的 `critState` 等派生计算统一对已删除卡片的悬空引用（`waitFor`/`tells`/`calls`）做安全跳过。
+- **C11**：`core/graph.ts` 的 `downstream`、`core/crits.ts` 的 `critState` 等派生计算统一对已删除卡片的悬空引用（`waitFor`/`tells`/`calls`）做安全跳过。

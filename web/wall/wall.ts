@@ -131,7 +131,7 @@ export function wallLayout() {
     Object.assign(WALL, { z, w: x0 + W, h: y + 50 / z, fl: null });
   }
   $('#sheets').classList.toggle('side', wide && !fl);
-  $('#sheets').classList.toggle('flow', !!fl);
+  $('#sheets').classList.toggle('rows', !!fl);
   $('#sheets').style.setProperty('--tw', Math.round(WALL.z * TW) + 'px');
   if (
     app.mode === 'wall' &&

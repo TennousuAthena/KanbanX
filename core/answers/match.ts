@@ -1,7 +1,7 @@
-import type { State } from '../types.ts';
 import { board, nameOf } from '../context.ts';
 import { isAsk, openTask } from '../graph.ts';
 import { agentOf } from '../lookup.ts';
+import type { State } from '../types.ts';
 import { gist, grams, lap } from './text.ts';
 
 export const GLOSS = {}; // 某块看板自己的行话：词 → 大白话（示例里写在 12b）

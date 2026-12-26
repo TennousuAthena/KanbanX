@@ -16,9 +16,12 @@ const files = ['core', 'web', 'demo'].flatMap(list),
   uses = {};
 for (const f of files) {
   const s = fs.readFileSync(path.join(decodeURIComponent(ROOT), f), 'utf8');
-  uses[f] = [...s.matchAll(/^import [^;]*?from '(\.[^']+)'/gm)].map((m) =>
+  uses[f] = [...s.matchAll(/^\s*import [^;]*?from '(\.[^']+)'/gm)].map((m) =>
     path.posix.join(path.posix.dirname(f), m[1]),
   );
+  if (f.endsWith('.svelte'))
+    for (const t of uses[f])
+      if (/^(core\/context|web\/state)\.ts$/.test(t)) bad.push(`${f} 直接读了状态 ${t}：先整理成数据再传进来`);
   if (!f.startsWith('core/')) continue;
   for (const t of uses[f]) if (!t.startsWith('core/')) bad.push(`${f} 引用了核心以外的 ${t}`);
   const dom = s

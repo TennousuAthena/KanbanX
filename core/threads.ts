@@ -1,7 +1,7 @@
-import type { State } from './types.ts';
 import { readersOf } from './cards.ts';
 import { board } from './context.ts';
 import { idxOf } from './lookup.ts';
+import type { State } from './types.ts';
 import { last } from './util.ts';
 
 export const threadsOf = (s, id) => (id ? idxOf(s).threadsByCard.get(id) || [] : []);

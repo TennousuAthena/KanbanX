@@ -1,9 +1,9 @@
-import type { State } from './types.ts';
 import { app, board, LANE_VER } from './context.ts';
 import { idxOf } from './lookup.ts';
 import { cardW } from './sizes.ts';
 import { isUnread } from './threads.ts';
 import { DAY_OVER, mmdd, UNIT } from './time.ts';
+import type { State } from './types.ts';
 import { clamp } from './util.ts';
 
 /* =========================================================

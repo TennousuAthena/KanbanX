@@ -1,6 +1,6 @@
 // 图标全部来自 Reicon（https://reicon.dev，MIT）。
 // 要加图标：在 https://reicon.dev/icons 找到名字，写进下面的表，再运行 npm run icons
-// 只取用到的图标，压成一份内联图标表 src/03a-icons.html，页面不联网也能用。
+// 只取用到的图标，压成一份内联图标表 web/icons.html，页面不联网也能用。
 import { writeFileSync } from 'node:fs';
 const VER = '1.2.6';
 

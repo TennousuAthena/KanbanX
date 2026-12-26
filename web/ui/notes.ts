@@ -1,5 +1,5 @@
 import { app, board } from '../../core/context.ts';
-import { $, $$ } from '../dom.ts';
+import { $ } from '../dom.ts';
 import { renderLens } from '../lens/lens.ts';
 import { ui } from '../state.ts';
 import { put } from '../store/store.ts';

@@ -1,5 +1,3 @@
-import type { State } from '../../core/types.ts';
-import Rel from './Rel.svelte';
 import { userLink } from '../../core/actions.ts';
 import { oneLine, what } from '../../core/cards.ts';
 import { app, board, live, nameOf } from '../../core/context.ts';
@@ -9,6 +7,7 @@ import { eid } from '../../core/log.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { mdPlain } from '../../core/md.ts';
 import { firstSay } from '../../core/tells.ts';
+import type { State } from '../../core/types.ts';
 import { focusCard, inView } from '../canvas/camera.ts';
 import { scheduleRender } from '../canvas/flags.ts';
 import { reveal } from '../canvas/folds.ts';
@@ -20,6 +19,7 @@ import { show } from '../ui/show.svelte.ts';
 import { say } from '../ui/toast.ts';
 import { switchTo } from '../wall/switch.ts';
 import { closePop, openPop } from './pop.ts';
+import Rel from './Rel.svelte';
 
 /* 分四组：它在等谁、谁在等它、它从哪来、它牵动谁 */
 export function relGroups(s, id) {

@@ -1,7 +1,7 @@
-import type { State } from './types.ts';
 import { app, board, LANE_VER, LISTENERS } from './context.ts';
 import { page } from './page.ts';
 import { apply, cloneState, emptyState, laneOf } from './state.ts';
+import type { State } from './types.ts';
 import { clone, fastClone } from './util.ts';
 
 export const setRead = (id, n) => {

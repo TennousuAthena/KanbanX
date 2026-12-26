@@ -1,10 +1,10 @@
-import type { State } from './types.ts';
 import { board } from './context.ts';
 import { asAgent, emit, setRead } from './log.ts';
 import { stanceOf, tellsOf } from './lookup.ts';
 import { mdPlain } from './md.ts';
 import { STANCE_POL } from './stance.ts';
 import { isUnread } from './threads.ts';
+import type { State } from './types.ts';
 import { did } from './undo.ts';
 import { last } from './util.ts';
 

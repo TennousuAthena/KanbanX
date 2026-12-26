@@ -16,7 +16,7 @@
     <Avatar m={m.who} /><b>{m.name}</b>{#if m.real}<span class="ch-m">
         <Icon k="Sparkles" />真实模型
       </span>{/if}{#if m.busy !== null}<span class="ch-l1">
-        {m.busy}<i class="dots"><i></i><i></i><i></i></i>
+        {m.busy}<i class="typing"><i></i><i></i><i></i></i>
       </span>{:else if m.read}<button class="ch-r" data-chsee={m.id} title="依据" data-why="回答所参考的卡片">
         参考 {m.read.n} 张卡片<Icon k={m.read.open ? 'upc' : 'down'} />
       </button>{/if}

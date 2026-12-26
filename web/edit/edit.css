@@ -1,0 +1,213 @@
+/* 就地编辑的表单 */
+.ef {
+  display: block;
+  margin-top: 9px;
+}
+.ef > .lbl {
+  display: block;
+  margin-bottom: 3px;
+}
+.ef textarea,
+.er textarea {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line2);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 6px 9px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+}
+.ef textarea:focus,
+.er textarea:focus {
+  border-color: var(--acc, var(--ink3));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc, var(--ink3)) 18%, transparent);
+}
+.ef textarea.line {
+  font-size: 15px;
+  font-weight: 650;
+}
+.k-note .ef textarea {
+  background: transparent;
+  border-color: transparent;
+  padding: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  box-shadow: none;
+  min-height: 46px;
+}
+.er {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+  margin-top: 5px;
+}
+.er .grip {
+  flex: none;
+  width: 16px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: var(--ink3);
+  cursor: grab;
+  touch-action: none;
+}
+.er .grip .ico {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+.er.locked .grip {
+  cursor: default;
+}
+.er.locked .grip .ico {
+  stroke-width: 2;
+  stroke: var(--act);
+  color: var(--act);
+}
+.er.locked textarea {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink3);
+  box-shadow: none;
+}
+.er .er-x {
+  flex: none;
+  width: 24px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--ink3);
+  cursor: pointer;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+}
+.er .er-x:hover {
+  color: var(--warn);
+  background: var(--hover);
+}
+.er .er-x .ico {
+  width: 12px;
+  height: 12px;
+}
+.er .two {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.er.moving {
+  opacity: 0.55;
+}
+.er-add {
+  margin: 6px 0 0;
+  border: 1px dashed var(--line2);
+  background: transparent;
+  border-radius: 8px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  color: var(--ink2);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+}
+.er-add:hover {
+  border-color: var(--ink3);
+  color: var(--ink);
+}
+.ef-foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+}
+.ef-foot .btn {
+  font-size: 12.5px;
+  height: 32px;
+}
+.ef-foot .ask {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--warn);
+}
+.er-x {
+  display: grid;
+  place-items: center;
+}
+.ef > .lbl,
+.ef .lbl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink3);
+}
+.ef .lbl .ico {
+  width: 15px;
+  height: 15px;
+  --w: 2.2;
+}
+.er-add .ico {
+  width: 15px;
+  height: 15px;
+  --w: 2.2;
+}
+.er .grip .ico,
+.er .er-x .ico {
+  width: 15px;
+  height: 15px;
+  --w: 2.2;
+}
+.ef.hold .er.locked {
+  display: none;
+}
+.er-more {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 9px;
+  margin-bottom: 5px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--hover);
+  color: var(--ink2);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.er-more .ico {
+  width: 14px;
+  height: 14px;
+  --w: 2.3;
+}
+.opt.two {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding-top: 7px;
+  padding-bottom: 8px;
+}
+.opt.two .ol {
+  flex-wrap: wrap;
+  line-height: 1.45;
+  padding-top: 1px;
+}
+.opt.two .od {
+  margin: 0;
+  text-align: left;
+  line-height: 1.5;
+  padding-bottom: 1px;
+}
+.np.ed .ef {
+  margin: 0;
+}

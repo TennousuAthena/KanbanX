@@ -1,6 +1,6 @@
-import type { State } from './types.ts';
 import { board } from './context.ts';
 import { FIELD_ZH } from './labels.ts';
+import type { State } from './types.ts';
 import { clamp, clone, fastClone, last, merge } from './util.ts';
 
 const bumpRev = (s: State) => {

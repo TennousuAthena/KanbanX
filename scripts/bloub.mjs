@@ -11,7 +11,15 @@ try {
   run('npm', ['pack', '--silent', `@meowsora/bloub-core@${VER}`]);
   run('tar', ['xzf', readdirSync(dir).find((f) => f.endsWith('.tgz'))]);
   writeFileSync(join(dir, 'entry.js'), "export { BotEngine, SHAPES, EXPRESSIONS } from './package/dist/index.js'\n");
-  run('esbuild', ['entry.js', '--bundle', '--minify', '--charset=utf8', '--format=iife', '--global-name=Bloub', '--outfile=out.js']);
+  run('esbuild', [
+    'entry.js',
+    '--bundle',
+    '--minify',
+    '--charset=utf8',
+    '--format=iife',
+    '--global-name=Bloub',
+    '--outfile=out.js',
+  ]);
   const lic = readFileSync(join(dir, 'package/LICENSE'), 'utf8').trim(),
     js = readFileSync(join(dir, 'out.js'), 'utf8').trim().replace('var Bloub=', 'export const Bloub=');
   if (js.includes('</script')) throw new Error('脚本里不能有 </script');

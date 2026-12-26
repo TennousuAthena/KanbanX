@@ -1,8 +1,8 @@
-import type { State } from './types.ts';
 import { board } from './context.ts';
 import { graphOf, openTask } from './graph.ts';
 import { idxOf } from './lookup.ts';
 import { DAY } from './time.ts';
+import type { State } from './types.ts';
 
 /* ---------- 目标的每条标准，有没有人在做 ---------- */
 /* 他定过“不超过 100 个字”的，看板自己数，不听 agent 报的。跟 Word 一样数：标点算一个，一串英文或数字算一个 */

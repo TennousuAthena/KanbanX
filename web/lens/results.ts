@@ -1,8 +1,3 @@
-import type { State } from '../../core/types.ts';
-import Result from './Result.svelte';
-import Trends from './Trends.svelte';
-import Done from './Done.svelte';
-import Sum from './Sum.svelte';
 import { agentState } from '../../core/agents.ts';
 import { oneLine, what } from '../../core/cards.ts';
 import { app, board, inBoard } from '../../core/context.ts';
@@ -12,12 +7,17 @@ import { inboxItems } from '../../core/inbox.ts';
 import { mdi } from '../../core/md.ts';
 import { TERM } from '../../core/terms.ts';
 import { DAYS, fmtDur, fmtNear, inDay, mmdd } from '../../core/time.ts';
+import type { State } from '../../core/types.ts';
 import { last } from '../../core/util.ts';
 import { chart, files, metrics } from '../cards/view.ts';
 import { ui } from '../state.ts';
 import { show } from '../ui/show.svelte.ts';
 import { avatar } from '../ui/views.ts';
 import { each, keyed, packGrid } from './lens.ts';
+import Result from './Result.svelte';
+import Trends from './Trends.svelte';
+import Done from './Done.svelte';
+import Sum from './Sum.svelte';
 
 export const dayTabs = () => (app.away ? [['away', '上次查看后'], ...DAYS] : DAYS);
 

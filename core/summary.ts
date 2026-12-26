@@ -1,4 +1,3 @@
-import type { State } from './types.ts';
 import { agentState } from './agents.ts';
 import { callName, callsOf, callWhen } from './calls.ts';
 import { mdLink, oneLine, what } from './cards.ts';
@@ -14,6 +13,7 @@ import { STANCE } from './stance.ts';
 import { POL, polOf, TELL } from './tells.ts';
 import { threadsOf } from './threads.ts';
 import { DAY, fmtClock, fmtWhen } from './time.ts';
+import type { State } from './types.ts';
 import { last, shortT } from './util.ts';
 
 const SUM_CACHE = new WeakMap();

@@ -1,4 +1,3 @@
-import type { State } from './types.ts';
 import { what } from './cards.ts';
 import { app, board, inBoard } from './context.ts';
 import { isAsk, openTask } from './graph.ts';
@@ -6,6 +5,7 @@ import { emit } from './log.ts';
 import { idxOf } from './lookup.ts';
 import { page } from './page.ts';
 import { fmtThen, HOUR } from './time.ts';
+import type { State } from './types.ts';
 import { did, undoOn } from './undo.ts';
 import { uid } from './util.ts';
 

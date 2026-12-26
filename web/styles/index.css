@@ -1,0 +1,18 @@
+/* 样式按目录放，和用它的组件在一起。
+   次序有讲究：写法一样具体时，后面的盖过前面的。小零件在最前，谁用谁再往上改 */
+@import './base.css';
+@import '../ui/ui.css';
+@import '../wall/wall.css';
+@import '../cards/cards.css';
+@import '../drawer/drawer.css';
+@import '../popover/popover.css';
+@import '../lens/lens.css';
+@import '../chat/chat.css';
+@import '../edit/edit.css';
+@import '../canvas/canvas.css';
+@import '../ui/md.css';
+@import '../sidebar/sidebar.css';
+@import '../main/main.css';
+@import '../views/views.css';
+@import '../mates/mates.css';
+@import '../notes/notes.css';

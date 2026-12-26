@@ -1,5 +1,5 @@
-import type { State } from './types.ts';
 import { app } from './context.ts';
+import type { State } from './types.ts';
 
 /* ---------- 时间 ---------- */
 export const MIN = 60e3;

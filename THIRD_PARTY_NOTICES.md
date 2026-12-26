@@ -2,7 +2,7 @@
 
 ## Reicon 1.2.6
 
-https://reicon.dev ，用于 `src/03a-icons.html`，仅包含使用到的图标。
+https://reicon.dev ，用于 `web/icons.html`，仅包含使用到的图标。
 
 ```text
 MIT License
@@ -29,7 +29,7 @@ SOFTWARE.
 
 ## bloub 3.0.0-rc.2
 
-https://github.com/meowsora/bloub ，用于 `src/04a-bloub.js`，仅包含动画引擎。
+https://github.com/meowsora/bloub ，用于 `web/vendor/bloub.js`，仅包含动画引擎。
 
 ```text
 MIT License

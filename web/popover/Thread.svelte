@@ -35,7 +35,7 @@
       </div>
       {#each t.msgs as x}<Message m={x} />{/each}{#if t.wait}<div class="msg">
           <Avatar m={t.wait.who} />{#if t.wait.t}<div class="mt">{t.wait.t}</div>{:else}<div
-              class="dots"
+              class="typing"
               title="正在查看"
             >
               <i></i><i></i><i></i>

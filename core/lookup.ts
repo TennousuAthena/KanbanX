@@ -1,5 +1,5 @@
-import type { State } from './types.ts';
 import { board, LANE_VER } from './context.ts';
+import type { State } from './types.ts';
 
 /* ---------- 谁负责这张卡、agent 此刻的状态：都从卡片推出来，不另存一份 ---------- */
 export const agentOf = (c) =>

@@ -1,5 +1,3 @@
-import type { State } from '../../core/types.ts';
-import Tale from './Tale.svelte';
 import { oneLine } from '../../core/cards.ts';
 import { board, live } from '../../core/context.ts';
 import { etaOf } from '../../core/eta.ts';
@@ -9,6 +7,7 @@ import { agentOf } from '../../core/lookup.ts';
 import { mdPlain } from '../../core/md.ts';
 import { firstSay } from '../../core/tells.ts';
 import { fmtDur, fmtNear, MIN } from '../../core/time.ts';
+import type { State } from '../../core/types.ts';
 import { shortT } from '../../core/util.ts';
 import { kindVar } from '../canvas/minimap.ts';
 import { para } from '../cards/text.ts';
@@ -19,6 +18,7 @@ import { show } from '../ui/show.svelte.ts';
 import { avatar, type AvatarView } from '../ui/views.ts';
 import { closeLens } from './lens.ts';
 import { wires } from './wires.ts';
+import Tale from './Tale.svelte';
 
 /* ---------- 上下游：以一张卡为中心，左边是它的由来，右边是它牵动的，点哪张就换哪张当中心 ---------- */
 function taleSide(s: State, id, m, depth) {

@@ -1,8 +1,8 @@
-import type { State } from './types.ts';
 import { app, board, LANE_VER, later, live } from './context.ts';
 import { itemW } from './folds.ts';
 import { page } from './page.ts';
 import { cardW } from './sizes.ts';
+import type { State } from './types.ts';
 import { last } from './util.ts';
 
 /* ---------- 布局：每个 agent 一条工作线，从左往右按先后排 ---------- */

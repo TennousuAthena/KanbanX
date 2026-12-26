@@ -1,8 +1,8 @@
-import type { State } from './types.ts';
 import { what } from './cards.ts';
 import { board } from './context.ts';
 import { extText } from './graph.ts';
 import { agentOf, idxOf } from './lookup.ts';
+import type { State } from './types.ts';
 
 export function agentState(s: State, a) {
   const ix = idxOf(s);

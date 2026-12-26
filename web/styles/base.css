@@ -1,0 +1,162 @@
+/* 颜色、字号这些全站都用的变量，和最基本的底子 */
+:root {
+  --sans:
+    -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --bg: #f3f2ee;
+  --dot: #d3cfc6;
+  --panel: #fbfaf8;
+  --card: #fff;
+  --hover: #f4f3ef;
+  --line: #e4e1da;
+  --line2: #d3cfc6;
+  --ink: #1d1d1f;
+  --ink2: #55565b;
+  --ink3: #8b8c91;
+  --frame: rgba(255, 255, 255, 0.5);
+  --frame-line: #e0ddd5;
+  --shadow: 0 1px 2px rgba(30, 25, 10, 0.06), 0 6px 18px rgba(30, 25, 10, 0.07);
+  --goal: #1d1d1f;
+  --con: #5b6574;
+  --dec: #4b4fd6;
+  --q: #d97706;
+  --asm: #a8771b;
+  --act: #16a34a;
+  --res: #0b78b8;
+  --done: #8a8f98;
+  --warn: #c2410c;
+  --dec-bg: #eef0ff;
+  --q-bg: #fff5e6;
+  --asm-bg: #fffbe8;
+  --act-bg: #ecf8f0;
+  --res-bg: #eaf4fb;
+  --con-bg: #f0f2f5;
+  --done-bg: #f3f3f1;
+  --note-bg: #fff3ad;
+  --note-line: #e8d46a;
+  --pop: 0 1px 3px rgba(30, 25, 10, 0.08), 0 14px 38px rgba(30, 25, 10, 0.17);
+  --ins: #14713a;
+  --ins-bg: #dcf5e4;
+  --del: #a43d1c;
+  --del-bg: #fde6dd;
+  --note-blue: #e2edff;
+  --note-blue-l: #bcd4f8;
+  --note-green: #e1f4e3;
+  --note-green-l: #b6dcbd;
+  --note-pink: #ffe6eb;
+  --note-pink-l: #f3c1cc;
+  --on-pic: rgba(18, 18, 20, 0.66);
+}
+[data-theme='dark'] {
+  --bg: #141416;
+  --dot: #2c2c31;
+  --panel: #1a1a1d;
+  --card: #212125;
+  --hover: #29292e;
+  --line: #303036;
+  --line2: #3c3c43;
+  --ink: #ececf0;
+  --ink2: #b3b4bb;
+  --ink3: #7e7f87;
+  --frame: rgba(255, 255, 255, 0.025);
+  --frame-line: #2c2c32;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 22px rgba(0, 0, 0, 0.35);
+  --goal: #f2f2f4;
+  --con: #9aa4b2;
+  --dec: #8b8ff5;
+  --q: #f59e0b;
+  --asm: #d4a63a;
+  --act: #34c46a;
+  --res: #38a3e0;
+  --done: #8a8f98;
+  --warn: #f97316;
+  --dec-bg: #25284d;
+  --q-bg: #3b2a10;
+  --asm-bg: #332f12;
+  --act-bg: #16301f;
+  --res-bg: #132b3b;
+  --con-bg: #262a30;
+  --done-bg: #252528;
+  --note-bg: #4b4320;
+  --note-line: #6e612a;
+  --pop: 0 1px 3px rgba(0, 0, 0, 0.4), 0 16px 44px rgba(0, 0, 0, 0.55);
+  --ins: #86e0a6;
+  --ins-bg: #17391f;
+  --del: #f3a68e;
+  --del-bg: #45251b;
+  --note-blue: #1f3350;
+  --note-blue-l: #36507a;
+  --note-green: #1f3a28;
+  --note-green-l: #37603f;
+  --note-pink: #47262f;
+  --note-pink-l: #74404e;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  touch-action: pan-x pan-y;
+  text-autospace: normal;
+}
+textarea,
+input,
+code,
+pre,
+kbd {
+  text-autospace: no-autospace;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+kbd {
+  font: 11.5px var(--mono);
+  border: 1px solid var(--line2);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 0 5px;
+  background: var(--card);
+  color: var(--ink);
+}
+[hidden] {
+  display: none !important;
+}
+ins,
+del {
+  border-radius: 4px;
+  padding: 0 2px;
+  text-decoration: none;
+}
+ins {
+  background: var(--ins-bg);
+  color: var(--ins);
+}
+del {
+  background: var(--del-bg);
+  color: var(--del);
+  text-decoration: line-through;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@property --pc {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #4b4fd6;
+}

@@ -1,9 +1,9 @@
-import type { Board } from './types.ts';
 import { what } from './cards.ts';
 import { allBoards, board, inBoard } from './context.ts';
 import { inboxItems } from './inbox.ts';
 import { relOf, updZh } from './recap.ts';
 import { fmtDur, fmtThen, HOUR } from './time.ts';
+import type { Board } from './types.ts';
 import { shortT } from './util.ts';
 
 const BR_MAX = 3;

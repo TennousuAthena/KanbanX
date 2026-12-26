@@ -1,0 +1,227 @@
+/* 白板上活的 agent */
+#mates {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
+  --m: 40px;
+}
+.mate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--m);
+  height: var(--m);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform;
+  outline: none;
+}
+.mate .m-i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 90%;
+  transition: scale 0.15s;
+}
+.m-i.air {
+  scale: 0.92 1.1;
+}
+.m-i.land {
+  animation: land 0.2s ease-out;
+}
+.m-i.jump {
+  animation: jump 0.47s 4;
+}
+.m-i.bob {
+  animation:
+    bob 0.68s ease-in-out infinite,
+    sway 2.72s ease-in-out infinite;
+  animation-delay: var(--p);
+}
+.mate svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: scale 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.6);
+}
+.mate:hover svg,
+.mate:focus-visible svg {
+  scale: 1.16;
+}
+.m-b {
+  fill: var(--c);
+  stroke: var(--card);
+  stroke-width: 17;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+.m-e {
+  fill: #fff;
+}
+.joy .m-e {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+.m-s {
+  --t: max(13px, calc(var(--m) * 0.42));
+  position: absolute;
+  right: -22%;
+  top: -12%;
+  width: var(--t);
+  height: var(--t);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  color: var(--ink2);
+  font:
+    800 calc(var(--t) * 0.7)/1 system-ui,
+    sans-serif;
+  font-style: normal;
+  box-shadow:
+    0 0 0 1px var(--line2),
+    0 1px 3px rgba(0, 0, 0, 0.18);
+}
+.m-s:empty {
+  display: none;
+}
+.m-s .ico {
+  width: calc(var(--t) * 0.64);
+  height: calc(var(--t) * 0.64);
+  --w: 2.5;
+}
+.m-s .ico.med {
+  width: calc(var(--t) * 0.54);
+  height: calc(var(--t) * 0.54);
+}
+.m-s.s-wait {
+  background: var(--q);
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--card);
+  animation: nudge 1.9s ease-in-out 3;
+}
+.m-s.s-seen {
+  color: var(--dec);
+}
+.wee .m-s {
+  --t: 9px;
+  right: -8%;
+  top: -10%;
+  font-size: 0;
+}
+.wee .m-s:not(.s-wait) {
+  display: none;
+}
+#pop.looks {
+  padding: 10px;
+  width: max-content;
+}
+.lk-s {
+  display: grid;
+  grid-template-columns: repeat(7, 44px);
+  gap: 2px;
+}
+.lk-s button {
+  width: 44px;
+  height: 44px;
+  padding: 5px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--c);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.lk-s button:hover {
+  background: var(--hover);
+}
+.lk-s .on {
+  background: var(--hover);
+  box-shadow: inset 0 0 0 2px var(--c);
+}
+.lk-s .face {
+  width: 34px;
+  height: 34px;
+  overflow: visible;
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.7);
+}
+.lk-s button:hover .face {
+  transform: translateY(-3px) rotate(-5deg);
+}
+.lk-c {
+  display: flex;
+  justify-content: space-between;
+  margin: 9px 4px 2px;
+}
+.lk-c button {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid var(--card);
+  background: var(--c);
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 0 0 1.5px transparent;
+}
+.lk-c button:hover {
+  transform: scale(1.1);
+}
+.lk-c .on {
+  box-shadow: 0 0 0 2px var(--c);
+}
+.m-s.s-fail {
+  background: var(--warn);
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--card);
+}
+.wee .m-s.s-fail {
+  display: grid !important;
+}
+.m-s.s-ext {
+  color: var(--con);
+}
+
+@keyframes land {
+  0% {
+    scale: 1 1;
+  }
+  45% {
+    scale: 1.16 0.84;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    rotate: -3deg;
+  }
+  50% {
+    rotate: 3deg;
+  }
+}
+
+@keyframes nudge {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  78% {
+    transform: translateY(-3px);
+  }
+  86% {
+    transform: translateY(1px);
+  }
+}
