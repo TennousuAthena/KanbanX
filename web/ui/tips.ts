@@ -1,8 +1,10 @@
+import Tip from './Tip.svelte';
 import { TERM } from '../../core/terms.ts';
-import { clamp, esc } from '../../core/util.ts';
+import { clamp } from '../../core/util.ts';
 import { $ } from '../dom.ts';
 import { ui } from '../state.ts';
 import { whyOf } from './notes.ts';
+import { show } from './show.svelte.ts';
 
 /* ---------- 图标的名字：鼠标停一下就出现，比浏览器自带的快；连着看几个时马上出 ---------- */
 export const HT = { el: null, t: 0, off: 0 };
@@ -22,7 +24,7 @@ function tipShow() {
   if (!el || !el.isConnected) return;
   const [, t, k] = el.dataset.tip.match(/^(.*?)(?:\s+([⌘⇧⌥⌫↵←→]+[\w+−]?|[A-Z]|Esc|\?))?$/);
   const why = el.dataset.why || whyOf(t) || TERM[t] || '';
-  box.innerHTML = `<div>${esc(t)}${k ? `<kbd>${k}</kbd>` : ''}</div>${why && why !== t ? `<small>${esc(why)}</small>` : ''}`;
+  show(box, Tip, { t, k: k || '', why: why !== t ? why : '' });
   box.hidden = false;
   const r = el.getBoundingClientRect(),
     w = box.offsetWidth,

@@ -1,15 +1,16 @@
+import Dragged from './Dragged.svelte';
+import Tray from './Tray.svelte';
 import { giveTo, goTo, moveCard, parkTask, removeCard, userLink } from '../../core/actions.ts';
 import { oneLine, what } from '../../core/cards.ts';
 import { app, board, later, live, nameOf } from '../../core/context.ts';
 import { graphOf, isAsk, openTask, reaches, relFor, relLine } from '../../core/graph.ts';
-import { icon } from '../../core/icons.ts';
 import { kindInfo } from '../../core/labels.ts';
 import { ANCHOR, GAP, LX, nh, TOP } from '../../core/layout.ts';
 import { act, emit, snapshot } from '../../core/log.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { isTask } from '../../core/state.ts';
 import { did } from '../../core/undo.ts';
-import { clamp, esc, last, shortT } from '../../core/util.ts';
+import { clamp, last, shortT } from '../../core/util.ts';
 import { locked } from '../../demo/sim.ts';
 import { CH, openChat } from '../chat/chat.ts';
 import { $, $$, vp, vpRect } from '../dom.ts';
@@ -18,6 +19,7 @@ import { endFree, placeFree, startFree } from '../notes/free.ts';
 import { closePop, worldOf } from '../popover/pop.ts';
 import { renderToolbar } from '../popover/toolbar.ts';
 import { ui } from '../state.ts';
+import { clear, show } from '../ui/show.svelte.ts';
 import { tipHide } from '../ui/tips.ts';
 import { say } from '../ui/toast.ts';
 import { applyCam } from '../wall/camera.ts';
@@ -79,13 +81,17 @@ export function startDrag() {
     T = $('#tray'),
     r = el.getBoundingClientRect(),
     many = Object.keys(app.boards).length > 1;
-  G.innerHTML = `<div class="dg-c" style="--acc:var(${inkVar(c)})">${icon(kindInfo(c)[0])}<b>${esc(shortT(c.title || oneLine(c.text, 24), 18))}</b></div><div class="dg-s" hidden><b></b><small></small></div>`;
+  clear(G);
+  show(G, Dragged, { c: inkVar(c), ic: kindInfo(c)[0], t: shortT(c.title || oneLine(c.text, 24), 18) });
   G.hidden = false;
   placeDrag();
-  T.innerHTML = [openTask(c) && !c.parked && 'park', many && 'send', 'del']
-    .filter(Boolean)
-    .map((k) => `<div data-tray="${k}">${icon(TRAY[k][0])}<span>${TRAY[k][1]}</span></div>`)
-    .join('');
+  show(
+    T,
+    Tray,
+    [openTask(c) && !c.parked && 'park', many && 'send', 'del']
+      .filter(Boolean)
+      .map((k) => ({ k, ic: TRAY[k][0], t: TRAY[k][1] })),
+  );
   T.hidden = false;
   $('#app').classList.add('dragging');
   $('#app').classList.toggle('to-card', !openTask(c));
@@ -346,7 +352,7 @@ export function endDrag(ok) {
     a = d.aim;
   $('#app').classList.remove('dragging', 'to-card');
   $('#tray').hidden = true;
-  $('#tray').textContent = '';
+  clear($('#tray'));
   if (board.dom.ins) board.dom.ins.hidden = true;
   for (const s of ['can', 'over', 'aim', 'near', 'nope'])
     for (const x of $$('.' + s, board.dom.el)) x.classList.remove(s);

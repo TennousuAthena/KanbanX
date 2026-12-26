@@ -1,6 +1,6 @@
+import Inline from '../ui/Inline.svelte';
 import { userEdit } from '../../core/actions.ts';
 import { app, board, inBoard } from '../../core/context.ts';
-import { icon } from '../../core/icons.ts';
 import { emit, snapshot } from '../../core/log.ts';
 import { isPic, noteNames } from '../../core/notes.ts';
 import { mediaBox, noteW } from '../../core/sizes.ts';
@@ -10,7 +10,9 @@ import { CAM } from '../canvas/camera.ts';
 import { scheduleRender } from '../canvas/flags.ts';
 import { vpRect } from '../dom.ts';
 import { ui } from '../state.ts';
+import { drop, show } from '../ui/show.svelte.ts';
 import { say } from '../ui/toast.ts';
+import { ic, tag } from '../ui/views.ts';
 import { paintNoteEdit, refitEdit } from './edit.ts';
 import { readerAt } from './free.ts';
 import { loadURL, nope, readyMedia, whyNot } from './prepare.ts';
@@ -27,7 +29,7 @@ export const spotNow = () => {
 function holdSpot(b, o, n) {
   const el = document.createElement('div');
   el.className = 'np-w';
-  el.innerHTML = `${icon('load', 'spin')}<span>正在添加${n > 1 ? ` ${n} 个附件` : ''}…</span>`;
+  show(el, Inline, [ic('load', false, 'spin'), tag('span', `正在添加${n > 1 ? ` ${n} 个附件` : ''}…`)]);
   const card = o.id && b === board && board.els[o.id];
   const tm = setTimeout(() => {
     if (card && card.isConnected) {
@@ -40,7 +42,7 @@ function holdSpot(b, o, n) {
   }, 140);
   return () => {
     clearTimeout(tm);
-    el.remove();
+    drop(el);
   };
 }
 

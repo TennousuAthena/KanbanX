@@ -1,3 +1,4 @@
+import Form from '../edit/Form.svelte';
 import Card from '../cards/Card.svelte';
 import { agentOff } from '../../core/cards.ts';
 import { app, board, later, live } from '../../core/context.ts';
@@ -8,7 +9,6 @@ import { cardW } from '../../core/sizes.ts';
 import { laneInsert } from '../../core/state.ts';
 import { cardView, changed } from '../cards/view.ts';
 import { $ } from '../dom.ts';
-import { editHTML } from '../edit/form.ts';
 import { CALM } from '../env.ts';
 import { noteTall } from '../notes/edit.ts';
 import { noteZ } from '../notes/free.ts';
@@ -92,8 +92,8 @@ function draw(el, c) {
 }
 function openForm(el, c) {
   if (c.kind === 'note') return show(el, NoteEdit, noteEdit(c, noteTall()));
-  clear(el);
-  el.innerHTML = editHTML(c);
+  clear(el); // 上一张表单还在时，也从头开始
+  show(el, Form, board.edit.form);
 }
 
 /* 卡片外层的类名：种类、状态，加上选中、正在改、被筛掉这些临时的样子 */

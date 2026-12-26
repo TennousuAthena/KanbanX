@@ -1,5 +1,4 @@
 import { app, board, inBoard } from '../../core/context.ts';
-import { icon } from '../../core/icons.ts';
 import { extOf, fmtLen, fmtSize, isPic } from '../../core/notes.ts';
 import { redraw } from '../canvas/cards.ts';
 import { $ } from '../dom.ts';
@@ -7,6 +6,7 @@ import { openDrawer } from '../drawer/drawer.ts';
 import { renderFile } from '../drawer/file.ts';
 import { ui } from '../state.ts';
 import { HOSTED } from '../store/store.ts';
+import { iconName } from '../ui/icon.ts';
 import { say } from '../ui/toast.ts';
 import { mediaIn } from './drop.ts';
 import { blobOf, mediaURL, urlOf } from './store.ts';
@@ -72,7 +72,7 @@ function paintAudio() {
       const on = !AUD.el.paused;
       if (r.classList.contains('on') !== on) {
         r.classList.toggle('on', on);
-        $('.np-pl', r).innerHTML = icon(on ? 'pause' : 'play');
+        $('.np-pl use', r).setAttribute('href', '#r-' + iconName(on ? 'pause' : 'play'));
       }
       $('.np-bar i', r).style.width = audAt() + '%';
       $('time', r).textContent = audTime(true, AUD.m);

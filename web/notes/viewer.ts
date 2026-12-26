@@ -1,12 +1,15 @@
+import Inline from '../ui/Inline.svelte';
+import Viewer from './Viewer.svelte';
 import { board } from '../../core/context.ts';
-import { icon } from '../../core/icons.ts';
 import { fmtSize, notePics } from '../../core/notes.ts';
-import { clamp, esc, last } from '../../core/util.ts';
+import { clamp, last } from '../../core/util.ts';
 import { $, $$ } from '../dom.ts';
 import { CALM } from '../env.ts';
 import { closePop } from '../popover/pop.ts';
 import { ui } from '../state.ts';
+import { show } from '../ui/show.svelte.ts';
 import { tipHide } from '../ui/tips.ts';
+import { ic } from '../ui/views.ts';
 import { openNoteFile, saveMedia, stopVideo } from './play.ts';
 import { dropURL, mediaURL, urlOf } from './store.ts';
 
@@ -65,45 +68,47 @@ function nvZoom(k, cx, cy) {
   nvPaint();
 }
 
+export type ViewerView = { name: string; info: string; one: boolean; video: boolean };
 function nvShow(i, dir = 0) {
   const n = ui.viewer.L.length;
   ui.viewer.i = (i + n) % n;
   const m = ui.viewer.L[ui.viewer.i],
     el = $('#nv'),
-    box = $('.nv-c', el),
     at = ui.viewer.i;
   ui.viewer.w = m.w || 1200;
   ui.viewer.h = m.h || 800;
   ui.viewer.line = /svg/.test(m.type || '') || /^demo:/.test(m.src);
   ui.viewer.s = nvFit();
   ui.viewer.x = ui.viewer.y = 0;
-  $('.nv-n', el).textContent = m.name || '';
-  $('.nv-i', el).textContent = [n > 1 ? `${ui.viewer.i + 1} / ${n}` : '', m.w ? `${m.w} × ${m.h}` : '', fmtSize(m.size)]
-    .filter(Boolean)
-    .join(' · ');
-  $$('.nv-a', el).forEach((b) => {
-    b.hidden = n < 2;
+  show(el, Viewer, {
+    name: m.name || '',
+    info: [n > 1 ? `${at + 1} / ${n}` : '', m.w ? `${m.w} × ${m.h}` : '', fmtSize(m.size)].filter(Boolean).join(' · '),
+    one: n < 2,
+    video: m.t === 'video',
   });
-  $$('.nv-zs', el).forEach((b) => {
-    b.hidden = m.t === 'video';
-  });
+  const box = $('.nv-c', el);
   if (m.t === 'video') {
-    box.innerHTML = `<video controls playsinline autoplay${m.pre ? ` poster="${esc(mediaURL(m, true))}"` : ''}></video>`;
+    const v = document.createElement('video');
+    v.controls = v.playsInline = v.autoplay = true;
+    if (m.pre) v.poster = mediaURL(m, true);
+    box.replaceChildren(v);
     urlOf(m.src).then((u) => {
-      const v = $('video', box);
-      if (ui.viewer && ui.viewer.i === at && v) {
+      if (ui.viewer && ui.viewer.i === at && v.isConnected) {
         if (u) v.src = u;
         else nvGone(box);
       }
     });
   } else {
-    const u0 = mediaURL(m, true);
-    box.innerHTML = `<img alt="${esc(m.name || '')}" draggable="false"${u0 ? ` src="${esc(u0)}"` : ''}>`;
-    const im = $('img', box),
+    const u0 = mediaURL(m, true),
+      im = document.createElement('img'),
       sorry = () => {
         if (im.isConnected && (!m.pre || !u0)) nvGone(box);
       };
+    im.alt = m.name || '';
+    im.draggable = false;
     im.onerror = sorry;
+    if (u0) im.src = u0;
+    box.replaceChildren(im);
     urlOf(m.src).then(async (u) => {
       if (!u) return sorry();
       const big = new Image();
@@ -128,7 +133,10 @@ function nvShow(i, dir = 0) {
 }
 
 const nvGone = (box) => {
-  box.innerHTML = `<div class="nv-no">${icon('Image')}附件不可用</div>`;
+  const el = document.createElement('div');
+  el.className = 'nv-no';
+  show(el, Inline, [ic('Image'), '附件不可用']);
+  box.replaceChildren(el);
 };
 
 /* 从便签上那张图的位置放大出来，关掉时缩回去。缩略图是裁过的，边放大边把裁掉的露出来 */
@@ -170,8 +178,6 @@ export function openMedia(id, mid) {
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-label', '查看大图');
-    const b = (k, i, t, cl = '') => `<button data-nvb="${k}" class="${cl}" title="${t}">${icon(i)}</button>`;
-    el.innerHTML = `<div class="nv-bg"></div><div class="nv-c"></div><header><div><b class="nv-n"></b><small class="nv-i"></small></div>${b('out', 'minus', '缩小 −', 'nv-zs')}<button data-nvb="fit" class="nv-k nv-zs" title="适合窗口 0"></button>${b('in', 'plus', '放大 +', 'nv-zs')}${b('dl', 'dl', '下载')}${b('x', 'x', '关闭 Esc')}</header>${b('prev', 'left', '上一张 ←', 'nv-a l')}${b('next', 'right', '下一张 →', 'nv-a r')}`;
     document.body.append(el);
     nvBind(el);
   }

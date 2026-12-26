@@ -1,12 +1,14 @@
+import Inline from '../ui/Inline.svelte';
 import { agentNow, agentState } from '../../core/agents.ts';
 import { app, board, inBoard, LISTENERS, live, nameOf } from '../../core/context.ts';
-import { icon } from '../../core/icons.ts';
 import { ST } from '../../core/labels.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { clamp } from '../../core/util.ts';
 import { $, $$, vpRect } from '../dom.ts';
 import { CALM } from '../env.ts';
 import { ui } from '../state.ts';
+import { drop, show } from '../ui/show.svelte.ts';
+import { type Bit, ic } from '../ui/views.ts';
 import { Bloub } from '../vendor/bloub.js';
 import { U } from '../wall/wall.ts';
 import { BODY, MOOD, MOOD_OF, stillOf } from './face.ts';
@@ -47,7 +49,7 @@ function makeMate(b, a) {
 }
 
 export function dropMates(b) {
-  for (const a in b.mates) b.mates[a].el.remove();
+  for (const a in b.mates) drop(b.mates[a].el);
   b.mates = {};
   b.mateKey = '';
 }
@@ -56,7 +58,7 @@ export function dropMates(b) {
 function readMates(b) {
   for (const a in b.mates)
     if (!board.agentIds.includes(a)) {
-      b.mates[a].el.remove();
+      drop(b.mates[a].el);
       delete b.mates[a];
     }
   for (const a of board.agentIds) {
@@ -125,15 +127,15 @@ function drawMate(m, t, mood, look) {
 }
 
 /* 头顶的小标记。正在干活就不用标了 */
-const TAG = {
-  wait: '?',
-  fail: '!',
-  stuck: icon('eta'),
-  blocked: icon('wait'),
-  ext: icon('ext'),
-  off: icon('pause'),
-  idle: icon('idle'),
-  seen: icon('seen'),
+const TAG: Record<string, Bit[]> = {
+  wait: ['?'],
+  fail: ['!'],
+  stuck: [ic('eta')],
+  blocked: [ic('wait')],
+  ext: [ic('ext')],
+  off: [ic('pause')],
+  idle: [ic('idle')],
+  seen: [ic('seen')],
 };
 
 let MPX = 0;
@@ -252,7 +254,7 @@ export function stepMates(now) {
       }
       if (m.tagged !== st) {
         m.tagged = st;
-        m.tag.innerHTML = TAG[st] || '';
+        show(m.tag, Inline, TAG[st] || []);
         m.tag.className = 'm-s s-' + st;
       }
       const mood = glad ? glad.mood : st === 'seen' ? 'surprised' : MOOD_OF[st];

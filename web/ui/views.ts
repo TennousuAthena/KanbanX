@@ -22,10 +22,10 @@ export const act = (a: string, v: string | number, ic: string, t: string, on = f
 export type Bit =
   | string
   | { ic: string; solid?: boolean; cls?: string }
-  | { tag: 'b' | 'span' | 'kbd' | 'i' | 'small'; t: string; cls?: string }
+  | { tag: 'b' | 'span' | 'kbd' | 'i' | 'em' | 'small'; t: string; cls?: string }
   | { undo: true }; // undo 是“撤销”按钮
 export const ic = (k: string, solid = false, cls?: string): Bit => ({ ic: k, solid, cls });
-export const tag = (tag: 'b' | 'span' | 'kbd' | 'i' | 'small', t: string | number = '', cls?: string): Bit => ({
+export const tag = (tag: 'b' | 'span' | 'kbd' | 'i' | 'em' | 'small', t: string | number = '', cls?: string): Bit => ({
   tag,
   t: String(t),
   cls,

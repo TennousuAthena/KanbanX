@@ -1,19 +1,19 @@
+import Moment from './Moment.svelte';
+import Ticks from './Ticks.svelte';
 import Inline from '../ui/Inline.svelte';
 import { board, live } from '../../core/context.ts';
 import { verb } from '../../core/describe.ts';
-import { icon } from '../../core/icons.ts';
 import { project } from '../../core/log.ts';
 import { fmtWhen } from '../../core/time.ts';
-import { clamp, esc, shortT } from '../../core/util.ts';
+import { clamp, shortT } from '../../core/util.ts';
 import { $ } from '../dom.ts';
 import { commitEdit } from '../edit/form.ts';
-import { av } from '../mates/face.ts';
 import { closePop } from '../popover/pop.ts';
 import { ui } from '../state.ts';
-import { setHTML, setText } from '../ui/patch.ts';
+import { setText } from '../ui/patch.ts';
 import { show } from '../ui/show.svelte.ts';
 import { verbIc } from '../ui/verbs.ts';
-import { ic } from '../ui/views.ts';
+import { avatar, type AvatarView, ic } from '../ui/views.ts';
 import { endTour } from '../views/tour.ts';
 import { fitAll } from './camera.ts';
 import { scheduleRender } from './flags.ts';
@@ -38,16 +38,21 @@ export function renderTimeline() {
               : null;
     if (k) T.push([i, ...k]);
   });
-  setHTML(
+  show(
     $('#tl-ticks'),
-    T.slice(-80)
-      .map(
-        ([i, c, t]) =>
-          `<i data-at="${i}" title="${esc(shortT(t, 22))}" data-why="${fmtWhen(board.log[i].t)}" style="left:${((i / n) * 100).toFixed(2)}%;--c:var(${c})"></i>`,
-      )
-      .join(''),
+    Ticks,
+    T.slice(-80).map(([i, c, t]) => ({
+      at: i,
+      t: shortT(t, 22),
+      when: fmtWhen(board.log[i].t),
+      left: ((i / n) * 100).toFixed(2),
+      c,
+    })),
   );
 }
+
+export type TickView = { at: number; t: string; when: string; left: string; c: string };
+export type MomentView = { at: string; did: { who: AvatarView; ic: string; t: string } | null };
 
 export function enterHistory(k) {
   k = clamp(k | 0, 0, board.log.length - 1);
@@ -69,8 +74,14 @@ export function enterHistory(k) {
         ? e.from
         : e.id || (e.card && e.card.id) || (board.state.threads[e.tid] || {}).card,
     c = id && (board.view.cards[id] || board.state.cards[id]);
-  $('#hb-text').innerHTML =
-    `${icon('history')}${fmtWhen(e.t)}${av(e.by, true)}${icon(verbIc(e))}${verb(e)}${c ? ' ' + esc(shortT(c.short || c.title || c.text, 14)) : ''}`;
+  show($('#hb-text'), Moment, {
+    at: fmtWhen(e.t),
+    did: {
+      who: avatar(e.by, true),
+      ic: verbIc(e),
+      t: verb(e) + (c ? ' ' + shortT(c.short || c.title || c.text, 14) : ''),
+    },
+  });
   $('#history-banner').hidden = false;
   scheduleRender();
 }

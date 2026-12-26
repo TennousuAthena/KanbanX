@@ -1,3 +1,4 @@
+import Inline from '../ui/Inline.svelte';
 import { allBoards, app, bind, board, inBoard, LISTENERS, unbind } from '../../core/context.ts';
 import { icon } from '../../core/icons.ts';
 import { project } from '../../core/log.ts';
@@ -18,7 +19,8 @@ import { renderPanel } from '../sidebar/sidebar.ts';
 import { ui } from '../state.ts';
 import { get, HOSTED, LS, openBank, pushOut, pushSoon, put, savedKeys, unsave } from '../store/store.ts';
 import { HELD } from '../ui/quiet.ts';
-import { drop } from '../ui/show.svelte.ts';
+import { clear, drop, show } from '../ui/show.svelte.ts';
+import { ic } from '../ui/views.ts';
 import { markHere } from '../views/away.ts';
 import { openBrief } from '../views/brief.ts';
 import { applyCam, camFromU, paintCam } from '../wall/camera.ts';
@@ -154,7 +156,7 @@ function build(d) {
     drop(b.dom.el);
     drop(b.dom.sheet);
   }
-  $('#mates').innerHTML = '';
+  clear($('#mates'));
   app.boards = {};
   app.shelf = {};
   ui.prev = app.back = app.away = ui.brief = ui.round = null;
@@ -335,7 +337,7 @@ export function boot() {
   $('#intro-resume').hidden = !old;
   const stale = !!old && !!old.projects && (old.demo || 0) < DEMO_NOW; // 存的是旧示例
   if (old) {
-    $('#intro-go').innerHTML = stale ? icon('again') + '载入新示例' : icon('again') + '重新开始';
+    show($('#intro-go'), Inline, [ic('again'), stale ? '载入新示例' : '重新开始']);
     $('#intro-go').classList.toggle('on', stale);
     $('#intro-resume').classList.toggle('on', !stale);
     $('#intro-new').hidden = !stale;

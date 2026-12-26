@@ -1,6 +1,6 @@
+import Tour from './Tour.svelte';
 import { app, board } from '../../core/context.ts';
 import { rep } from '../../core/folds.ts';
-import { icon } from '../../core/icons.ts';
 import { nh } from '../../core/layout.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { mdi } from '../../core/md.ts';
@@ -13,10 +13,11 @@ import { closeDrawer } from '../drawer/drawer.ts';
 import { commitEdit } from '../edit/form.ts';
 import { CALM } from '../env.ts';
 import { closeLens } from '../lens/lens.ts';
-import { av } from '../mates/face.ts';
 import { cheer } from '../mates/mates.ts';
 import { closePop } from '../popover/pop.ts';
 import { ui } from '../state.ts';
+import { show } from '../ui/show.svelte.ts';
+import { avatar, type AvatarView } from '../ui/views.ts';
 import { renderAway } from './away.ts';
 
 export function startTour(stops, who) {
@@ -35,6 +36,7 @@ export function startTour(stops, who) {
   showStop();
 }
 
+export type StopView = { who: AvatarView; say: string; i: number; n: number };
 function showStop() {
   const T = ui.tour;
   if (!T) return;
@@ -59,7 +61,12 @@ function showStop() {
     el = $('#tour');
   if (a) cheer(a, 'excited', 1100, 1);
   el.hidden = false;
-  el.innerHTML = `${av(a && board.state.cards[s.id].kind !== 'goal' ? a : T.who, false, '', 'excited')}<p>${mdi(s.say)}</p><div class="to-n"><span>${T.i + 1} / ${n}</span><button class="btn icon" data-tour="-1" title="上一张 ←" ${T.i ? '' : 'disabled'}>${icon('left')}</button><button class="btn on" data-tour="1">${T.i < n - 1 ? '下一张' : '完成'}${icon(T.i < n - 1 ? 'right' : 'check')}</button><button class="mini" data-tour="0" title="结束浏览 Esc">${icon('x')}</button></div>`;
+  show(el, Tour, {
+    who: avatar(a && board.state.cards[s.id].kind !== 'goal' ? a : T.who, false, '', 'excited'),
+    say: mdi(s.say),
+    i: T.i,
+    n,
+  });
   if (!CALM)
     $('p', el).animate(
       [

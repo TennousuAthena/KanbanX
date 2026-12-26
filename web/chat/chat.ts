@@ -1,3 +1,5 @@
+import Chat from './Chat.svelte';
+import Answerers from './Answerers.svelte';
 import {
   cameTask,
   doFirst,
@@ -17,7 +19,7 @@ import {
 import { agentState } from '../../core/agents.ts';
 import { chatDecide, chatTask } from '../../core/answers/act.ts';
 import { lateAnswer, think } from '../../core/answers/answer.ts';
-import { agentRow, askIdeas, sayNow } from '../../core/answers/board.ts';
+import { agentRow, sayNow } from '../../core/answers/board.ts';
 import { plainQ } from '../../core/answers/oral.ts';
 import { isRecall, wallRecall } from '../../core/answers/recall.ts';
 import { RX, WHOLE_Q } from '../../core/answers/text.ts';
@@ -25,15 +27,14 @@ import { addCall } from '../../core/calls.ts';
 import { oneLine, what } from '../../core/cards.ts';
 import { allBoards, app, board, inBoard, later, live, nameOf } from '../../core/context.ts';
 import { graphOf, isAsk, openTask, SRC } from '../../core/graph.ts';
-import { bIcon, icon } from '../../core/icons.ts';
+import { bIcon } from '../../core/icons.ts';
 import { inboxItems } from '../../core/inbox.ts';
-import { kindInfo } from '../../core/labels.ts';
 import { act, emit, setRead } from '../../core/log.ts';
 import { agentOf } from '../../core/lookup.ts';
-import { bare, md, mdi } from '../../core/md.ts';
-import { dayDiff, dayKey, fmtShort, fmtThen, inDay } from '../../core/time.ts';
+import { bare } from '../../core/md.ts';
+import { fmtThen, inDay } from '../../core/time.ts';
 import { did, undoBoard } from '../../core/undo.ts';
-import { clamp, esc, last, uid } from '../../core/util.ts';
+import { clamp, last, uid } from '../../core/util.ts';
 import { parseWhen } from '../../core/when.ts';
 import { focusCard, inView } from '../canvas/camera.ts';
 import { scheduleRender } from '../canvas/flags.ts';
@@ -44,18 +45,17 @@ import { drawerOpen, openDrawer } from '../drawer/drawer.ts';
 import { openFile } from '../drawer/file.ts';
 import { autosize } from '../edit/form.ts';
 import { CALM } from '../env.ts';
-import { closeLens, keyed, openLens, renderLens } from '../lens/lens.ts';
+import { closeLens, openLens, renderLens } from '../lens/lens.ts';
 import { todoKey } from '../lens/todo.ts';
 import { liveRelay } from '../live/live.ts';
 import { DIRTY } from '../main/boot.ts';
-import { av, MOOD_OF } from '../mates/face.ts';
 import { openMenu, rechooseMenu } from '../popover/menu.ts';
 import { closePop } from '../popover/pop.ts';
 import { openThread } from '../popover/thread.ts';
 import { ui } from '../state.ts';
 import { put } from '../store/store.ts';
-import { solid } from '../ui/icon.ts';
-import { setHTML, setText } from '../ui/patch.ts';
+import { setText } from '../ui/patch.ts';
+import { show } from '../ui/show.svelte.ts';
 import { say, toast } from '../ui/toast.ts';
 import { goMark } from '../views/away.ts';
 import { startRound } from '../views/brief.ts';
@@ -64,10 +64,11 @@ import { peek, startTour } from '../views/tour.ts';
 import { unshelve } from '../wall/manage.ts';
 import { activate, switchTo } from '../wall/switch.ts';
 import { askReal } from './model.ts';
+import { answerers, bar, empty, sections } from './view.ts';
 
 export const CH = { q: '', ctx: [], to: null, run: null, fresh: {} }; // 没发的字、拖进来的卡、指名问谁、正在答的、没看的条数
 
-const CHAT_U = new Map(); // 哪条回答照做了什么，好让你就地撤销
+export const CHAT_U = new Map(); // 哪条回答照做了什么，好让你就地撤销
 
 export const chatList = () => (app.mode === 'wall' && !ui.lens ? ui.wallChat : board.chat);
 
@@ -228,7 +229,7 @@ export function waitLate(m) {
     if (!app.inBack && chatOpen()) {
       renderChat();
       const L = $('#pane-chat .ch-l'),
-        el = [...L.children].find((e) => e.dataset.key === lm.id) || L.lastChild;
+        el = [...L.children].find((e) => e.dataset.key === lm.id) || L.lastElementChild;
       if (el.offsetTop > L.scrollTop + L.clientHeight - 60) {
         CH.jump = { k: el.dataset.key, a: r.who };
         renderChat();
@@ -422,178 +423,31 @@ function chatKeep(m) {
 }
 
 /* ---------- 画出来 ---------- */
-const chChip = (id, x) => {
-  const c = board.state.cards[id];
-  return c
-    ? `<span class="ch-k" data-focus="${id}" title="${esc(c.title || oneLine(c.text, 40))}">${icon(kindInfo(c)[0])}<b>${esc(what(c))}</b>${x ? `<button class="mini" data-chx="${id}" title="移除此卡片">${icon('x')}</button>` : ''}</span>`
-    : '';
-};
-
-function chRow(m, r, i) {
-  const x = r.act,
-    off = x && (x.did || !isAsk(board.state.cards[x.id])),
-    chosen = x && board.state.cards[x.id] && board.state.cards[x.id].answer === x.v && !isAsk(board.state.cards[x.id]);
-  return `<div class="cr${r.tone ? ' ' + r.tone : ''}${chosen ? ' chosen' : ''}"${r.id && !r.b ? ` data-focus="${r.id}"` : ''}${r.b ? ` data-chb="${r.b}/${r.id || ''}"` : ''} style="--i:${i}">${r.a ? av(r.a, true) : r.n ? `<i class="cr-n">${r.n}</i>` : `<span class="cr-i">${icon(r.ic || 'go')}</span>`}<div><p>${mdi(r.t)}${r.star ? `<em title="推荐">${solid('star')}</em>` : ''}</p>${r.d ? `<small>${mdi(r.d)}</small>` : ''}</div>${x ? `<button class="btn${r.star && !off ? ' on' : ''}" data-chr="${i}" data-m="${m.id}" ${off ? 'disabled' : ''}>${chosen ? icon('check') + '已决定' : x.t}</button>` : ''}</div>`;
-}
-
-function ansHTML(m, tail) {
-  const a = m.a,
-    who = board.agentIds.includes(m.by) ? m.by : 'board',
-    read = (a.read || []).filter((id) => board.state.cards[id]),
-    u = CHAT_U.get(m.id),
-    un = u && last(board.undo) === u;
-  const nm = `<header>${av(who, true)}<b>${m.by === 'board' ? '白板' : esc(nameOf(who))}</b>${m.real ? `<span class="ch-m">${icon('Sparkles')}真实模型</span>` : ''}${m.st === 'look' ? `<span class="ch-l1">${m.now && board.state.cards[m.now] ? `正在查看「${esc(what(board.state.cards[m.now]))}」` : '思考中'}<i class="dots"><i></i><i></i><i></i></i></span>` : CH.run && CH.run.id === m.id ? '<span class="ch-l1"><i class="dots"><i></i><i></i><i></i></i></span>' : read.length ? `<button class="ch-r" data-chsee="${m.id}" title="依据" data-why="回答所参考的卡片">参考 ${read.length} 张卡片${icon(m.see ? 'upc' : 'down')}</button>` : ''}</header>`;
-  if (m.st === 'look' && !a.text) return nm;
-  const s =
-    a.text != null
-      ? `<div class="md">${md(a.text)}</div>`
-      : `<p class="ch-lead">${mdi(a.lead)}</p>${(a.p || []).map((x) => `<div class="md">${md(x)}</div>`).join('')}${a.rows && a.rows.length ? `<div class="crs">${a.rows.map((r, i) => chRow(m, r, i)).join('')}</div>` : ''}${a.foot ? `<p class="ch-foot">${mdi(a.foot)}</p>` : ''}`;
-  const walk =
-      a.walk &&
-      a.walk.length > 1 &&
-      !(a.acts || []).some((x) => x.k === 'walk') &&
-      m.st !== 'look' &&
-      !(a.auto && m.st !== 'done'),
-    card = read.length && !m.kept && !a.ran && !m.wall;
-  return (
-    nm +
-    (m.see ? `<div class="ch-see">${read.map((id) => chChip(id)).join('')}</div>` : '') +
-    `<div class="ch-s">${s}</div>` +
-    ((a.acts || []).length || un
-      ? `<div class="acts">${(a.acts || []).map((x, i) => `<button class="btn" data-cha="${i}" data-m="${m.id}"${typeof x.v === 'string' && ['relay', 'task', 'decide', 'rule'].includes(x.k) ? ` title="${esc(x.t)}" data-why="${esc(x.v)}"` : ''} ${x.did ? 'disabled' : ''}>${icon(x.did ? 'check' : x.ic || 'go')}${esc(x.t)}</button>`).join('')}${un ? `<button class="btn" data-chun="${m.id}">${icon('undo')}撤销</button>` : ''}</div>`
-      : '') +
-    (m.st === 'look' || a.err || (CH.run && CH.run.id === m.id)
-      ? ''
-      : `<div class="ch-t">${walk ? `<button data-chwalk="${m.id}">${icon('tour')}${a.auto ? '重新浏览' : '在白板中定位'}</button>` : ''}${card ? `<button data-chkeep="${m.id}" title="保存到卡片" data-why="将问答保存为该卡片的评论">${icon('mark')}保存到卡片</button>` : ''}<button data-chcopy="${m.id}" title="复制">${icon('copy')}</button></div>`) +
-    (tail && m.st !== 'look' && (a.next || []).length
-      ? `<div class="ch-nx">${a.next
-          .slice(0, 3)
-          .map((x) => `<button data-chq="${esc(x)}">${esc(x)}</button>`)
-          .join('')}</div>`
-      : '')
-  );
-}
-
-function chatHTML0() {
-  const wall = app.mode === 'wall' && !ui.lens,
-    ids = wall
-      ? allBoards()
-          .flatMap((b) => b.agents.map((a) => [b, a.id]))
-          .slice(0, 5)
-      : board.agentIds.slice(0, 5).map((a) => [board, a]),
-    now = wall ? wallNow() : sayNow(),
-    has = wall || Object.keys(board.state.cards).length;
-  return `<div class="ch-0"><div class="ch-fs">${ids.map(([b, a]) => inBoard(b, () => av(a, false, '', MOOD_OF[agentState(board.state, a).state]))).join('')}</div><h3>${wall ? '向所有看板提问' : '就当前看板提问'}</h3><p>${mdi(now)}</p>${has && !wall ? `<button class="btn on" data-chq="引导浏览">${icon('tour')}引导浏览</button>` : ''}${ui.model && !ui.realModel ? `<button class="btn" data-chreal="1" title="使用真实模型" data-why="使用本机 magpie 中的模型回答，将消耗少量额度">${icon('Sparkles')}使用真实模型</button>` : ''}</div>`;
-}
-
-export function renderChat(force) {
+export function renderChat(force?) {
   if (chatOpen()) CH.fresh[app.mode === 'wall' ? '*' : board.id] = 0;
   chatBadge();
   if (!chatOpen()) return;
-  const P = $('#pane-chat');
-  if (!P._ch) {
-    P._ch = 1;
-    P.innerHTML = `<div class="ch-l"></div><div class="ch-c"><div class="ch-i"></div><div class="ch-b"><div class="ch-x"></div><textarea id="ch-q" rows="1" placeholder="输入问题或修改要求" aria-label="对话"></textarea><div class="ch-f"></div></div></div>`;
-    $('#ch-q').value = CH.q;
-    autosize($('#ch-q'));
-  }
-  const [L, C] = P.children,
+  const P = $('#pane-chat'),
     list = chatList(),
     wall = app.mode === 'wall' && !ui.lens,
-    key = wall ? '*' : board.id,
-    secs = [],
-    by = {};
-  for (const m of list) {
-    if (m.by === 'user') {
-      const s = { u: m, as: [] };
-      secs.push(s);
-      by[m.id] = s;
-    } else if (by[m.re]) {
-      if (m.late && by[m.re] !== last(secs)) secs.push({ u: by[m.re].u, as: [m], k: m.id });
-      else by[m.re].as.push(m);
-    }
+    old = $('.ch-l', P),
+    bot = !old || old.scrollHeight - old.scrollTop - old.clientHeight < 60;
+  show(P, Chat, {
+    key: wall ? '*' : board.id,
+    empty: list.length ? null : empty(wall),
+    secs: sections(list),
+    bar: bar(list, chatCtx(), wall),
+  });
+  const L = $('.ch-l', P);
+  if (!old) {
+    const t = $('#ch-q');
+    t.value = CH.q;
+    autosize(t);
   }
-  const bot = L.scrollHeight - L.scrollTop - L.clientHeight < 60,
-    head = (s) => (s.k ? s.as[0] : s.u),
-    day = (s) => dayKey(head(s).at);
-  if (L._k !== key) {
-    L._k = key;
-    L.innerHTML = '';
-  }
-  const fin = last(secs);
-  keyed(L, [
-    {
-      key: 'top',
-      cls: 'ch-top',
-      html: list.length ? `<button class="lnk" data-chclear="1">${icon('trash')}清空对话</button>` : chatHTML0(),
-    },
-    ...secs.map((s, i) => ({
-      key: s.k || s.u.id,
-      cls: 'ex' + (s === fin ? ' tail' : ''),
-      html:
-        (i === 0 || day(s) !== day(secs[i - 1])
-          ? `<div class="ch-d">${dayDiff(head(s).at) ? fmtShort(head(s).at) : '今天'}</div>`
-          : '') +
-        (s.k
-          ? `<div class="ch-q0">${icon('回应')}<span>你的提问：${esc(oneLine(s.u.text, 40))}</span></div>`
-          : `<div class="ch-u">${s.u.ctx.map((id) => chChip(id)).join('')}<p>${esc(s.u.text)}</p></div>`) +
-        s.as
-          .map(
-            (m, j) =>
-              `<article class="ch-a st-${m.real && m.st === 'say' ? 'live' : m.st}${m.late && !s.k ? ' late' : ''}">${ansHTML(m, s === fin && j === s.as.length - 1)}</article>`,
-          )
-          .join(''),
-    })),
-  ]);
   if (force || (bot && !CH.hold)) {
-    const el = L.lastChild;
+    const el = L.lastElementChild;
     if (el && el.classList.contains('ex') && el.offsetHeight < L.clientHeight) L.scrollTop = L.scrollHeight;
   }
-  // 底下：现在问的是哪张、谁来答、换不换真模型
-  const ctx = chatCtx(),
-    c = board.state.cards[ctx[0]],
-    lu = fin && fin.u,
-    show = !list.length || (c && !(lu && lu.ctx.includes(c.id))),
-    ideas = wall
-      ? [
-          ['今日应优先查看哪个看板？', 'tour'],
-          ['我近期处理了哪些内容？', 'here'],
-          ['哪些看板有更新？', 'seen'],
-          ['有哪些代为决策？', 'auto'],
-        ]
-      : askIdeas(c);
-  setHTML(
-    C.children[0],
-    CH.jump && list.some((m) => m.id === CH.jump.k)
-      ? `<button class="jump" data-chjump="${CH.jump.k}">${av(CH.jump.a, true)}${esc(nameOf(CH.jump.a))}已回复${icon('down')}</button>`
-      : show && !CH.run
-        ? ideas.map(([t, i]) => `<button data-chq="${esc(t)}">${icon(i)}${esc(t)}</button>`).join('')
-        : '',
-  );
-  setHTML(
-    $('.ch-x', C),
-    wall
-      ? `<span class="ch-w">${icon('wall')}全部看板</span>`
-      : ctx.length
-        ? ctx.map((id) => chChip(id, true)).join('')
-        : `<span class="ch-w">${icon(bIcon(board))}当前看板</span>`,
-  );
-  const to = CH.to && board.agentIds.includes(CH.to) ? CH.to : null;
-  setHTML(
-    $('.ch-f', C),
-    (wall
-      ? ''
-      : `<button class="ch-to" data-chto="1" title="回答方" data-why="默认由白板回答；白板未记录的内容，可转交给对应的 agent">${to ? av(to, true) + esc(nameOf(to)) : icon('wall') + '由白板回答'}${icon('down')}</button>`) +
-      `<span class="sp"></span>` +
-      (ui.model
-        ? `<button class="ch-mo${ui.realModel ? ' on' : ''}" data-chreal="1" title="${ui.realModel ? '使用模拟回答' : '使用真实模型'}" data-why="${ui.realModel ? '当前使用本机 magpie 中的模型' : '使用本机 magpie 中的模型回答，将消耗少量额度'}">${icon('Sparkles')}${ui.realModel ? '真实模型' : '模拟'}</button>`
-        : app.live
-          ? ''
-          : `<span class="ch-mo" title="模拟回答" data-why="答案根据白板内容推导得出。在已发布的页面中可使用真实模型">模拟</span>`) +
-      (CH.run
-        ? `<button class="btn on icon send" data-chstop="1" title="停止">${icon('Stop')}</button>`
-        : `<button class="btn on icon send" data-chsend="1" title="发送 ↵">${icon('up')}</button>`),
-  );
 }
 
 /* 新问的那句顶到最上面，回答从它下面往下长，读起来不用追着滚 */
@@ -741,13 +595,7 @@ function chatTo(r) {
     el.hidden = true;
     return;
   }
-  el.innerHTML = [['', '由白板回答', '根据白板内容即时回答，不影响正在执行的任务', '']]
-    .concat(board.agentIds.map((a) => [a, nameOf(a), board.actors[a].job || '', a]))
-    .map(
-      ([v, t, d, a]) =>
-        `<button data-pickto="${v}" class="${(CH.to || '') === v ? 'on' : ''}">${a ? av(a, true) : icon('wall')}<span><b>${esc(t)}</b><small>${esc(d)}</small></span></button>`,
-    )
-    .join('');
+  show(el, Answerers, answerers());
   el.hidden = false;
   el.style.left = clamp(r.left, 8, innerWidth - el.offsetWidth - 8) + 'px';
   el.style.top = Math.max(8, r.top - el.offsetHeight - 6) + 'px';
@@ -779,7 +627,7 @@ export function copyText(t) {
 }
 
 /* ---------- 全部看板一起问 ---------- */
-const wallNow = () => {
+export const wallNow = () => {
   const R = allBoards().map((b) =>
       inBoard(b, () => ({
         n: inboxItems(board.state).length,

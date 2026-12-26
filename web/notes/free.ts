@@ -1,13 +1,13 @@
+import Offer from './Offer.svelte';
 import { convertNote, moveCard, placeNow, stickNote } from '../../core/actions.ts';
 import { what } from '../../core/cards.ts';
 import { app, board, inBoard, live, nameOf } from '../../core/context.ts';
-import { icon } from '../../core/icons.ts';
 import { LGAP, LX, nh } from '../../core/layout.ts';
 import { emit, snapshot } from '../../core/log.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { cardW } from '../../core/sizes.ts';
 import { did } from '../../core/undo.ts';
-import { clamp, clone, esc, last, uid } from '../../core/util.ts';
+import { clamp, clone, last, uid } from '../../core/util.ts';
 import { CAM } from '../canvas/camera.ts';
 import { measure } from '../canvas/cards.ts';
 import { HOVT } from '../canvas/edges.ts';
@@ -20,6 +20,7 @@ import { relayout, renderAll } from '../main/loop.ts';
 import { anchorRect, closePop, worldOf } from '../popover/pop.ts';
 import { renderToolbar } from '../popover/toolbar.ts';
 import { ui } from '../state.ts';
+import { show } from '../ui/show.svelte.ts';
 import { tipHide } from '../ui/tips.ts';
 import { say } from '../ui/toast.ts';
 import { sendCard } from '../wall/manage.ts';
@@ -398,7 +399,11 @@ function offer(id) {
         : '便签将移入该工作线';
   OFFER = { ...o, id, b: board };
   const el = $('#nsg');
-  el.innerHTML = `<button title="${esc(t)}" data-why="${esc(why)}">${icon(o.away ? 'send' : T ? 'mind' : { plan: 'task', decision: 'decision', constraint: 'constraint' }[o.kind])}<span>${esc(t)}</span></button>`;
+  show(el, Offer, {
+    ic: o.away ? 'send' : T ? 'mind' : { plan: 'task', decision: 'decision', constraint: 'constraint' }[o.kind],
+    t,
+    why,
+  });
   el.hidden = false;
   el._t = '';
   placeOffer();

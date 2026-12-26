@@ -1,13 +1,13 @@
+import DropHint from './DropHint.svelte';
 import { userEdit } from '../../core/actions.ts';
 import { app, board, live } from '../../core/context.ts';
-import { icon } from '../../core/icons.ts';
 import { clamp, shortT } from '../../core/util.ts';
 import { $, $$ } from '../dom.ts';
 import { commitEdit } from '../edit/form.ts';
 import { worldOf } from '../popover/pop.ts';
 import { cardAt } from '../popover/toolbar.ts';
 import { ui } from '../state.ts';
-import { setHTML } from '../ui/patch.ts';
+import { show } from '../ui/show.svelte.ts';
 import { say } from '../ui/toast.ts';
 import { addMedia, stickNew } from './add.ts';
 import { noteCopy, notePaste } from './clipboard.ts';
@@ -50,10 +50,7 @@ function dropHint(a, e) {
   }
   h.hidden = false;
   const n = e.dataTransfer.items ? e.dataTransfer.items.length : 0;
-  setHTML(
-    h,
-    `<span>${icon(a.no ? 'info' : a.id ? 'note' : 'Image')}<b>${a.no || a.t}</b>${n > 1 && !a.no ? `<small>${n} 个附件</small>` : ''}</span>`,
-  );
+  show(h, DropHint, { ic: a.no ? 'info' : a.id ? 'note' : 'Image', t: a.no || a.t, n: a.no ? 0 : n });
   h.className = a.no ? 'no' : a.id ? 'in' : 'new';
   h.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
   const on = a.id && board.els[a.id];

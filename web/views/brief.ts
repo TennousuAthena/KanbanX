@@ -1,16 +1,15 @@
+import Brief from './Brief.svelte';
 import { briefRows, FEW, goneAll, lookName, moreLook, tending, whyLook } from '../../core/brief.ts';
 import { putDown, whenPicks } from '../../core/calls.ts';
 import { allBoards, app, board, live, projOf } from '../../core/context.ts';
-import { bIcon, icon } from '../../core/icons.ts';
+import { bIcon } from '../../core/icons.ts';
 import { pending } from '../../core/inbox.ts';
 import { fmtSpan, HOUR, MIN } from '../../core/time.ts';
-import { esc } from '../../core/util.ts';
 import { CH } from '../chat/chat.ts';
 import { $ } from '../dom.ts';
 import { openLens } from '../lens/lens.ts';
 import { ui } from '../state.ts';
-import { solid } from '../ui/icon.ts';
-import { setHTML } from '../ui/patch.ts';
+import { show } from '../ui/show.svelte.ts';
 import { say } from '../ui/toast.ts';
 import { refreshWall } from '../wall/paint.ts';
 import { goWall, switchTo } from '../wall/switch.ts';
@@ -36,29 +35,32 @@ export function renderBrief() {
     all = allBoards().reduce((n, b) => n + pending(b), 0);
   el.hidden = false;
   el.className = 'bk bk-w';
-  setHTML(
-    el,
-    `<header><b>优先事项</b><span>${ui.brief.gone > HOUR ? `上次查看：${fmtSpan(ui.brief.gone)}前` : ''}</span><button class="mini" data-br="x" title="已知悉">${icon('x')}</button></header><div class="bk-b">` +
-      (top.length
-        ? `<ol class="br-l">${top
-            .map((x, i) => {
-              const d = moreLook(x);
-              return `<li data-br="go" data-v="${x.b.id}"><i>${i + 1}</i><span style="color:${projOf(x.b).color}">${solid(bIcon(x.b))}</span><p><b>${esc(x.b.name)}</b><em class="${x.bad ? 'bad' : ''}">${esc(x.t)}</em>${d ? `<small>${d}</small>` : ''}</p>${icon('right')}</li>`;
-            })
-            .join('')}</ol>`
-        : `<p class="br-0">暂无需要处理的事项</p>`) +
-      (some.length
-        ? `<p class="br-r">${icon('later')}<b>可稍后查看</b><span>${esc(some.map(lookName).join('、'))}</span></p>`
-        : '') +
-      (none.length
-        ? `<p class="br-r">${icon('check')}<b>暂无更新</b><span>${esc(none.map(lookName).join('、'))}</span></p>`
-        : '') +
-      (drop
-        ? `<div class="br-m">${icon('park')}<span>当前并行 ${many} 个看板，可暂时搁置「${esc(drop.b.name)}」</span><button class="btn" data-br="drop" data-v="${drop.b.id}">搁置至下周一</button></div>`
-        : '') +
-      `</div><footer>${top.length > 1 ? `<button class="btn on" data-br="round" title="依次查看" data-why="按此顺序逐个查看，完成后点击“下一个”">${icon('tour')}依次查看</button>` : ''}${all ? `<button class="btn" data-br="todo" title="待处理" data-why="仅处理待决策事项，不进入看板">${icon('inbox')}逐项处理 ${all}</button>` : ''}</footer>`,
-  );
+  show(el, Brief, {
+    gone: ui.brief.gone > HOUR ? `上次查看：${fmtSpan(ui.brief.gone)}前` : '',
+    top: top.map((x) => ({
+      b: x.b.id,
+      c: projOf(x.b).color,
+      ic: bIcon(x.b),
+      name: x.b.name,
+      t: x.t,
+      bad: !!x.bad,
+      d: moreLook(x),
+    })),
+    some: some.map(lookName).join('、'),
+    none: none.map(lookName).join('、'),
+    drop: drop ? { n: many, b: drop.b.id, t: drop.b.name } : null,
+    todo: all,
+  });
 }
+
+export type BriefView = {
+  gone: string;
+  top: { b: string; c: string; ic: string; name: string; t: string; bad: boolean; d: string }[];
+  some: string;
+  none: string;
+  drop: { n: number; b: string; t: string } | null;
+  todo: number;
+};
 
 export function openBrief(gone) {
   ui.brief = { gone: gone || goneAll() };

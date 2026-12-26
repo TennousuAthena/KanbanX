@@ -1,3 +1,4 @@
+import Inline from '../web/ui/Inline.svelte';
 import { GLOSS } from '../core/answers/match.ts';
 import { app, board, inBoard, later } from '../core/context.ts';
 import { guessIcon, icon } from '../core/icons.ts';
@@ -13,6 +14,8 @@ import { wake } from '../web/main/loop.ts';
 import { openMenu } from '../web/popover/menu.ts';
 import { worldOf } from '../web/popover/pop.ts';
 import { ui } from '../web/state.ts';
+import { show } from '../web/ui/show.svelte.ts';
+import { ic } from '../web/ui/views.ts';
 import { openBrief } from '../web/views/brief.ts';
 import { renderBoard, settle } from '../web/wall/make.ts';
 import { delProj, putBoard } from '../web/wall/manage.ts';
@@ -2199,7 +2202,7 @@ export function openScene(k) {
 export function setSpeed(v) {
   app.speed = v;
   const b = $('#btn-sim');
-  b.innerHTML = icon(v ? 'pause' : 'play');
+  show(b, Inline, [ic(v ? 'pause' : 'play')]);
   b.dataset.tip = v ? '停止演示' : '继续演示';
   b.removeAttribute('title');
   if (v && typeof wake === 'function') wake();
