@@ -49,9 +49,8 @@ export const cardIn = (el) => $(':scope>.sx-l', el) || el;
 export const restIn = (el) => (el.matches('.sx') ? $$(':scope>.sx-c,:scope>.wires', el) : []);
 
 /* 同一张卡：从 f 移到新位置；back 是原路退回。等比缩放，字不会被压扁；多出来的高度先裁着，快到位了再展开，路上不互相盖住 */
-export function glide(el, f, back?) {
-  const to = el.getBoundingClientRect(),
-    s = f.width / to.width,
+export function glide(el, f, back?, to = el.getBoundingClientRect()) {
+  const s = f.width / to.width,
     cut = Math.max(-2, to.height - f.height / s),
     box = (c) => ({
       clipPath: `inset(${c < -2 ? c : -2}px ${c < -2 ? c : -2}px ${c.toFixed(1)}px ${c < -2 ? c : -2}px round 18px)`,
@@ -107,6 +106,11 @@ export function lensEnter(dir, from, o: Record<string, any> = {}) {
     my = ui.lensSeq;
   if (CALM) return;
   let n = 0;
+  const U = unitsOf(L).map((el) => {
+    const r = n < RIDE_MAX && el.dataset.src && from(el.dataset.src);
+    if (r) n++;
+    return [el, r, r && cardIn(el).getBoundingClientRect()];
+  }); // 位置先全部量完再开始动，量一张动一张会逼着浏览器一遍遍重排
   if (o.cover) L.animate([{ backgroundColor: 'transparent' }, {}], { duration: 140, easing: 'ease-out' });
   if (!o.head)
     $('.ls-hd', L).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 60, fill: 'backwards' });
@@ -114,12 +118,7 @@ export function lensEnter(dir, from, o: Record<string, any> = {}) {
   setTimeout(() => {
     if (my === ui.lensSeq) L.classList.remove('mv');
   }, 460);
-  const U = unitsOf(L).map((el) => {
-    const r = n < RIDE_MAX && el.dataset.src && from(el.dataset.src);
-    if (r) n++;
-    return [el, r];
-  });
-  for (const [el, r] of U) {
+  for (const [el, r, to] of U) {
     // 移过来的先走，其余的等路让开了再补上
     if (el.matches('.wires')) {
       el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: n ? 320 : 160, fill: 'backwards' });
@@ -129,7 +128,7 @@ export function lensEnter(dir, from, o: Record<string, any> = {}) {
       drift(el, dir, false, n && !el.matches('.ls-x') ? 190 : 80);
       continue;
     }
-    glide(cardIn(el), r);
+    glide(cardIn(el), r, false, to);
     for (const x of restIn(el))
       x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, delay: 280, fill: 'backwards' });
   }

@@ -31,5 +31,6 @@ function route(svg: Element, list: Link[]): WireView[] {
 /* 每一项：画在哪个 <svg class="wires"> 里，连哪些 */
 export function wires(all: { svg: Element; list: Link[] }[]) {
   const ways = all.map((x) => route(x.svg, x.list));
-  all.forEach((x, i) => show(x.svg, Wires, ways[i]));
+  // 晚一步再写：视角刚打开时，接着还要量卡片的位置，夹在中间写会多排一次版。画面出来之前就写好了
+  queueMicrotask(() => all.forEach((x, i) => x.svg.isConnected && show(x.svg, Wires, ways[i])));
 }

@@ -213,7 +213,7 @@ export function lensTodo(host) {
   } else if (old) drop(old);
   ui.lens.did = false;
   w.append(el);
-  w.scrollTop = 0;
+  if (old) w.scrollTop = 0;
   app.wallDirty = true;
   app.wallAt = 0; // 左栏也跟着标出现在是哪件
 }

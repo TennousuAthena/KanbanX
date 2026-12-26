@@ -121,6 +121,7 @@ export function openLens(k: string, o: Record<string, any> = {}) {
   tipHide();
   const was = ui.lens,
     L = $('#lens'),
+    shown = !L.hidden,
     tab = o.tab || 'act';
   if (was && was.k === k && k !== 'tale') {
     // 已经在这个视图里：只换里面那一件，不整个重来
@@ -161,7 +162,7 @@ export function openLens(k: string, o: Record<string, any> = {}) {
   L.hidden = false;
   L.style.pointerEvents = '';
   L.className = 'ls-' + k;
-  L.scrollTop = 0;
+  if (shown) L.scrollTop = 0; // 刚显示出来的本来就在顶上；多写这一句会逼着整页先排一遍
   $('#app').classList.add('lens');
   renderAway();
   renderLens();
@@ -205,6 +206,11 @@ export function closeLens(quick?) {
     return;
   }
   let n = 0;
+  const U = unitsOf(L).map((el) => {
+    const f = n < RIDE_MAX && el.dataset.src && boardRect(el.dataset.src);
+    if (f) n++;
+    return [el, f, f && cardIn(el).getBoundingClientRect()];
+  });
   L.animate([{}, { backgroundColor: 'transparent' }], {
     duration: 200,
     delay: 40,
@@ -212,14 +218,12 @@ export function closeLens(quick?) {
     fill: 'both',
   });
   $('.ls-hd', L).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: 'forwards' });
-  for (const el of unitsOf(L)) {
-    const f = n < RIDE_MAX && el.dataset.src && boardRect(el.dataset.src);
+  for (const [el, f, to] of U) {
     if (!f) {
       drift(el, -1, true);
       continue;
     }
-    glide(cardIn(el), f, true);
-    n++;
+    glide(cardIn(el), f, true, to);
     for (const x of restIn(el)) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, fill: 'forwards' });
   } // 白板在菜单最左边，内容往右边退
   setTimeout(end, 310);
