@@ -1,7 +1,4 @@
-import { board, nameOf } from '../../core/context.ts';
-import { esc } from '../../core/util.ts';
 import { $ } from '../dom.ts';
-import { solid } from '../ui/icon.ts';
 import { Bloub } from '../vendor/bloub.js';
 
 /* 表情。库里自带 16 种，另外加四种：头像用的正脸、闭眼睡觉、笑（眼睛弯起来）、低落（库里的高兴和难过眉眼都往里压，看着像生气） */
@@ -52,11 +49,3 @@ export function faceId(shape, mood = 'face') {
   );
   return id;
 }
-
-export const faceSVG = (shape, mood) =>
-  `<svg class="face" aria-hidden="true"><use href="#${faceId(shape, mood)}"/></svg>`;
-
-export const av = (id, sm, cls = '', mood) => {
-  const a = board.actors[id] || board.actors.board;
-  return `<i class="av${a.shape ? ' bot' : ''}${sm ? ' sm' : ''}${cls ? ' ' + cls : ''}" style="--c:${a.c}" title="${esc(nameOf(id))}">${a.shape ? faceSVG(a.shape, mood) : solid(a.icon)}</i>`;
-};

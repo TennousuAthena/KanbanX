@@ -26,7 +26,7 @@ import { openRel } from '../popover/rel.ts';
 import { openThread } from '../popover/thread.ts';
 import { paintPills } from '../sidebar/pills.ts';
 import { ui } from '../state.ts';
-import { putBefore, setHTML } from '../ui/patch.ts';
+import { putBefore } from '../ui/patch.ts';
 import { clear, drop, show } from '../ui/show.svelte.ts';
 import { tipHide } from '../ui/tips.ts';
 import { say } from '../ui/toast.ts';
@@ -324,7 +324,7 @@ export function renderLens() {
 export function keyed(host, list) {
   const old = Object.fromEntries([...host.children].map((e) => [e.dataset.key, e]));
   let at = null;
-  for (const { key, cls, html, src, C, m } of list) {
+  for (const { key, cls, src, C, m } of list) {
     let el = old[key];
     delete old[key];
     if (!el) {
@@ -334,7 +334,7 @@ export function keyed(host, list) {
     if (el.className !== cls) el.className = cls;
     if (src && el.dataset.src !== src) el.dataset.src = src;
     const f = document.activeElement;
-    if (!(el.contains(f) && /^(INPUT|TEXTAREA)$/.test(f.tagName))) C ? show(el, C, m) : setHTML(el, html);
+    if (!(el.contains(f) && /^(INPUT|TEXTAREA)$/.test(f.tagName))) show(el, C, m);
     const next = at ? at.nextSibling : host.firstChild;
     if (next !== el) putBefore(host, el, next);
     at = el;

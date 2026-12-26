@@ -1,14 +1,9 @@
 import { app, board } from '../../core/context.ts';
-import { esc } from '../../core/util.ts';
 import { $, $$ } from '../dom.ts';
 import { renderLens } from '../lens/lens.ts';
 import { ui } from '../state.ts';
 import { put } from '../store/store.ts';
 import { say } from './toast.ts';
-
-export const note = (t, cls = '') => `<p class="nt${cls && ' ' + cls}">${esc(t)}</p>`;
-
-export const word = (t) => `<b class="kl">${esc(t)}</b>`; // 图标旁边的名字
 
 /* 悬停时名字下面的那一句 */
 export const WHY = {

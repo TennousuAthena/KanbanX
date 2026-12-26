@@ -1,11 +1,8 @@
 import { what } from '../../core/cards.ts';
 import { board, later, live, nameOf } from '../../core/context.ts';
-import { CRIT_IC, critsOf, critState, daysTo } from '../../core/crits.ts';
-import { graphOf } from '../../core/graph.ts';
-import { icon } from '../../core/icons.ts';
+import { critsOf, critState } from '../../core/crits.ts';
 import { kindInfo } from '../../core/labels.ts';
 import { emit } from '../../core/log.ts';
-import { mdi } from '../../core/md.ts';
 import { looked } from '../../core/recap.ts';
 import { did } from '../../core/undo.ts';
 import { shortT, uid } from '../../core/util.ts';
@@ -14,29 +11,8 @@ import { openMenu } from '../popover/menu.ts';
 import { under } from '../popover/pop.ts';
 import { say } from '../ui/toast.ts';
 import { nearAim } from '../views/check.ts';
-import { fld, lbl, pa, pin } from './parts.ts';
 
-export function critHTML(c) {
-  const L = critsOf(c),
-    st = L.map((t) => critState(board.view, t));
-  if (!st.some(Boolean) || (c.suggest && c.suggest.field === 'crit')) return fld(c, 'crit', '标准');
-  return `<div class="field crits" data-f="crit" ${pa('crit', '标准')}>${lbl('crit', '标准')}<ul class="v">${L.map(
-    (t, i) => {
-      const x = st[i];
-      return `<li class="${x ? 'cr-' + x.k : ''}"><span>${mdi(t)}</span>${x ? `<button data-crit="${i}" data-id="${c.id}" title="${x.t}" data-why="${x.k === 'gap' ? '点击分配任务' : x.ids.length ? '点击查看相关任务' : ''}">${icon(CRIT_IC[x.k])}${x.t}</button>` : ''}</li>`;
-    },
-  ).join('')}</ul>${pin(c, 'crit')}</div>`;
-}
-
-/* 写了日期的约束：还剩几天，照现在这样来不来得及 */
-export function dueHTML(c) {
-  const n = daysTo(c);
-  if (n === null) return '';
-  const g = graphOf(board.view),
-    k = g.stuck.size;
-  return `<div class="meta due${n <= 7 && n >= 0 ? ' near' : ''}">${icon('today')}<span>${n < 0 ? `已超过 ${-n} 天` : n === 0 ? '今日到期' : `剩余 ${n} 天`}${k && n >= 0 ? `，当前 ${k} 项受阻` : ''}</span></div>`;
-}
-
+/* 点标准后面的状态：看是哪几张在做，没人做的可以分配或先不管 */
 export function critMenu(b) {
   const c = board.state.cards[b.dataset.id],
     t = critsOf(c)[+b.dataset.crit],

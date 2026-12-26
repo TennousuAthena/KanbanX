@@ -18,4 +18,6 @@
         </span>{:else if x.i}<Icon k={x.i} />{/if}{x.t}{#if x.k}<kbd>{x.k}</kbd>{:else if x.d}<small>{x.d}</small>{/if}
     </button>{/if}{/each}{#if m.tones}<div class="nt-tones">
     {#each m.tones as x}<button data-ntone={x.k} class={{ on: x.on }} title={x.t} aria-label={x.t}></button>{/each}
+  </div>{/if}{#if m.other}<div class="own" style="padding:4px 5px 5px;margin:2px 0 0">
+    <label><Icon k="edit" /><input data-re={m.other} placeholder="其他…" autocomplete="off" /></label>
   </div>{/if}

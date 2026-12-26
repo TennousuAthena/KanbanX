@@ -1,51 +1,9 @@
 import { doFirst, pauseTask, redoTask } from '../../core/actions.ts';
 import { board, live, nameOf } from '../../core/context.ts';
-import { icon } from '../../core/icons.ts';
 import { emit } from '../../core/log.ts';
-import { tellsOf } from '../../core/lookup.ts';
-import { mdi, mdPlain } from '../../core/md.ts';
-import { firstSay, setPolicy, TELL, toldSet } from '../../core/tells.ts';
-import { fmtShort } from '../../core/time.ts';
+import { firstSay, setPolicy, toldSet } from '../../core/tells.ts';
 import { did } from '../../core/undo.ts';
-import { esc, shortT, uid } from '../../core/util.ts';
-
-export function tellHTML(c) {
-  const a = tellsOf(board.view, c.id);
-  if (!a.length) return '';
-  return (
-    a
-      .slice(0, 2)
-      .map((n) => {
-        const [h, r] = firstSay(n.text);
-        return `<div class="tl"><div class="tl-h">${icon(n.k)}<b>${TELL[n.k][0]}</b><span class="when">${fmtShort(n.at)}</span></div><p><b>${mdi(h)}</b>${r ? ' ' + mdi(r) : ''}</p>${live() ? `<div class="acts">${tellBtns(n)}${askBtn(n)}</div>` : ''}</div>`;
-      })
-      .join('') + (a.length > 2 ? `<button class="lnk" data-lens="know">其余 ${a.length - 2} 条</button>` : '')
-  );
-}
-
-const TELL_IC = {
-  back: 'undo',
-  policy: 'policy',
-  pause: 'pause',
-  task: 'plus',
-  first: 'first',
-  redo: 'again',
-  say: 'comment',
-  pick: 'check',
-};
-
-export const tellBtns = (n, at = '') =>
-  `<button class="btn ok" ${at} data-told="${n.id}" data-v="ok">${icon('check')}已知悉</button>` +
-  (n.ops || [])
-    .map(
-      (o, i) =>
-        `<button class="btn" ${at} data-told="${n.id}" data-v="${i}">${icon(TELL_IC[o.do] || 'go')}${esc(o.t)}</button>`,
-    )
-    .join('');
-
-/* 想多问一句：带着这件事去聊 */
-export const askBtn = (n, at = '') =>
-  `<button class="btn icon" ${at} data-ask="${n.card ? '' : esc('「' + firstSay(mdPlain(n.text))[0].replace(/。$/, '') + '」，具体情况是什么？')}" data-id="${n.card || ''}" title="提问" data-why="了解更多信息">${icon('chat')}</button>`;
+import { shortT, uid } from '../../core/util.ts';
 
 /* 看到了、或者让它照你说的办。都能撤 */
 export function tellDo(nid, v) {

@@ -115,7 +115,7 @@ export function cardOp(k, id, el) {
   if (k === 're') rechooseMenu(id);
   if (k === 'rel') openRel(id);
   if (k === 'img') pickMedia({ id });
-  if (k === 'tone') openMenu(under(el), [], 'tone' + id, tonesOf(c));
+  if (k === 'tone') openMenu(under(el), [], 'tone' + id, { tones: tonesOf(c) });
   if (k === 'unpark') parkTask(id, false);
   if (k === 'came') cameTask(id);
   if (k === 'conv')

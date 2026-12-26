@@ -20,7 +20,6 @@ import { what } from '../../core/cards.ts';
 import { app, board, nameOf } from '../../core/context.ts';
 import { rep } from '../../core/folds.ts';
 import { causeOf, fruitOf, openTask, relLine } from '../../core/graph.ts';
-import { icon } from '../../core/icons.ts';
 import { kindInfo } from '../../core/labels.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { notePics } from '../../core/notes.ts';
@@ -69,10 +68,14 @@ export type MenuItem = {
 };
 export type MenuView = {
   items: (Omit<MenuItem, 'f' | 'a'> & { who?: AvatarView })[];
-  tones: { k: string; t: string; on: boolean }[] | null;
+  tones?: { k: string; t: string; on: boolean }[]; // 便签的颜色
+  other?: string; // 给哪张卡另填一个选择
 };
-export function openMenu(anchor, items: MenuItem[], key: string, tones: MenuView['tones'] = null) {
-  const m = { items: items.map(({ f, a, ...x }) => ({ ...x, ...(a ? { who: avatar(a, true) } : {}) })), tones };
+export function openMenu(anchor, items: MenuItem[], key: string, more: Pick<MenuView, 'tones' | 'other'> = {}) {
+  const m: MenuView = {
+    items: items.map(({ f, a, ...x }) => ({ ...x, ...(a ? { who: avatar(a, true) } : {}) })),
+    ...more,
+  };
   return openPop({ key: 'm:' + key, cls: 'menu', side: anchor.card ? 'side' : 'below', anchor, items, C: Menu, m });
 }
 
@@ -86,7 +89,7 @@ export function cardMenu(id, anchor) {
       ...(notePics(c).length ? [{ i: 'fit', t: '查看大图', d: '双击图片', f: () => openMedia(id) }] : []),
       { i: 'edit', t: '编辑', k: 'E', f: () => startEdit(id) },
       { i: 'Image', t: '添加图片或文件…', f: () => pickMedia({ id }) },
-      { i: 'look2', t: '颜色', f: () => openMenu(anchor, [], 'tone' + id, tonesOf(c)) },
+      { i: 'look2', t: '颜色', f: () => openMenu(anchor, [], 'tone' + id, { tones: tonesOf(c) }) },
       { i: 'copy', t: '复制一张', k: '⌘D', f: () => copyNote(id) },
       ...(c.free ? [{ i: 'first', t: '置于顶层', f: () => noteTop(id) }] : []),
       { s: 1 },
@@ -295,7 +298,7 @@ export function rechooseMenu(id) {
       })),
     ],
     're' + id,
-    `<div class="own" style="padding:4px 5px 5px;margin:2px 0 0"><label>${icon('edit')}<input data-re="${id}" placeholder="其他…" autocomplete="off"></label></div>`,
+    { other: id },
   );
   if (el) el.style.setProperty('--q', 'var(--dec)');
 }

@@ -193,11 +193,6 @@ export function setHTML(el, h) {
   return true;
 }
 
-/* 直接换成别的东西之前（比如进编辑），把记着的那棵树丢掉 */
-export const dropHTML = (el) => {
-  el._h = el._tree = null;
-};
-
 /* 换次序时不拆不装：新浏览器有 moveBefore，动画和播放进度都不断 */
 export const putBefore = (host, el, next) => {
   if (el.parentNode === host && host.moveBefore) host.moveBefore(el, next);

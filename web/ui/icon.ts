@@ -10,5 +10,5 @@ export function solidName(k: string) {
   return (FILLED[n] ??= !!document.getElementById(`r-${n}-f`)) ? n + '-f' : n;
 }
 
-/* 还没换成组件的地方先用着 */
+/* 排进 Markdown 里的图标，只能给一段 HTML */
 export const solid = (k: string, cls?: string) => icon(solidName(k), cls);

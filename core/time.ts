@@ -1,4 +1,4 @@
-import { app, nowView } from './context.ts';
+import { app } from './context.ts';
 
 /* ---------- 时间 ---------- */
 export const MIN = 60e3;
@@ -134,11 +134,7 @@ export const agoZh = (t) => {
   return x === '刚刚' ? x : x + '前';
 };
 
-export const since = (t) => `<span data-since="${t}">${fmtDur(nowView() - t)}</span>`;
-
 export const fmtSpan = (ms) => (ms < MIN ? '不到 1 分钟' : fmtDur(ms));
-
-export const span = (t) => `<span data-since="${t}" data-sp="1">${fmtSpan(nowView() - t)}</span>`; // 说“用了多久”时，不写“刚刚”
 
 /* ---------- 今日结果：交回来的摆在一起看，旁边是做完的和定下的 ---------- */
 export const DAYS = [
