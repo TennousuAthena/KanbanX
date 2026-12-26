@@ -118,7 +118,7 @@ agent ⇄（MCP，标准输入输出）`server/board.mjs`，每个会话一个�
 npm install      # 仅开发页面时需要
 npm run dev      # 修改后即时查看
 npm run build    # 生成 demo.html，修改页面后运行
-npm test         # 类型、分层与三套自动检查，不使用模型，约十秒
+npm test         # 类型、分层与三套自动检查，不使用模型，约半分钟
 npm start        # 启动服务并打开页面
 ```
 
