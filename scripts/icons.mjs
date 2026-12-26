@@ -15,7 +15,7 @@ Layers AlertCircle Subtitles Clapperboard Key Upload2 Archive2 Dialog Signpost S
 const LINE = `
 Edit2 Trash2 Copy Link LinkBroken ArrowSwapHorizontal Shuffle Restart Undo Redo ArrowsUp FolderMove Magnet InfoCircle Convertshape Add Minus X Check Menu ArrowUp ArrowRight ArrowDoorIn Search MessageQuestion MagicWand Magicpen Bookmark
 Fullscreen ChevronDown Moon Sun2 History TerminalSquare Inbox InboxIn Palette AlertTriangle QuoteUp CloseCircle ClipboardTick TextalignLeft Note2 ListSquare Text CalendarAdd CalendarEdit Stopwatch ClockCircle Loader
-Bolt Book2 Package Paperclip Repeat3 Forbidden2 Bell File FileText FilePdf FileZip CodeFile BrowserCode Cursor Hand Mouse TextInput SearchZoomOut Eye
+Bolt Book2 Package Paperclip Repeat3 Forbidden2 Bell File FileText FilePdf FileZip CodeFile BrowserCode Cursor Hand Mouse SearchZoomOut Eye
 ChevronRight ChevronLeft ChevronUp HelpSquare Keyboard AlarmSleep SkipNext TrendUp TrendDown Bullseye Timer CalendarDay
 Hierarchy3 Tuning2 BellRing AlarmClock Route Earth PinTack
 Balloon BellOff ClipboardCheck Handshake Glasses Walk SearchZoomIn Clipboard Download2
@@ -40,8 +40,8 @@ function symbol(name, w, html) {
   html = slim(html);
   const id = `r-${name}${w === 'F' ? '-f' : ''}`;
   if (w === 'F') return `<symbol id="${id}" viewBox="0 0 24 24" fill="none">${html}</symbol>`;
-  if (html.includes('stroke-width=')) return `<symbol id="${id}" viewBox="0 0 24 24" fill="none"><g style="stroke-width:calc(var(--w,2)*1px)">${html.replace(/\sstroke-width="[^"]*"/g, '')}</g></symbol>`;
-  return `<symbol id="${id}" viewBox="0 0 24 24" fill="none"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width:calc(var(--w,2)*1px - 1.5px)">${html}</g></symbol>`;
+  if (html.includes('stroke-width=')) return `<symbol id="${id}" viewBox="0 0 24 24" fill="none"><g class="r-s">${html.replace(/\sstroke-width="[^"]*"/g, '')}</g></symbol>`;
+  return `<symbol id="${id}" viewBox="0 0 24 24" fill="none"><g class="r-o">${html}</g></symbol>`;
 }
 
 const out = [];

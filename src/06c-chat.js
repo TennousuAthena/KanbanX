@@ -71,7 +71,7 @@ const plainAns = m => m.a.text ? bare(m.a.text) : [m.a.lead, ...(m.a.p || []), .
 /* 值得留下的：连问带答，变成那张卡上的一条评论 */
 function chatKeep(m) {
   const u = chatList().find(x => x.id === m.re), id = u && u.ctx[0] || (m.a.read || [])[0]; if (!S.cards[id]) return; const tid = uid('t');
-  emit({ type: 'comment', by: 'user', tid, text: u.text, card: id, lane: null, part: null, label: null, to: null }); emit({ type: 'comment', by: AGENT_IDS.includes(m.by) ? m.by : 'board', tid, text: plainAns(m) }); READ[tid] = 2; m.kept = 1;
+  emit({ type: 'comment', by: 'user', tid, text: u.text, card: id, lane: null, part: null, label: null, to: null }); emit({ type: 'comment', by: AGENT_IDS.includes(m.by) ? m.by : 'board', tid, text: plainAns(m) }); setRead(tid, 2); m.kept = 1;
   const go = v => emit({ type: 'thread', by: 'user', tid, patch: { gone: v } }); did('保存到卡片', () => go(true), () => go(false)); say(`已保存到「${what(S.cards[id])}」`, true); keepChat(); renderChat();
 }
 

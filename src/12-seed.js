@@ -220,7 +220,7 @@ function seedAll() {
   PROJECTS = DEMO.map(p => ({ id: p.id, name: p.name, color: p.color, boards: p.boards.map(b => b.id) }));
   for (const p of DEMO) for (const d of p.boards) {
     const b = makeBoard({ ...d, agents: d.agents.map(([id, name, c, job]) => ({ id, name, c, job })) });
-    inBoard(b, () => { SEEDS[d.story](); for (const t of Object.values(S.threads)) READ[t.id] = t.msgs.length; });
+    inBoard(b, () => { SEEDS[d.story](); for (const t of Object.values(S.threads)) setRead(t.id, t.msgs.length); });
   }
   // 你和这几块看板的关系：哪块盯着、哪块放手、哪块先放下了，各停在哪
   for (const [id, m] of Object.entries(MARKS)) { const b = BOARDS[id]; if (b) inBoard(b, () => { const t = Date.now() - m.h * 3600e3, k = LOG.reduce((a, e, i) => e.t <= t ? i : a, 0); if (m.st) emit({ type: 'stance', by: 'user', v: m.st, t: LOG[0].t }); b.seen = t; if (m.id) b.mark = { t, id: m.id, half: '', note: m.note || '', k }; if (m.down) { const d = new Date(); emit({ type: 'call', by: 'user', cid: 'kd', whole: true, at: dayAt(7 - (d.getDay() + 6) % 7, 9, 0), t }); } }); }

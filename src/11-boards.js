@@ -16,7 +16,7 @@ const WALL = { z: 0.2, w: TW, h: TH };     // 全部看板摆好后的总大小�
 const grab = () => ({ LOG, S, V, HIST, AS, POS, HGT, HN, LB, TILE, FRAME_W, ANCHOR_H, ACTORS, AGENT_IDS, LANE_KEYS, ALL_LANES, LANE_DEF, READ, EL, VIS, SLOW, SEL, DRAG, FILTER, FEL, FV, TV, EMID, needSync, needLayout, edgesDirty, EDIT, NEW, UNDO, REDO, POP, DRAFTS, CLK, RCLK, ARM, VISIT, PASS, LASTR, SCRIPT, BEATS, QA });
 function bind(b) {
   ({ LOG, S, V, HIST, AS, POS, HGT, HN, LB, TILE, FRAME_W, ANCHOR_H, ACTORS, AGENT_IDS, LANE_KEYS, ALL_LANES, LANE_DEF, READ, EL, VIS, SLOW, SEL, DRAG, FILTER, FEL, FV, TV, EMID, needSync, needLayout, edgesDirty, EDIT, NEW, UNDO, REDO, POP, DRAFTS, CLK, RCLK, ARM, VISIT, PASS, LASTR, SCRIPT, BEATS, QA } = b);
-  B = b;
+  B = b; READ_VER++;
 }
 /* 临时换到某个看板里做一件事，做完换回来 */
 function inBoard(b, fn) {
@@ -44,7 +44,7 @@ function makeBoard({ id, name, agents, story = 'free', log, read, chat, cam, ico
   b.dom = { el, frames: el.children[0], edges: $('.edges g', el), hot: $('.edges .hots', el), cards: el.children[2], sheet: sh, hd: sh.firstChild };
   $('#world').append(el); $('#sheets').append(sh);
   BOARDS[id] = b;
-  inBoard(b, () => { S = V = emptyState(); if (log) { LOG = log; S = V = project(LOG.length - 1); } });
+  inBoard(b, () => { S = V = emptyState(); if (log) { LOG = log; S = V = cloneState(project(LOG.length - 1)); } });
   return b;
 }
 const projOf = b => PROJECTS.find(p => p.boards.includes(b.id));
@@ -216,7 +216,7 @@ function activate(b) {
   bind(b);
   for (const el of [b.dom.el, b.dom.sheet]) el.classList.add('on');
   if (!b.shown) { b.shown = true; b.dom.el.style.display = ''; regauge(); }
-  camFromU(); detail(b, U.z); renderAll(); undoUI(); renderCrumb(dx, dy); if (MODE === 'board') slideIn(dx, dy); checkAway(b);
+  camFromU(); detail(b, U.z); renderAll(); undoUI(); renderCrumb(dx, dy); if (MODE === 'board') slideIn(dx, dy); checkAway(b); wake();
 }
 /* 进某个看板。o.card 直接落在某张卡上；o.fit 看全貌；否则回到上次离开时的位置 */
 function switchTo(b, o = {}) {
@@ -238,7 +238,7 @@ function setMode(m) {
   if (m === 'wall') { ROUND = null; if (EDIT) commitEdit(); leftHere(markHere()); closePop(); if (!live()) exitHistory(); SEL = FILTER = null; endTour(); if (DTAB !== 'chat') closeDrawer(); }
   MODE = m; tipOff(); if (m === 'board') BRIEF = null;
   $('#app').classList.toggle('wall', m === 'wall');
-  needSync = true; WDIRTY = true; checkAway(B); paintShelf(); undoUI(); renderPanel(); renderCrumb(0, m === 'wall' ? -1 : 1); slideIn(0, m === 'wall' ? -1 : 1);
+  needSync = true; WDIRTY = true; checkAway(B); paintShelf(); undoUI(); renderPanel(); renderCrumb(0, m === 'wall' ? -1 : 1); slideIn(0, m === 'wall' ? -1 : 1); wake();
 }
 /* 一层一层往外退：看板里 → 看板全貌 → 全部看板 */
 function stepOut() {
@@ -519,7 +519,7 @@ function sendCard(id, to) {
       if (busy && card.steps) card.steps.forEach(s => { if (s.s === 'run') s.s = 'todo'; });
       emit({ type: 'place', by: 'user', card });
       msgs.forEach((t, i) => t.msgs.forEach((m, j) => emit({ type: 'comment', by: m.by === 'user' ? 'user' : 'board', tid: nid + 't' + i, text: m.text, t: m.at, ...(j ? {} : { card: nid, part: t.part, label: t.label, to: AGENT_IDS[0] }) })));
-      for (const t of Object.values(S.threads)) if (t.card === nid) READ[t.id] = t.msgs.length;
+      for (const t of Object.values(S.threads)) if (t.card === nid) setRead(t.id, t.msgs.length);
     });
     inBoard(from, () => emit({ type: 'remove', by: 'user', id }));
   };
@@ -541,7 +541,7 @@ function shrinkAway(el, text) {
 function setAgents(b, agents) {
   inBoard(b, () => {
     b.agents = agents; ({ ACTORS, AGENT_IDS, LANE_KEYS, ALL_LANES, LANE_DEF } = laneSetup(agents));
-    S = project(LOG.length - 1); V = HIST === null ? S : project(HIST);   // 线变了，按新的一组从头推一遍
+    S = LOG.length ? cloneState(project(LOG.length - 1)) : emptyState(); V = HIST === null ? S : project(HIST);   // 线变了，按新的一组从头推一遍
     for (const a of agents) { CLK[a.id] = CLK[a.id] || 0; RCLK[a.id] = RCLK[a.id] || 0; }
     AS = { n: -1, m: {} }; needSync = true; b.mateKey = '';
   });

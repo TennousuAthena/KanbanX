@@ -1,3 +1,56 @@
+/* --- 12c-store.js --- */
+/* =========================================================
+   存在哪。
+   直接打开文件：存在浏览器里。
+   发布在 magpie 里：那边的网页是隔离的，碰不到浏览器的存档，就存进 magpie 给每个网页配的小库（只在这台机器上，每个人各存各的）。
+   小库一份最多 256 KB，所以切成一段一段存；事件只往后加，前面的段不会变，每次只写尾巴上变了的那几段。
+   两个窗口同时开着时各写各的一套，头上写明现在认哪一套，所以不会拼串；后写的算数
+   ========================================================= */
+const LS = (() => { try { localStorage.getItem('x'); return true; } catch (e) { return false; } })(), HOSTED = !!(window.claude && claude.use) && parent !== window;
+const MEM = {}, PARTS = {}, GEN = {}, TOSAVE = new Set(), PART = 16000;   // 手上这份、已经存进去的各段、自己写的是哪一套、等着存的
+let BANK = null, HURRY = false, outT = 0, outAt = 0, outBusy = false, outBad = 0;
+const put = (k, v) => { const s = JSON.stringify(v); if (LS) { try { localStorage.setItem(k, s); } catch (e) { /* 存不了就算了 */ } return; } if (MEM[k] === s) return; MEM[k] = s; TOSAVE.add(k); pushSoon(k.startsWith(KEY) ? 6000 : 300); };
+const get = k => { try { return JSON.parse(LS ? localStorage.getItem(k) : MEM[k] || null); } catch (e) { return null; } };
+const savedKeys = () => { try { return Object.keys(LS ? localStorage : MEM); } catch (e) { return []; } };
+const unsave = k => { if (LS) { try { localStorage.removeItem(k); } catch (e) { /* 同上 */ } return; } delete MEM[k]; TOSAVE.add(k); pushSoon(300); };
+function pushSoon(ms) { const at = Date.now() + ms; if (!BANK || (outT && outAt <= at)) return; clearTimeout(outT); outAt = at; outT = setTimeout(pushOut, ms); }   // 有更急的就提前
+const slices = s => { const a = []; for (let i = 0; i < s.length;) { let j = Math.min(s.length, i + PART); if (/[\uDC00-\uDFFF]/.test(s[j] || '')) j++; a.push(s.slice(i, j)); i = j; } return a; };   // 别把一个表情从中间切开
+async function pushOne(k) {
+  const { db, at } = BANK, C = db.collection(at), name = k.replace(/[^\w-]/g, '_'), s = MEM[k], now = s === undefined ? [] : slices(s), h = (await C.doc(name).get()).data();
+  if (!GEN[k] || !h || h.g !== GEN[k]) { GEN[k] = Math.random().toString(36).slice(2, 9); PARTS[k] = []; }   // 头上认的不是自己这套：整份另写一套，写全了才换过去
+  const g = GEN[k], was = PARTS[k], id = (x, i) => C.doc(`${name}.${x}.${i}`); let w = db.writeBatch(), size = 0;
+  for (let i = 0; i < Math.max(now.length, was.length); i++) {
+    if (now[i] === was[i]) continue; if (size > 4e5) { await w.commit(); w = db.writeBatch(); size = 0; }
+    if (i < now.length) { w.set(id(g, i), { g, i, v: now[i], t: Date.now() }); size += now[i].length * 3 + 90; } else w.delete(id(g, i));
+  }
+  if (now.length) w.set(C.doc(name), { k, g, n: now.length }); else w.delete(C.doc(name));
+  if (h && h.g !== g) for (let i = 0; i < h.n; i++) w.delete(id(h.g, i));
+  await w.commit(); PARTS[k] = now;
+}
+async function pushOut() {
+  clearTimeout(outT); outT = 0; if (!BANK || outBusy || !TOSAVE.size) return; outBusy = true; const ks = [...TOSAVE]; TOSAVE.clear();
+  while (ks.length) {
+    try { await pushOne(ks[0]); ks.shift(); outBad = 0; }
+    catch (e) {   // 不知道写进去了几段：下次另起一套整份写
+      GEN[ks[0]] = ''; ks.forEach(k => TOSAVE.add(k)); if (e.code === 'revoked') BANK = null; else { if (!outBad++) say('保存失败，稍后将自动重试'); pushSoon(Math.min(60000, 5000 * outBad)); } break;
+    }
+  }
+  outBusy = false; if (TOSAVE.size && !outT) pushSoon(3000);
+}
+/* 打开小库，把上次存的拼回来。库开不了、或者太慢，就当没有，这次也不往里写，免得盖掉上次的 */
+async function openBank() {
+  if (LS || !window.claude || !claude.use) return; let late = false; const t = new Promise(r => setTimeout(() => { late = true; r(); }, 3000));
+  await Promise.race([t, (async () => {
+    const db = await claude.use('db'); if (!db) return; let me = null; try { const u = await claude.use('user'); me = u && await u.id(); } catch (e) { /* 没有就放公用的那格 */ }
+    const at = me ? `data/users/${me}` : 'save', D = [], V1 = {}; for (let q = db.collection(at).limit(500), z = null; ;) { const r = await (z ? q.startAfter(z) : q).get(); D.push(...r.docs.map(d => ({ ...d.data(), id: d.id }))); if (r.size < 500) break; z = r.docs[r.size - 1]; }
+    if (late) return; for (const x of D) if (x && x.g && x.v !== undefined) (V1[x.g] = V1[x.g] || [])[x.i] = x.v;
+    for (const x of D) if (x && x.g && x.k && x.n) { const a = Array.from({ length: x.n }, (_, i) => (V1[x.g] || [])[i]); if (!a.includes(undefined)) MEM[x.k] = a.join(''); }
+    BANK = { db, at }; const on = new Set(D.filter(x => x.g && x.n).map(x => x.g)), junk = D.filter(x => x.v !== undefined && !on.has(x.g) && Date.now() - (x.t || 0) > 6e5).slice(0, 400);   // 写到一半断掉、没人认的，过十分钟收走
+    if (junk.length) { const w = db.writeBatch(); junk.forEach(x => w.delete(db.collection(at).doc(x.id))); w.commit().catch(() => {}); }
+  })().catch(() => {})]);
+}
+
+/* --- 12d-live.js --- */
 /* =========================================================
    接真的 agent。
    页面由本机的看板服务打开时走这条路：内容不再是模拟的，agent 一动这边就跟着变，你做的事它们也收得到。
@@ -20,7 +73,7 @@ async function lvPush() {
 /* 次序对不上：把服务那边的整份拿来，再把还没送出去的接在后面 */
 async function lvSync(id) {
   const b = boardAny(id); if (!b) return; const { log } = await lvReq('/api/log?b=' + id); LV.fix.delete(id); LV.hear = true;
-  try { inBoard(b, () => { LOG = log; S = project(LOG.length - 1); if (HIST === null || HIST >= LOG.length) { HIST = null; V = S; } AS = { n: -1, m: {} }; b.gr = null; needSync = true; for (const x of LV.q) if (x.b === id) { delete x.e.i; emit(x.e); x.at = x.e.i; } }); } finally { LV.hear = false; } WDIRTY = true;
+  try { inBoard(b, () => { LOG = log; S = LOG.length ? cloneState(project(LOG.length - 1)) : emptyState(); if (HIST === null || HIST >= LOG.length) { HIST = null; V = S; } AS = { n: -1, m: {} }; b.gr = null; needSync = true; for (const x of LV.q) if (x.b === id) { delete x.e.i; emit(x.e); x.at = x.e.i; } }); } finally { LV.hear = false; } WDIRTY = true;
 }
 /* 你让一个不在线的 agent 做事：说清楚它什么时候才会看到 */
 function lvAbsent(e) {
@@ -122,12 +175,11 @@ function lvUpShow() {
   if (!el) { el = document.createElement('div'); el.id = 'lvup'; el.setAttribute('role', 'status'); el.style.cssText = 'position:absolute;left:50%;bottom:116px;transform:translateX(-50%);z-index:12;display:flex;align-items:center;gap:9px;max-width:calc(100% - 28px);height:38px;padding:0 8px 0 13px;border-radius:14px;background:var(--card);color:var(--ink);font-size:13px;white-space:nowrap;box-shadow:var(--pop),0 0 0 1px var(--line2)'; el.onpointerdown = e => e.stopPropagation(); el.onclick = e => { const k = e.target.closest('[data-up]'); if (k) for (const j of [...LVUP.values()]) if (j.go) (k.dataset.up === 'go' ? j.go : j.stop)(); }; $('#say').parentElement.append(el); }
   const M = bad.length ? bad : L, who = M.length > 1 ? `${M.length} 个文件` : esc(shortT(M[0].name || '文件', 22)); setHTML(el, bad.length ? `${icon('unlink')}<span style="overflow:hidden;text-overflow:ellipsis">${esc(bad[0].why)}，${who}尚未上传</span><button class="btn" data-up="go" title="重试" data-why="重新连接后也会自动重试">${icon('again')}重试</button><button class="btn" data-up="stop" title="取消上传">${icon('x')}取消</button>` : `${icon('need')}<span style="overflow:hidden;text-overflow:ellipsis">正在上传 ${who}</span><b style="font-variant-numeric:tabular-nums;padding-right:6px">${Math.round(L.reduce((s, j) => s + j.p, 0) / L.length * 100)}%</b>`);
 }
-const lvOpenMedia = (ref, how = 'open', b = B) => lvReq('/api/open', 'POST', { b: b.id, f: lvBare(ref), how }).then(() => say(how === 'show' ? '已在文件夹中显示' : '已打开'), e => say(String(e.message || e)));   // 用电脑上的程序打开，或者在文件夹里指出来
 /* 用电脑上的程序打开，或者在文件夹里指给你看 */
 function lvOpen(how) { const c = DOC && inDoc(() => V.cards[DOC.id]); if (!c) return; lvReq('/api/open', 'POST', { b: DOC.b, c: DOC.id, i: DOC.i, how }).then(() => say(how === 'show' ? '已在文件夹中显示' : '已打开'), e => say(String(e.message || e))); }
 /* 聊天里问倒了，转给干活的那个：变成一句留言，它回了就接到聊天里 */
 function liveRelay(m) { const w = m.a.wait; if (!w || w.tid || m.a.got) return; const c = S.cards[w.id], tid = w.tid = uid('t'); emit({ type: 'comment', by: 'user', tid, text: w.q, card: c ? w.id : null, lane: c ? null : w.to, part: null, label: null, to: w.to }); keepChat(); }
 if (LIVE) LISTENERS.push(e => {
-  if (e.type !== 'comment' || !AGENT_IDS.includes(e.by)) return; const m = B.chat.find(x => x.a && x.a.wait && x.a.wait.tid === e.tid && !x.a.got); if (!m) return; m.a.got = 1; READ[e.tid] = (S.threads[e.tid] || { msgs: [] }).msgs.length;
+  if (e.type !== 'comment' || !AGENT_IDS.includes(e.by)) return; const m = B.chat.find(x => x.a && x.a.wait && x.a.wait.tid === e.tid && !x.a.got); if (!m) return; m.a.got = 1; setRead(e.tid, (S.threads[e.tid] || { msgs: [] }).msgs.length);
   const id = S.cards[m.a.wait.id] ? m.a.wait.id : null; B.chat.push({ id: uid('m'), re: m.re, by: e.by, at: Date.now(), st: 'done', late: 1, a: { who: e.by, lead: e.text, p: [], acts: [], next: [], read: id ? [id] : [] } }); if (!BG && chatOpen()) renderChat(); else chatPing(B, e.by, e.text); saveSoon();
 });

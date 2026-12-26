@@ -27,12 +27,14 @@ function build(d) {
   for (const id in BOARDS) { const b = BOARDS[id]; b.dom.el.remove(); b.dom.sheet.remove(); }
   $('#mates').innerHTML = ''; BOARDS = {}; SHELF = {}; PREV = BACK = AWAY = BRIEF = ROUND = null; HELD.length = 0; PROJECTS = []; B = null; WUNDO.length = WREDO.length = 0;
   DEMO_AT = d && d.projects ? d.demo || 0 : DEMO_NOW; WCHAT = (d && d.wchat) || []; if (d && d.projects) { PROJECTS = d.projects; d.boards.forEach((b, i) => makeBoard({ ...b, ...(d.logs[i] || {}) })); }
-  else { seedAll(); (d && d.mine || []).forEach(m => { let p = PROJECTS.find(x => x.id === m.p.id); if (!p) PROJECTS.push(p = { ...m.p, boards: [] }); makeBoard({ ...m.b, ...m.l }); p.boards.push(m.b.id); }); if (d && d.old) { const b = BOARDS.b1; inBoard(b, () => { LOG = d.old.log; READ = d.old.read || {}; S = V = project(LOG.length - 1); needSync = true; }); } }
+  else { seedAll(); (d && d.mine || []).forEach(m => { let p = PROJECTS.find(x => x.id === m.p.id); if (!p) PROJECTS.push(p = { ...m.p, boards: [] }); makeBoard({ ...m.b, ...m.l }); p.boards.push(m.b.id); }); if (d && d.old) { const b = BOARDS.b1; inBoard(b, () => { LOG = d.old.log; READ = d.old.read || {}; S = V = cloneState(project(LOG.length - 1)); needSync = true; }); } }
   for (const [id, p, i, t] of (d && d.shelf) || []) { const b = BOARDS[id]; if (!b) continue; b.dom.el.remove(); b.dom.sheet.remove(); delete BOARDS[id]; SHELF[id] = { b, p, i, t }; }   // 收起来的：读进来，但不摆上墙
   const first = BOARDS[d && d.active] || allBoards()[0];
   if (B) Object.assign(B, grab());   // 先把手上这个看板的状态放回去，再换
   bind(first); for (const el of [B.dom.el, B.dom.sheet]) el.classList.add('on');
-  for (const b of allBoards()) inBoard(b, () => { renderBoard(); settle(); });
+  // 懒渲染：启动时只同步渲染并测量当前看板，其余看板在墙面/切换时按需绘制
+  inBoard(first, () => { renderBoard(); settle(); });
+  for (const b of allBoards()) if (b !== first) { b.needSync = true; b.shown = false; b.dom.el.style.display = 'none'; }
   VPR = null; wallLayout();
   for (const b of allBoards()) { b.P = {}; b.F = {}; }
   stepTiles(9e3); Object.assign(U, wallCam()); camFromU(); paintCam();

@@ -245,11 +245,11 @@ function openScene(k) {
   if (BOARDS[id]) { switchTo(BOARDS[id], { fit: true, done: then }); return; }
   let p = PROJECTS.find(x => x.id === 'px'); if (!p) { p = { id: 'px', name: '演示场景', color: '#6b6f78', icon: 'Clapperboard', boards: [] }; PROJECTS.push(p); }
   const b = makeBoard({ id, name: d.name, icon: d.icon, story: id, seen: d.seen ? d.seen() : 0, agents: d.agents.map(([id, name, c, job]) => ({ id, name, c, job })) });
-  inBoard(b, () => { SEEDING = true; d.seed(); for (const t of Object.values(S.threads)) if (!(d.unread || []).includes(t.id)) READ[t.id] = t.msgs.length; SEEDING = false; renderBoard(); settle(); });
+  inBoard(b, () => { SEEDING = true; d.seed(); for (const t of Object.values(S.threads)) if (!(d.unread || []).includes(t.id)) setRead(t.id, t.msgs.length); SEEDING = false; renderBoard(); settle(); });
   if (d.mark) inBoard(b, () => { const m = d.mark(); b.mark = { ...m, k: LOG.reduce((a, e, i) => e.t <= m.t ? i : a, 0) }; });
   putBoard(b, p, p.boards.length); b.P = { x: b.PT.x + 1, y: b.PT.y }; b.F = { ...tileFit(b), s: 0.1 }; stepTiles(9e3); saveIndex(); switchTo(b, { fit: true, done: then });
 }
-function setSpeed(v) { SPEED = v; const b = $('#btn-sim'); b.innerHTML = icon(v ? 'pause' : 'play'); b.dataset.tip = v ? '停止演示' : '继续演示'; b.removeAttribute('title'); }
+function setSpeed(v) { SPEED = v; const b = $('#btn-sim'); b.innerHTML = icon(v ? 'pause' : 'play'); b.dataset.tip = v ? '停止演示' : '继续演示'; b.removeAttribute('title'); if (v && typeof wake === 'function') wake(); }
 function sceneMenu(el) {
   const r = el.getBoundingClientRect(), row = ([k, d]) => ({ i: d.icon || guessIcon(d.name, 'Kanban'), t: d.name, d: d.why, f: () => openScene(k) }), all = Object.entries(SCENES), it = [...(all.some(x => x[1].real) ? [{ h: '真实 agent 运行记录' }, ...all.filter(x => x[1].real).map(row), { s: 1 }] : []), { h: '演示场景' }, ...all.filter(x => !x[1].real).map(row), ...(PROJECTS.some(p => p.id === 'px') ? [{ i: 'trash', t: '移除场景', d: '仅删除演示场景，不影响其他看板', f: () => delProj(PROJECTS.find(p => p.id === 'px')) }] : []), { s: 1 }, { h: '演示速度' }, { i: 'pause', t: '停止', on: !SPEED, f: () => setSpeed(0) }, { i: 'play', t: '正常', on: SPEED === 1, f: () => setSpeed(1) }, { i: 'FastForward-f', t: '三倍', on: SPEED === 3, f: () => setSpeed(3) }, { s: 1 }, { i: 'again', t: '重新演示', d: '清除所有改动', danger: 1, f: restart }];
   if (MODE === 'wall' || LENS) { if (LENS) closeLens(true); }

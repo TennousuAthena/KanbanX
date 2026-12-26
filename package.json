@@ -11,6 +11,9 @@
     "start": "node server/board.mjs open",
     "build": "./build.sh",
     "check": "node server/test/check.mjs",
+    "test:prop": "node server/test/properties.mjs",
+    "test:inv": "node server/test/invariants.mjs",
+    "bench": "node scripts/bench.mjs",
     "icons": "node scripts/icons.mjs && ./build.sh",
     "bloub": "node scripts/bloub.mjs && ./build.sh"
   }

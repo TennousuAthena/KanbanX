@@ -1,3 +1,4 @@
+/* --- 09-interact.js --- */
 /* =========================================================
    第 6 部分：鼠标、键盘、触屏，和主循环
    ========================================================= */
@@ -440,6 +441,8 @@ function bindUI() {
   $('#tl-play').onclick = togglePlay;
   $('#hb-back').onclick = exitHistory;
   for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { TOUCHED = Date.now(); }, true);
+  for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'resize']) addEventListener(ev, wake, { capture: true, passive: true });
+  setInterval(() => { if (!document.hidden && STARTED_LOOP && !RAF) { const n = performance.now(); markSeen(n); tickCalls(n); if (WDIRTY) refreshWall(n); } }, 1000);
   setInterval(() => { const n = nowView(); $$('[data-since]').forEach(s => { const t = (s.dataset.sp ? fmtSpan : fmtDur)(n - +s.dataset.since), x = s.firstChild; if (x && x.nodeType === 3) { if (x.data !== t) x.data = t; } else s.textContent = t; }); }, 1000);
 }
 
@@ -478,27 +481,35 @@ function paintBack(dt, now) {
   B.moving = stepVis(dt, now);
   if (B.moving || edgesDirty) { applyVis(); renderEdges(); edgesDirty = false; }
 }
-let LAST = performance.now(), MMAT = 0;
+let LAST = performance.now(), MMAT = 0, RAF = 0, STARTED_LOOP = false;
+function wake() { if (!RAF && STARTED_LOOP) { LAST = performance.now(); RAF = requestAnimationFrame(frame); } }
+function matesBusy(now) {
+  if (SPEED > 0 && !LIVE && !CALM) return true;
+  for (const id in BOARDS) { const b = BOARDS[id]; if (!b.shown) continue; for (const a in b.mates) { const m = b.mates[a]; if (m.hop || (m.react && m.react.until > now) || (m.st === 'run' && SPEED > 0)) return true; } }
+  return false;
+}
 function frame(now) {
+  RAF = 0; STARTED_LOOP = true;
   const dt = Math.min(80, now - LAST); LAST = now;
   tickSim(dt, now);
   const still = MODE === 'board' && isRan(B);
-  let budget = 1;   // 每帧最多重画一个后台看板，别挤掉动画
+  let budget = 1, backBusy = false;
   for (const id in BOARDS) {
     const b = BOARDS[id]; if (b === B) continue;
     b.acc += dt;
     if (b.acc > 150) { const d = b.acc; b.acc = 0; if (!still) inBoard(b, () => tickSim(d, now)); }
-    if (b.shown && (b.moving || (b.needSync && budget-- > 0 && !(camAnim && camAnim.hop)))) inBoard(b, () => paintBack(dt, now));
+    if (b.shown && (b.moving || (b.needSync && budget-- > 0 && !(camAnim && camAnim.hop)))) { inBoard(b, () => paintBack(dt, now)); if (b.moving || b.needSync) backBusy = true; }
   }
   stepDrag(dt, now);
-  if (camAnim) stepCam(now); else if (LAB.length) landLabels();   // 飞到一半被你打断，标题也要回来
-  if (stepTiles(dt)) { if (MODE === 'wall') camFromU(); else uFromCam(); paintCam(); }
+  if (camAnim) stepCam(now); else if (LAB.length) landLabels();
+  const tilesMv = stepTiles(dt);
+  if (tilesMv) { if (MODE === 'wall') camFromU(); else uFromCam(); paintCam(); }
   if (EDIT && CAM.z < 0.45 && !camAnim) commitEdit();
   if (needSync && !PRESS && !(camAnim && camAnim.hop)) renderAll();
-  if (needLayout && !needSync) relayout();   // 卡片有增减时等 renderAll 一起排
-  // 正在改或正在评论的卡，别的卡再怎么变高变矮，它在屏幕上都不动
-  const hid = EDIT ? EDIT.id : POP && POP.anchor.card, h0 = hid && VIS[hid] ? { ...VIS[hid] } : null;
-  if (stepVis(dt, now) || edgesDirty) {
+  if (needLayout && !needSync) relayout();
+  const hid = EDIT ? EDIT.id : POP && POP.anchor.card, h0 = hid && VIS[hid] ? { x: VIS[hid].x, y: VIS[hid].y } : null;
+  const visMv = stepVis(dt, now);
+  if (visMv || edgesDirty) {
     if (h0 && VIS[hid] && !camAnim && !DRAG && (VIS[hid].x !== h0.x || VIS[hid].y !== h0.y)) { CAM.x -= (VIS[hid].x - h0.x) * CAM.z; CAM.y -= (VIS[hid].y - h0.y) * CAM.z; applyCam(true); }
     applyVis(); renderEdges(); edgesDirty = false; minimapDirty = true;
   }
@@ -508,5 +519,311 @@ function frame(now) {
   if (POP) placePop();
   placeToolbar();
   if (minimapDirty && MODE === 'board' && !LENS && now - MMAT > 70) { minimapDirty = false; MMAT = now; drawMinimap(); }
-  requestAnimationFrame(frame);
+  // 智能休眠：无动画、无拖拽、无待处理重画且模拟暂停时停止 60fps 空转
+  if (!READY || camAnim || backBusy || tilesMv || visMv || DRAG || TD || needSync || needLayout || edgesDirty || WDIRTY || minimapDirty || LAB.length || matesBusy(now)) {
+    RAF = requestAnimationFrame(frame);
+  }
 }
+
+/* --- 09b-drag.js --- */
+/* =========================================================
+   拖动：拖一张卡，就是下一句指令。便签不算，它想放哪就放哪，见 09c。
+   位置本身对 agent 没有意义，所以不能随手乱放：能放的地方会亮，手边写着放下会怎样，放不下就回到原处。
+   一张卡在自己那行里是改先后，拖到别人那行是换人；在另一张卡上停一下，是让两张卡有关系。
+   拖得出来的事，菜单和键盘也都能做
+   ========================================================= */
+const canDrag = c => !!c && live() && !locked(c.id) && (['note', 'constraint', 'result'].includes(c.kind) || isTask(c) || (c.kind === 'decision' && c.status !== 'superseded'));
+const DWELL = 460;                                    // 在一张卡上停这么久，才当成是要和它建立关系
+const TRAY = { park: ['park', '搁置'], send: ['send', '其他看板'], del: ['trash', '删除'] };
+let HOLD = 0;                                         // 触屏：按住不动才拿起来，不然就是在滑动画布
+const inkVar = c => c.kind === 'plan' ? '--con' : kindVar(c);
+
+function startDrag() {
+  const d = DRAG, c = S.cards[d.id], el = EL[d.id]; if (!c || !el) { DRAG = null; return; } if (c.kind === 'note') return startFree();
+  d.moved = true; d.t = performance.now(); SEL = null; HOV = null; clearTimeout(HOVT); clearTimeout(HOLD); tipHide(); closePop(); renderToolbar(); edgesDirty = true;
+  try { vp().setPointerCapture(d.pid); } catch (e) { /* 手指已经抬起来了 */ }
+  if (d.touch && navigator.vibrate) navigator.vibrate(12);
+  el.classList.add('lifted'); el._cls = '';
+  const G = $('#dragger'), T = $('#tray'), r = el.getBoundingClientRect(), many = Object.keys(BOARDS).length > 1;
+  G.innerHTML = `<div class="dg-c" style="--acc:var(${inkVar(c)})">${icon(kindInfo(c)[0])}<b>${esc(shortT(c.title || oneLine(c.text, 24), 18))}</b></div><div class="dg-s" hidden><b></b><small></small></div>`; G.hidden = false; placeDrag();
+  T.innerHTML = [openTask(c) && !c.parked && 'park', many && 'send', 'del'].filter(Boolean).map(k => `<div data-tray="${k}">${icon(TRAY[k][0])}<span>${TRAY[k][1]}</span></div>`).join(''); T.hidden = false;
+  $('#app').classList.add('dragging'); $('#app').classList.toggle('to-card', !openTask(c));
+  // 哪里能放，先亮出来
+  if (openTask(c)) for (const a of AGENT_IDS) FEL[a].el.classList.add('can');
+  if (!openTask(c)) for (const id in EL) if (V.cards[id] && openTask(V.cards[id])) EL[id].classList.add('can');
+  if (!CALM) $('.dg-c', G).animate([{ transform: `translate(${(r.left - d.cx).toFixed(0)}px,${(r.top - d.cy).toFixed(0)}px) scale(${clamp(r.width / 180, 0.6, 1.8).toFixed(2)})`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 170, easing: 'cubic-bezier(.2,.9,.3,1)' });
+  aimNow();
+}
+const placeDrag = () => { const d = DRAG, w = innerWidth, G = $('#dragger'); G.style.transform = `translate(${d.cx}px,${d.cy}px)`; G.classList.toggle('flip', d.cx > w - 300); G.classList.toggle('up', d.cy > innerHeight - 170); };
+
+/* ---------- 放在这里会怎样 ---------- */
+function aimAt(cx, cy) {
+  const d = DRAG, c = S.cards[d.id], hit = document.elementsFromPoint(cx, cy).filter(x => !x.closest('.mate')), on = s => hit.map(x => x.closest(s)).find(Boolean), tr = on('[data-tray]');
+  if (tr) { const k = tr.dataset.tray; return { k, el: tr, t: { park: '搁置，暂不执行', send: '移动到其他看板', del: '删除此卡片' }[k], d: k === 'park' && (c.steps || []).some(s => s.s === 'done') ? '保留已完成的步骤' : k === 'del' ? '可撤销' : '' }; }
+  if (on('#drawer')) return DTAB === 'chat' ? { k: 'chat', t: '就此卡片提问', d: '添加到对话' } : { k: 'no', t: '松开后返回原位' };
+  const back = { k: 'no', t: '松开后返回原位' }; if (!hit[0] || !hit[0].closest('#viewport') || hit[0].closest('#palette, #zoombar, #timeline, #minimap, #tray')) return back;
+  const p = worldOf(cx, cy), el = hit.map(x => x.closest('.card')).find(x => x && !x.classList.contains('lifted')), T = el && S.cards[el.dataset.id];
+  if (c.kind === 'constraint' && p.x > ANCHOR.x && p.x < ANCHOR.x + ANCHOR.w && p.y > 0 && p.y < ANCHOR_H) return ruleAim(c, p.y) || back;
+  if (!openTask(c)) return T ? relAim(c, T) || back : { ...back, d: ['decision', 'constraint'].includes(c.kind) ? '拖到任务上，可设为执行依据' : '拖到任务上，可设为参考' };
+  const k = p.x >= LX && p.x <= LX + FRAME_W ? AGENT_IDS.find(a => p.y >= LB[a].y && p.y <= LB[a].y + LB[a].h) : null, line = k && orderAim(c, k, p.x), rel = T && relAim(c, T);
+  if (!line || !rel) return rel || line || back;
+  if (!d.over || d.over.id !== T.id) d.over = { id: T.id, t: performance.now() };
+  return performance.now() - d.over.t > DWELL ? rel : { ...line, wait: T.id };
+}
+/* 排进某一行：只在还没开始的任务之间排，前面做完的、正在做的不动 */
+function orderAim(c, k, x) {
+  const own = agentOf(c) === k, q = S.lanes[k].filter(y => y !== c.id && S.cards[y].kind === 'plan' && !S.cards[y].parked), F = B.fl.flow[k], z = F.find(it => it.type === 'z'); let before = null, bx = z && POS[z.id] ? POS[z.id].x - GAP / 2 : TILE[k].x - GAP / 2;
+  for (const it of F) { const ids = it.k === 'card' ? [it.id] : it.ids; if (it.id === c.id || it.k === 'grip' || !q.includes(ids[0])) continue; const P = POS[it.id]; if (x < P.x + P.w / 2) { before = ids[0]; bx = P.x - GAP / 2; break; } }
+  const n = before ? q.indexOf(before) + 1 : q.length + 1, w = (graphOf(S).wait[c.id] || []).find(y => q.indexOf(y) >= n - 1), bar = { x: bx, y: LB[k].y + TOP, h: clamp(LB[k].h - TOP - 34, 70, 200) };
+  const hint = w ? `需先完成「${what(S.cards[w])}」` : S.meta[k].paused ? `${nameOf(k)}已暂停，暂不执行` : !own && (c.steps || []).some(s => s.s === 'done') ? '将从中断的步骤继续' : '';
+  if (own && c.kind === 'activity') return { k: 'no', lane: k, t: c.status === 'running' ? '正在执行，无需排序' : '松开后返回原位', d: '拖到其他 agent 的工作线可转交' };
+  if (own && !c.parked) { const i = S.lanes[k].filter(y => S.cards[y].kind === 'plan' && !S.cards[y].parked).indexOf(c.id); if (i === n - 1) return { k: 'no', lane: k, t: '位置未变' }; }
+  return own ? { k: 'order', lane: k, before, bar, t: c.parked ? `恢复，排在第 ${n} 位` : n === 1 ? '排为下一项' : `排至第 ${n} 位`, d: hint } : { k: 'give', lane: k, before, bar, t: `转交给${nameOf(k)}，${n === 1 ? '排为下一项' : `排在第 ${n} 位`}`, d: hint };
+}
+/* 约束排前后：靠前的 agent 先看 */
+function ruleAim(c, y) {
+  const q = S.lanes.anchor.filter(x => x !== c.id && S.cards[x].kind === 'constraint'), all = S.lanes.anchor.filter(x => S.cards[x].kind === 'constraint'); if (!q.length) return null;
+  const vis = B.fl.flow.anchor.filter(it => it.k === 'card' && q.includes(it.id)), hit = vis.find(it => y < POS[it.id].y + nh(it.id) / 2), n = hit ? q.indexOf(hit.id) : vis.length ? q.indexOf(last(vis).id) + 1 : 0, P = hit ? POS[hit.id] : vis.length ? POS[last(vis).id] : null;
+  if (!P || all.indexOf(c.id) === n) return { k: 'no', t: '位置未变' };
+  return { k: 'order', lane: 'anchor', before: hit ? hit.id : null, after: hit ? null : last(vis).id, bar: { x: P.x, y: hit ? P.y - ANCHOR.gap / 2 : P.y + nh(last(vis).id) + ANCHOR.gap / 2, w: P.w }, t: `排至第 ${n + 1} 条`, d: '靠前的优先读取' };
+}
+/* 放到一张卡上：两张卡从此有关系 */
+function relAim(c, T) {
+  const g = graphOf(S), near = [...(g.up[c.id] || []), ...(g.down[c.id] || [])].some(x => x.id === T.id);
+  if (openTask(c)) {
+    if (openTask(T) || isAsk(T)) {
+      if ((g.wait[c.id] || []).includes(T.id)) return { k: 'no', to: T.id, t: '已设为前置' };
+      if (reaches(S, T.id, c.id)) return { k: 'no', bad: 1, to: T.id, t: '无法关联：将形成循环依赖', d: `「${what(T)}」依赖此卡片` };
+      return { k: 'wait', to: T.id, t: `待「${what(T)}」${isAsk(T) ? '决策' : '完成'}后执行` };
+    }
+    if (['goal', 'assumption'].includes(T.kind) || T.status === 'superseded') return null;
+    return near ? { k: 'no', to: T.id, t: '已设为参考' } : { k: 'use', to: T.id, t: `执行时参考「${what(T)}」` };
+  }
+  if (!openTask(T)) return null;
+  const law = ['decision', 'constraint'].includes(c.kind);
+  return near ? { k: 'no', to: T.id, t: law ? '已设为执行依据' : '已设为参考' } : { k: 'ref', to: T.id, t: `「${what(T)}」将${law ? '据此执行' : '参考此项'}`, d: agentOf(T) ? `${nameOf(agentOf(T))}将读取` : '' };
+}
+/* 把“会怎样”画出来：手边一句话，落点亮起来 */
+function aimNow() {
+  const d = DRAG; if (!d || !d.moved) return; const a = aimAt(d.cx, d.cy), was = d.aim; d.aim = a;
+  const key = a.k + (a.to || '') + (a.lane || '') + (a.before || '') + (a.after || '') + a.t + (a.d || '') + (a.wait || ''); if (d.key === key) return; d.key = key;
+  for (const s of ['aim', 'near', 'nope']) for (const x of $$('.' + s, B.dom.el).concat($$('#tray .aim'))) x.classList.remove(s);
+  if (a.to && EL[a.to]) EL[a.to].classList.add(a.k === 'no' ? 'nope' : 'aim'); if (a.wait && EL[a.wait]) EL[a.wait].classList.add('near'); if (a.el) a.el.classList.add('aim');
+  for (const k of ALL_LANES) FEL[k].el.classList.toggle('over', a.lane === k && a.k !== 'no' && a.k !== 'turn');
+  let ins = B.dom.ins; if (!ins) { ins = B.dom.ins = document.createElement('i'); ins.className = 'ins'; B.dom.cards.append(ins); } ins.hidden = !a.bar;
+  if (a.bar) ins.style.cssText = a.bar.w ? `left:${a.bar.x}px;top:${a.bar.y - 3}px;width:${a.bar.w}px;height:6px` : `left:${a.bar.x - 3}px;top:${a.bar.y}px;width:6px;height:${a.bar.h}px`;
+  const G = $('#dragger'), s = $('.dg-s', G); s.hidden = false; $('b', s).textContent = a.t; $('small', s).textContent = a.d || ''; G.className = (G.className.replace(/ ?is-\w+/g, '') + ' is-' + (a.bad ? 'bad' : a.k)).trim();
+  if (was && was.k === 'no' && a.k !== 'no' && !CALM) s.animate([{ scale: '.94' }, { scale: '1' }], { duration: 140, easing: 'ease-out' });
+}
+/* 每一帧：靠近边缘自动滚；停在卡上够久了，换成“建立关系” */
+function stepDrag(dt, now) {
+  const d = DRAG; if (!d || !d.moved) return;
+  const r = vpRect(), v = (p, a, b) => p < a + 54 ? (a + 54 - p) / 54 : p > b - 54 ? (b - 54 - p) / 54 : 0, tray = d.aim && TRAY[d.aim.k], vx = tray ? 0 : clamp(v(d.cx, r.left, r.right), -1.4, 1.4), vy = tray ? 0 : clamp(v(d.cy, r.top, r.bottom), -1.4, 1.4);
+  if ((vx || vy) && now - d.t > 350) { CAM.x += vx * dt * 0.7; CAM.y += vy * dt * 0.7; camAnim = null; applyCam(); if (!d.free) aimNow(); }
+  if (d.free) { placeFree(); return; }   // 画布自己滚、滚轮滚，便签都还在手底下
+  if (d.aim && d.aim.wait && now - d.over.t > DWELL) aimNow();
+}
+function endDrag(ok) {
+  const d = DRAG; DRAG = null; clearTimeout(HOLD); if (!d || !d.moved) return; if (d.free) return endFree(d, ok);
+  const el = EL[d.id], G = $('#dragger'), chip = $('.dg-c', G), a = d.aim;
+  $('#app').classList.remove('dragging', 'to-card'); $('#tray').hidden = true; $('#tray').textContent = ''; if (B.dom.ins) B.dom.ins.hidden = true;
+  for (const s of ['can', 'over', 'aim', 'near', 'nope']) for (const x of $$('.' + s, B.dom.el)) x.classList.remove(s);
+  if (el) { el.classList.remove('lifted'); el._cls = ''; }
+  const good = ok && a && a.k !== 'no' && S.cards[d.id];
+  if (chip && !CALM) {   // 放成了就地消失；没放成，回到原来那张卡
+    const r = el && el.getBoundingClientRect(); $('.dg-s', G).hidden = true;
+    chip.animate(good || !r ? [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.8' }] : [{ transform: 'none', opacity: 1 }, { transform: `translate(${(r.left - d.cx).toFixed(0)}px,${(r.top - d.cy).toFixed(0)}px)`, opacity: 0 }], { duration: good ? 130 : 200, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }).onfinish = () => { if (!DRAG) G.hidden = true; };
+  } else G.hidden = true;
+  if (good) dropIt(d.id, a);
+  scheduleRender();
+}
+function dropIt(id, a) {
+  const c = S.cards[id], link = (x, y, rel) => { const e = userLink(x, y, rel); say(relLine(S, S.edges[e]), true); later(() => { flashCard(a.to); flashCard(id); }, 60); };
+  if (a.k === 'order') { if (c.parked) { const s0 = snapshot(id); act('unpark', id, { parked: null }); goTo(id, a); const s1 = snapshot(id); did('恢复', () => emit({ type: 'restore', by: 'user', ...s0 }), () => emit({ type: 'restore', by: 'user', ...s1 })); } else moveCard(id, a, '调整顺序'); say(a.t, true); }
+  if (a.k === 'give') giveTo(id, a.lane, a.before);
+  if (a.k === 'wait') link(id, a.to, '依赖');
+  if (a.k === 'use') link(a.to, id, relFor(S.cards[a.to]));
+  if (a.k === 'ref') link(id, a.to, relFor(c));
+  if (a.k === 'park') parkTask(id);
+  if (a.k === 'del') removeCard(id);
+  if (a.k === 'send') sendMenu(id, { card: id });
+  if (a.k === 'chat') { CH.ctx = [...CH.ctx.filter(x => x !== id), id].slice(-3); openChat({ ctx: CH.ctx }); }
+}
+
+/* --- 09c-free.js --- */
+/* =========================================================
+   便签：想放哪就放哪。
+   别的卡位置有含义，拖动等于下指令；便签只是贴在那里，所以不归位、不吸附，也不猜你的意思。
+   跟着指针走的时候只写这张便签自己的位置，不等整页重画；松手才记一条事件
+   ========================================================= */
+const NOTE_W = [140, 960], tenth = v => Math.round(v * 10) / 10;
+/* 叠放次序：最后动过的在上面。换算成 z-index，每十分之一秒一档，从 2026-12-01 数起 */
+const noteZ = c => c.kind === 'note' && c.free ? String(10 + clamp(Math.floor(((c.z || c.at || 0) - 17960832e5) / 100), 0, 2e9)) : '';
+/* 贴在哪条工作线的范围里，就由那个 agent 读；目标列、决策行和纸外面的，所有 agent 都读 */
+const readerAt = (x, y) => { const k = last(AGENT_IDS); return !k || x < LX - 20 || y > LB[k].y + LB[k].h + LGAP * 2 ? null : nearAgent(y); };
+const readerZh = a => a ? `将由「${nameOf(a)}」读取` : '所有 agent 均将读取';
+
+/* 直接写位置。S 里也一起改：拖到一半别处要重新排版时，它不会被拉回去；松手或取消时再还原，由事件说了算 */
+function putNote(id, x, y, w) {
+  const c = S.cards[id], el = EL[id]; if (!c || !el) return; x = tenth(x); y = tenth(y);
+  c.free = true; c.x = x; c.y = y; if (w) c.w = w;
+  const p = POS[id] || (POS[id] = { w: w || cardW(c) }), v = VIS[id] || (VIS[id] = {}); p.x = v.x = x; p.y = v.y = y; delete p.in;
+  const t = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)${el._tilt ? ' rotate(var(--tilt))' : ''}`; if (el._p !== t) { el.style.transform = t; el._p = t; }
+}
+const unput = (id, was) => { const c = S.cards[id]; if (!c) return; for (const k of ['free', 'x', 'y', 'w']) if (was[k] === undefined) delete c[k]; else c[k] = was[k]; };
+const putWas = c => ({ free: c.free, x: c.x, y: c.y, w: c.w });
+
+/* ---------- 拖动 ---------- */
+let DRAGGED = false;   // 这一下是拖，不是点：松手时手底下可能正好是个链接，别打开它
+function startFree() {
+  const d = DRAG, c = S.cards[d.id], el = EL[d.id]; if (!c || !el) { DRAG = null; return; }
+  flushNudge(); offerOff(); tipHide(); closePop(); clearTimeout(HOLD); clearTimeout(HOVT); HOV = null; camAnim = null;
+  d.moved = d.free = DRAGGED = true; d.t = performance.now(); d.was = putWas(c); d.at = { x: VIS[d.id].x, y: VIS[d.id].y, tf: el.style.transform }; d.w = c.free ? 0 : POS[d.id].w;   // 从目标列里拖出来，宽度照旧
+  d.tied = Object.values(S.edges).some(x => x.from === d.id || x.to === d.id);
+  try { vp().setPointerCapture(d.pid); } catch (e) { /* 手指已经抬起来了 */ }
+  if (d.touch && navigator.vibrate) navigator.vibrate(12);
+  el.classList.add('lifted'); el._cls = ''; $('#app').classList.add('moving'); renderToolbar(); placeFree();
+}
+function placeFree() {
+  const d = DRAG, p = worldOf(d.cx, d.cy); if (!!d.alt !== !!d.twin) twinOn(d, d.alt);
+  putNote(d.id, p.x - d.gx, p.y - d.gy, d.w); if (d.tied) edgesDirty = true;
+}
+/* 按着 ⌥ 拖是复制：原来那张在原处留个样子 */
+function twinOn(d, on) {
+  if (!on) { d.twin.remove(); d.twin = null; return; }
+  const g = d.twin = EL[d.id].cloneNode(true); g.classList.remove('lifted', 'sel'); delete g.dataset.id; g.style.transform = d.at.tf; g.style.pointerEvents = 'none'; g.style.zIndex = noteZ(S.cards[d.id]); EL[d.id].before(g);
+}
+function endFree(d, ok) {
+  const id = d.id, c = S.cards[id], el = EL[id], copy = !!d.twin; $('#app').classList.remove('moving'); if (copy) { d.twin.remove(); d.twin = null; }
+  if (el) { el.classList.remove('lifted'); el._cls = ''; } scheduleRender(); if (!c || !el) return;
+  const to = { x: c.x, y: c.y }, far = Math.hypot(to.x - d.at.x, to.y - d.at.y) * CAM.z; unput(id, d.was);
+  if (!ok || far < 1) { relayout(); return; }   // 取消：自己滑回原处
+  if (copy) { relayout(); el.style.transform = d.at.tf; el._p = d.at.tf; VIS[id] = { x: d.at.x, y: d.at.y }; copyNote(id, to); return; }
+  const a0 = c.agent || null, a = readerAt(to.x + POS[id].w / 2, to.y + nh(id) / 2);
+  moveCard(id, { ...to, agent: a, z: Date.now(), ...(d.w ? { w: d.w } : {}) }, '移动便签'); SEL = id;
+  if (a !== a0 && AGENT_IDS.length > 1) say(readerZh(a), true); offer(id);
+}
+/* 复制一张。给了位置就放在那里，没给就错开一点 */
+function copyNote(id, at) {
+  const c = S.cards[id], n = uid('u'), p = POS[id] || c, x = at ? at.x : tenth(p.x + 28), y = at ? at.y : tenth(p.y + 28), { v, hist, ack, by, upd, lane, suggest, ...rest } = clone(c), w = c.free ? c.w : p.w;
+  const card = { ...rest, id: n, free: true, x, y, z: Date.now(), agent: readerAt(x + p.w / 2, y + nh(id) / 2), edited: { at: Date.now(), fields: ['new'] } }; if (w) card.w = w; else delete card.w;
+  emit({ type: 'place', by: 'user', card }); let snap = null;
+  did('复制便签', () => { snap = snapshot(n); emit({ type: 'remove', by: 'user', id: n }); }, () => emit({ type: 'restore', by: 'user', ...snap }));
+  SEL = n; renderAll(); if (at && EL[n]) EL[n].getAnimations().forEach(x => x.finish()); say('已复制', true); return n;   // 是拖出来的那张，已经在手底下了，不再冒一次
+}
+function noteTop(id) { const c = S.cards[id]; if (!c || !c.free) return; moveCard(id, { ...placeNow(id), z: Date.now() }, '置于顶层'); say('已置于顶层', true); }
+
+/* ---------- 方向键微调：一口气按的几下，算一次 ---------- */
+let NUDGE = null;
+function nudgeNote(id, dx, dy) {
+  const c = S.cards[id], p = POS[id]; if (!c || !p) return; if (NUDGE && NUDGE.id !== id) flushNudge(); offerOff();
+  const n = NUDGE || (NUDGE = { id, b: B, was: putWas(c), w: c.free ? 0 : p.w, x: p.x, y: p.y }); n.x = tenth(n.x + dx); n.y = tenth(n.y + dy); putNote(id, n.x, n.y, n.w); if (LINES || HOV) edgesDirty = true;
+  clearTimeout(n.tm); n.tm = setTimeout(flushNudge, 700);
+}
+function flushNudge() {
+  const n = NUDGE; if (!n) return; NUDGE = null; clearTimeout(n.tm); if (BOARDS[n.b.id] !== n.b) return;
+  inBoard(n.b, () => { if (!S.cards[n.id]) return; unput(n.id, n.was); moveCard(n.id, { x: n.x, y: n.y, agent: readerAt(n.x + POS[n.id].w / 2, n.y + nh(n.id) / 2), ...(n.w ? { w: n.w } : {}) }, '移动便签'); });
+}
+
+/* ---------- 改宽：右下角的手柄。高度跟着内容走 ---------- */
+let RZ = null, NHOV = [];   // 正在改宽的；鼠标指着哪块看板的哪张便签
+function placeGrip() {
+  const g = $('#nrz'), fit = id => { const c = id && S.cards[id]; return c && c.kind === 'note' && c.free ? id : null; }, on = live() && MODE === 'board' && !LENS && !EDIT && !TOUR && !(DRAG && DRAG.moved) && CAM.z >= 0.45, id = on ? RZ ? RZ.id : NHOV[0] === B && fit(NHOV[1]) || fit(SEL) : null, b = id && anchorRect({ card: id });
+  if (g.hidden !== !b) g.hidden = !b; if (!b) return; g._id = id;
+  const t = `translate(${(b.x + b.w).toFixed(1)}px,${(b.y + b.h).toFixed(1)}px)`; if (g._t !== t) { g.style.transform = t; g._t = t; }
+}
+function widen(id, w) {
+  const c = S.cards[id], el = EL[id]; if (!c || !el) return; if (w) c.w = w; else delete c.w; w = cardW(c);
+  if (el._w !== w) { el.style.width = w + 'px'; el._w = w; POS[id].w = w; measure([id]); edgesDirty = true; }
+}
+function gripStart(e) {
+  const id = $('#nrz')._id, c = S.cards[id]; if (!c || e.button) return; e.preventDefault(); e.stopPropagation(); flushNudge(); offerOff(); closePop(); tipHide();
+  RZ = { id, sx: e.clientX, w0: POS[id].w, was: putWas(c), t: performance.now() }; PRESS = performance.now(); e.currentTarget.setPointerCapture(e.pointerId); $('#app').classList.add('sizing');
+}
+function gripMove(e) { if (!RZ) return; const w = clamp(Math.round(RZ.w0 + (e.clientX - RZ.sx) / CAM.z), ...NOTE_W); if (w !== RZ.w) { RZ.w = w; widen(RZ.id, w); } }
+function gripEnd(ok) {
+  const z = RZ; if (!z) return; RZ = null; $('#app').classList.remove('sizing'); setTimeout(() => { PRESS = 0; }, 0); if (!S.cards[z.id]) return;
+  unput(z.id, z.was); if (!ok || !z.w || z.w === z.w0) { widen(z.id, z.was.w); relayout(); return; }
+  moveCard(z.id, { ...placeNow(z.id), w: z.w }, '调整宽度'); SEL = z.id;
+}
+function gripAuto() { const id = $('#nrz')._id, c = S.cards[id]; if (!c || !c.w) return; moveCard(id, { ...placeNow(id), w: null }, '恢复宽度'); say('已恢复自动宽度', true); }
+
+/* ---------- 松手后的建议：压在一张卡或一个“＋”上，可能是想附加、想转成任务。只问一句，不替你做 ---------- */
+let OFFER = null;
+function offer(id) {
+  offerOff(); const c = S.cards[id], n = box(id); if (!c || !n || !(c.text || (c.media || []).length)) return;
+  const lap = b => Math.max(0, Math.min(n.x + n.w, b.x + b.w) - Math.max(n.x, b.x)) * Math.max(0, Math.min(n.y + n.h, b.y + b.h) - Math.max(n.y, b.y)) / Math.min(n.w * n.h, b.w * b.h), L = [];
+  for (const x in V.cards) { if (x === id || V.cards[x].kind === 'note' || !EL[x] || B.fl.by[x]) continue; const b = box(x), k = b ? lap(b) : 0; if (k >= 0.5) L.push({ k, to: x }); }
+  if (c.text) for (const a of ALL_LANES) if (!FEL[a].tile.hidden) { const k = lap(TILE[a]); if (k >= 0.5) L.push({ k, lane: a, kind: LANE_DEF[a].kind }); }
+  const near = boardAt(toU((n.x + n.w / 2) * CAM.z + CAM.x, (n.y + n.h / 2) * CAM.z + CAM.y)), o = near && near !== B ? { away: near } : L.sort((p, q) => q.k - p.k)[0]; if (!o) return; const T = o.to && S.cards[o.to], who = T && agentOf(T);   // 整张都到旁边那块看板上了，问的是要不要归过去
+  const t = o.away ? `移动到「${near.name}」` : T ? `附加到「${what(T)}」` : { plan: `转为「${nameOf(o.lane)}」的任务`, decision: '转为决策', constraint: '转为约束' }[o.kind], why = o.away ? '便签将归入该看板' : T ? who ? `${nameOf(who)}执行时将读取` : '显示在该卡片中' : '便签将移入该工作线';
+  OFFER = { ...o, id, b: B }; const el = $('#nsg'); el.innerHTML = `<button title="${esc(t)}" data-why="${esc(why)}">${icon(o.away ? 'send' : T ? 'mind' : { plan: 'task', decision: 'decision', constraint: 'constraint' }[o.kind])}<span>${esc(t)}</span></button>`; el.hidden = false; el._t = ''; placeOffer();
+  if (!CALM) el.animate([{ opacity: 0, translate: '0 -4px' }, { opacity: 1, translate: '0 0' }], { duration: 160, easing: 'ease-out' }); offerWait(5200);
+}
+const offerWait = ms => { if (!OFFER) return; clearTimeout(OFFER.tm); if (ms) OFFER.tm = setTimeout(() => offerOff(true), ms); };
+function offerOff(slow) {
+  const o = OFFER, el = $('#nsg'); if (!o) return; OFFER = null; clearTimeout(o.tm); if (!slow || CALM) { el.hidden = true; return; }
+  el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }); setTimeout(() => { el.getAnimations().forEach(x => x.cancel()); if (!OFFER) el.hidden = true; }, 180);
+}
+function offerDo() { const o = OFFER; offerOff(); if (!o || !S.cards[o.id] || !live()) return; if (SEL === o.id) SEL = null; if (o.away) sendCard(o.id, o.away); else if (o.to) { if (S.cards[o.to]) stickNote(o.id, o.to); } else convertNote(o.id, o.kind, o.lane); }
+function placeOffer() {
+  if (!OFFER) return; const b = box(OFFER.id), el = $('#nsg'); if (!b || OFFER.b !== B || LENS || MODE !== 'board' || (DRAG && DRAG.moved)) { offerOff(); return; }
+  const r = vpRect(), w = el.offsetWidth, h = el.offsetHeight, x = clamp((b.x + b.w / 2) * CAM.z + CAM.x - w / 2, 8, Math.max(8, r.width - w - 8)); let y = (b.y + b.h) * CAM.z + CAM.y + 12; if (y + h > r.height - 72) y = clamp(b.y * CAM.z + CAM.y - h - 68, 8, r.height - h - 72);
+  const t = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; if (el._t !== t) { el.style.transform = t; el._t = t; }
+}
+
+/* ---------- 双击：以指针为中心放大 ---------- */
+/* 比 ⌘+ 走得远：全貌 → 看得清 → 看得细，再双击回到全貌。指针下面的那一点不动 */
+const ZSTOP = [1, 2];
+function zoomInAt(cx, cy, out) {
+  if (!STARTED || LENS) return; const r = vpRect(), px = cx - r.left, py = cy - r.top;
+  if (MODE === 'wall') { const p = toU(px, py); if (!out) switchTo(boardAt(p) || nearest(p), { fit: true }); return; }
+  const a = camAnim && !camAnim.wall ? camAnim.t : CAM, f = fitCam(), z = out ? ZSTOP.filter(s => s < a.z / 1.15).pop() : ZSTOP.find(s => s > a.z * 1.15);
+  if (out && a.z <= f.z * 1.04) { goWall(); return; } if (!z || (out && z < f.z * 1.12)) { flyTo(f, 320); return; }
+  flyTo({ z, x: px - (px - a.x) / a.z * z, y: py - (py - a.y) / a.z * z }, 240, { zoom: true });
+}
+
+/* ---------- 新建：右键、按 N、从左边拖出来 ---------- */
+/* pt 是看板坐标，不给就在视野中间。带了文字就直接贴上，不带就打开来写 */
+function newNoteAt(pt, text) {
+  if (!live() || MODE === 'wall') return null; if (!text) { newCard('note', pt || {}); return null; }
+  const id = uid('u'), r = vpRect(), x = tenth((pt ? pt.x : (r.width / 2 - CAM.x) / CAM.z) - 113), y = tenth((pt ? pt.y : (r.height * 0.42 - CAM.y) / CAM.z) - 30); let snap = null;
+  emit({ type: 'place', by: 'user', card: { id, kind: 'note', free: true, x, y, z: Date.now(), text, short: shortT(mdPlain(text), 12), agent: readerAt(x + 113, y + 30), edited: { at: Date.now(), fields: ['new'] } } });
+  did('新建便签', () => { snap = snapshot(id); emit({ type: 'remove', by: 'user', id }); }, () => emit({ type: 'restore', by: 'user', ...snap })); SEL = id; say('已添加', true); return id;
+}
+const noteSpot = () => PTR && MODE === 'board' ? { x: (PTR.x - CAM.x) / CAM.z, y: (PTR.y - CAM.y) / CAM.z } : null;
+/* 选文件。o 是 { id } 加进这张，或 { x, y } 在那里新建 */
+function pickMedia(o) {
+  const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.onchange = () => { if (i.files.length) addMedia([...i.files], o); }; i.click();
+}
+/* 菜单里的“粘贴”。网页自己读剪贴板要先得到允许；读不到就请用户按 ⌘V，那条路一直通 */
+async function pasteAt(pt) {
+  const files = []; let text = '';
+  try {
+    if (HOSTED) { const p = await claude.use('paste'); if (!p) throw 0; const r = await p.read(); if (r.image) files.push(new File([r.image], '粘贴的图片.png', { type: r.image.type || 'image/png' })); else text = r.text || ''; }
+    else for (const it of await navigator.clipboard.read()) { const m = it.types.find(t => t.startsWith('image/')); if (m) files.push(new File([await it.getType(m)], '粘贴的图片.' + m.slice(6).replace(/\+.*/, ''), { type: m })); else if (it.types.includes('text/plain')) text = await (await it.getType('text/plain')).text(); }
+  } catch (e) { say(e && e.code === 'empty' ? '剪贴板为空' : `无法读取剪贴板，请使用 ${/Mac|iP/.test(navigator.platform) ? '⌘V' : 'Ctrl+V'} 粘贴`); return; }
+  if (files.length) addMedia(files, { x: pt.x, y: pt.y }); else if (text.trim()) newNoteAt(pt, text.trim()); else say('剪贴板为空');
+}
+/* 左边的“便签”按住拖出来：手里先拿着一张空的，放下就在那里写 */
+function bindFree() {
+  const b = $('#palette [data-new=note]'), g = $('#nrz'), s = $('#nsg'); let last1 = 0;
+  b.addEventListener('pointerdown', e => {
+    if (e.button || !live()) return; const sx = e.clientX, sy = e.clientY, id = e.pointerId; let el = null;
+    const mv = ev => { if (!el) { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return; tipHide(); closePop(); el = document.createElement('i'); el.className = 'nt-ghost'; el.style.cssText = `width:${226 * CAM.z}px;height:${92 * CAM.z}px;border-radius:${13 * CAM.z}px`; document.body.append(el); $('#app').classList.add('moving'); } el.style.transform = `translate(${ev.clientX - 113 * CAM.z}px,${ev.clientY - 30 * CAM.z}px)`; };
+    const up = ev => { b.removeEventListener('pointermove', mv); b.removeEventListener('pointerup', up); b.removeEventListener('pointercancel', up); removeEventListener('keydown', esc1, true); if (!el) return; el.remove(); last1 = performance.now(); $('#app').classList.remove('moving'); const t = document.elementFromPoint(ev.clientX, ev.clientY); if (ev.type === 'pointerup' && t && t.closest('#viewport') && !t.closest('#palette, #zoombar, #timeline, #minimap')) newNoteAt(worldOf(ev.clientX, ev.clientY)); };
+    const esc1 = ev => { if (ev.key === 'Escape' && el) { ev.preventDefault(); ev.stopPropagation(); up({ type: 'cancel', clientX: 0, clientY: 0 }); } };
+    b.setPointerCapture(id); b.addEventListener('pointermove', mv); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); addEventListener('keydown', esc1, true);
+  });
+  b.addEventListener('click', e => { if (performance.now() - last1 < 400) { e.stopPropagation(); e.preventDefault(); } }, true);   // 刚拖完，松手那一下不算点击
+  g.addEventListener('pointerdown', gripStart); g.addEventListener('pointermove', gripMove); g.addEventListener('pointerup', () => gripEnd(true)); g.addEventListener('pointercancel', () => gripEnd(false)); g.addEventListener('dblclick', gripAuto);
+  addEventListener('pointerdown', () => { DRAGGED = false; }, true);
+  addEventListener('click', e => { if (DRAGGED && e.detail && e.target.closest && e.target.closest('#viewport')) { e.stopPropagation(); e.preventDefault(); } DRAGGED = false; }, true);   // 键盘按出来的 detail 是 0，照常放行
+  vp().addEventListener('dragstart', e => e.preventDefault());   // 图片和链接自带的那种拖动会把指针抢走
+  addEventListener('pagehide', flushNudge, true);
+  s.addEventListener('click', offerDo); s.addEventListener('pointerenter', () => offerWait(0)); s.addEventListener('pointerleave', () => offerWait(1800));
+}
+
+/* ---------- 颜色 ---------- */
+const tonesHTML = c => `<div class="nt-tones">${N_TONES.map(([k, t]) => `<button data-ntone="${k}" class="${(c.tone || '') === k ? 'on' : ''}" title="${t}" aria-label="${t}"></button>`).join('')}</div>`;
+const toneTo = (id, k) => { if (S.cards[id]) noteTone(id, k || ''); };

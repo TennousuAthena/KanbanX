@@ -60,7 +60,7 @@ const YOU1 = /用户(?=(?:自己|本人|明确|特意|明天|后天|这次|在[^
 /* 这块看板说的“用户”是不是另有其人（顾客、访客、注册的人） */
 const ENDU = /(?:真实|新版|旧版|新|老|注册|活跃|测试|下单|名|位|个|每个)用户|用户(?:数|量|级|ID|画像|下单|访问|点击|留存|体验)|访客|顾客|客户/, endUsers = () => Object.values(S.cards).some(c => ENDU.test([c.title, c.body, c.why, c.look, c.doneLine].join(' ')));
 /* 只写事情，不说他没做什么：“你没说要不要留”写成“需求中未说明要不要留”，“你还没回复”写成“尚未回复” */
-const FAIR = s => s.replace(/你(?:并|也|都)?(?:没有?|未|并未|尚未)(?:明确|具体)?(说明|说清楚?|说过?|提到|提及|指定|明确|要求)/g, (m, v) => '需求中未' + (/^说/.test(v) ? '说明' : v)).replace(/你(?:还|仍|也|一直|至今|迟迟)?(?:没有?|未|尚未)(提供|给出|回复|答复|确认|选择|决定|查看)/g, (m, v) => '尚未' + v);
+const FAIR = s => s.replace(/你+(?:还|仍|也|都|一直|至今|迟迟)?(?:并|也|都)?(?:没有?|未|并未|尚未)(?:明确|具体)?(说明|说清楚?|说过?|提到|提及|指定|明确|要求)/g, (m, v) => '需求中未' + (/^说/.test(v) ? '说明' : v)).replace(/你+(?:还|仍|也|都|一直|至今|迟迟)?(?:并|也|都)?(?:没有?|未|并未|尚未)(提供|给出|回复|答复|确认|选择|决定|查看)/g, (m, v) => '尚未' + v);
 /* 说的是他不会什么、忘了什么：约束的理由里直接不要，别处请 agent 改 */
 const ABOUT = /你(?:已|也|都)?(?:明确|多次)?(?:表示|说过?|提到|反映)?(?:自己)?(?:并?不(?:会|懂|熟悉|了解|擅长)|没(?:有)?(?:时间|空|精力|注意|留意)|忘(?:了|记)|(?:一直|迟迟|至今|仍|还)(?:没|未))/, cause = s => { const t = plainRule(youAll(s, 600)); return ABOUT.test(t) && wide(t) <= 40 ? '' : t; };
 const you = (s, n = 1200) => endUsers() || ENDU.test(str(s, n)) ? FAIR(str(s, n).replace(YOU1, '你')) : FAIR(youAll(s, n).replace(/用户(?=(?:还|仍|也|一直|至今|迟迟)?(?:没有?|未|尚未)(?:提供|给出|回复|答复|确认|选择|决定|查看|说明|提到|指定))/g, '你')), HE = /(^|[，。；、\n])(?:他|她|TA)(?=(?:自己|也|还|明确|只|又)*(?:不会|不想|说|要|想|能|没|得|明天|后天|周.))/g, youAll = (s, n = 1200) => { const a = str(s, n), b = a.replace(YOU2, '你'); return FAIR(b === a ? a : b.replace(HE, '$1你').replace(/(由|给|让|请|问|等|跟|替|帮)(?:他|她|TA)(?!们)/g, '$1你')); };   // 换成“你”之后，同一段里开头的“他”说的也是你
@@ -352,7 +352,7 @@ HOST.online = () => false; HOST.file = () => null; HOST.media = () => null; HOST
 HOST.board = (def, log) => { const b = makeBoard({ story: 'free', ...def, log: log || null }); return b.id; };
 HOST.drop = id => { delete BOARDS[id]; for (const p of PROJECTS) p.boards = p.boards.filter(x => x !== id); };
 HOST.projects = list => { PROJECTS = list.map(p => ({ ...p, boards: p.boards.filter(id => BOARDS[id]) })); };
-HOST.agents = (id, agents) => { const b = BOARDS[id]; inBoard(b, () => { b.agents = agents; ({ ACTORS, AGENT_IDS, LANE_KEYS, ALL_LANES, LANE_DEF } = laneSetup(agents)); S = V = project(LOG.length - 1); AS = { n: -1, m: {} }; }); };
+HOST.agents = (id, agents) => { const b = BOARDS[id]; inBoard(b, () => { b.agents = agents; ({ ACTORS, AGENT_IDS, LANE_KEYS, ALL_LANES, LANE_DEF } = laneSetup(agents)); S = V = LOG.length ? cloneState(project(LOG.length - 1)) : emptyState(); AS = { n: -1, m: {} }; }); };
 HOST.emit = (id, e) => inBoard(BOARDS[id], () => { const c = clone(e); delete c.i; emit(c); return LOG.length - 1; });
 HOST.size = id => (BOARDS[id] === B ? LOG : BOARDS[id].LOG).length;
 HOST.log = (id, from = 0) => inBoard(BOARDS[id], () => LOG.slice(from));

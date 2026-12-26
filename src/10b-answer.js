@@ -74,7 +74,6 @@ function mentions(s, q) {
 }
 const ref = (c, t) => mdLink(c, t || what(c)), refId = id => ref(S.cards[id]), srcRef = x => x.ids ? x.ids.slice(0, 2).map(refId).join('与') : x.lane ? `「${nameOf(x.lane)}」` : refId(x.id);
 const refs = ids => { const N = ids.map(id => what(S.cards[id])); return ids.map((id, i) => refId(id) + (N.filter(n => n === N[i]).length > 1 && agentOf(S.cards[id]) ? `（${nameOf(agentOf(S.cards[id]))}）` : '')).join('、'); };   // 短名一样时写上是谁的
-const cardAsk = c => ({ q: '', id: c.id });
 const DID = { goal: '目标：', constraint: '约束：', decision: '决策：', result: '提交结果：', note: '便签：', assumption: '假设：', question: '提问：', plan: '安排任务：', activity: '执行任务：' };
 /* 往前找来由，往后找牵动 */
 function trace(id, side, deep = 3, max = 7) { const g = graphOf(S), m = side ? g.down : g.up, got = new Set([id]), out = []; let cur = [id]; for (let d = 1; d <= deep && cur.length; d++) { const nx = []; for (const p of cur) for (const { e, id: x } of m[p] || []) if (!got.has(x)) { got.add(x); nx.push(x); out.push({ id: x, e, d, p }); } cur = nx; } return out.slice(0, max); }

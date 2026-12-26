@@ -7,12 +7,35 @@
    画布、待处理、评论、agent 摘要都是这串事件的投影，所以能回放、能撤销。
    ========================================================= */
 const LIVE = window.BOARD_LIVE || null;   // 由看板服务打开时才有：内容是真的 agent 放上来的，不再模拟
-const $ = (s, r = document) => r.querySelector(s);
+const _DOM = Object.create(null);
+const $id = id => _DOM[id] || (_DOM[id] = document.getElementById(id));
+const $ = (s, r = document) => (r === document && /^#[\w-]+$/.test(s)) ? $id(s.slice(1)) : r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const clone = o => (o && typeof o === 'object') ? JSON.parse(JSON.stringify(o)) : o;
-const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }, ESC_RE = /[&<>"']/;
+const esc = s => { s = String(s ?? ''); return ESC_RE.test(s) ? s.replace(/[&<>"']/g, c => ESC_MAP[c]) : s; };
+const fastClone = o => {
+  if (!o || typeof o !== 'object') return o;
+  if (Array.isArray(o)) { const a = new Array(o.length); for (let i = 0; i < o.length; i++) a[i] = fastClone(o[i]); return a; }
+  const r = {}; for (const k in o) r[k] = fastClone(o[k]); return r;
+};
+const fastSame = (a, b) => {
+  if (a === b) return true;
+  if (a == null && b == null) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a)) {
+    if (!Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!fastSame(a[i], b[i])) return false;
+    return true;
+  }
+  if (Array.isArray(b)) return false;
+  let n = 0;
+  for (const k in a) { n++; if (!(k in b) || !fastSame(a[k], b[k])) return false; }
+  for (const k in b) n--;
+  return n === 0;
+};
+const clone = fastClone;
+const same = fastSame;
 const last = a => a[a.length - 1];
 const uid = p => p + Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 5);
 const shortT = (s, n = 18) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; };
@@ -31,10 +54,13 @@ const LOAD = Date.now();
 const pad2 = n => String(n).padStart(2, '0');
 function dayAt(off, h, m) { const d = new Date(LOAD); d.setDate(d.getDate() + off); d.setHours(h, m, 0, 0); return d.getTime(); }
 const ago = mins => LOAD - mins * MIN;
-function dayDiff(t) {
-  const d = new Date(t), n = new Date();
-  return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY);
+let TODAY0 = 0;
+function today0() {
+  const n = Date.now();
+  if (n < TODAY0 || n >= TODAY0 + DAY) { const d = new Date(n); TODAY0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+  return TODAY0;
 }
+const dayDiff = t => Math.ceil((today0() - t) / DAY) || 0;
 const mmdd = t => { const d = new Date(t); return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
 const fmtClock = t => { const d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
 const fmtSec = t => fmtClock(t) + ':' + pad2(new Date(t).getSeconds());
@@ -64,7 +90,12 @@ const IC = {
   title: 'Text', text: 'Text', body: 'TextalignLeft', summaryText: 'TextalignLeft', crit: 'ClipboardTick', why: 'QuoteUp', rejected: 'CloseCircle', context: 'InfoCircle', options: 'ListSquare', steps: 'Checklist', sub: 'Note2', look: 'Star', created: 'CalendarAdd', updated: 'CalendarEdit', used: 'Stopwatch', clock: 'ClockCircle', origin: 'InboxIn', checked: 'ClipboardCheck', out: 'Text', doubt: 'AlertTriangle',
   依赖: 'Hourglass', 影响: 'Bolt', 依据: 'Book2', 产出: 'Package', 补充: 'Paperclip', 取代: 'Repeat3', 卡住: 'Forbidden2', 提醒: 'Bell', 回应: 'CommentDots',
 };
-const icon = (k, cls = '') => { const n = IC[k] || k; return `<svg class="ico${/^(Play|Pause)-f$/.test(n) ? ' med' : ''}${cls && ' ' + cls}" aria-hidden="true"><use href="#r-${n}"/></svg>`; };   // k 也可以直接写 Reicon 的名字
+const ICO_CACHE = Object.create(null);
+const icon = (k, cls = '') => {
+  const n = IC[k] || k;
+  if (!cls) return ICO_CACHE[n] || (ICO_CACHE[n] = `<svg class="ico${n === 'Play-f' || n === 'Pause-f' ? ' med' : ''}" aria-hidden="true"><use href="#r-${n}"/></svg>`);
+  return `<svg class="ico${n === 'Play-f' || n === 'Pause-f' ? ' med' : ''} ${cls}" aria-hidden="true"><use href="#r-${n}"/></svg>`;
+};
 const FILLED = {};   // 有没有填充样式，查过一次就记住
 const solid = (k, cls) => { const n = IC[k] || k; return icon((FILLED[n] ??= !!document.getElementById(`r-${n}-f`)) ? n + '-f' : n, cls); };
 /* 项目、看板起名时自动配图标；你自己选过的优先 */
@@ -93,9 +124,10 @@ function kindInfo(c) {
 const FIELD_ZH = { title: '标题', body: '说明', crit: '标准', why: '理由', rejected: '未选', context: '背景', options: '选项', steps: '步骤', sub: '备注', summary: '说明', look: '重点', text: '内容', mind: '注意', media: '附件' };
 
 /* ---------- 工作线 ---------- */
-let LANE_KEYS = [], ALL_LANES = [], LANE_DEF = {};
+let LANE_KEYS = [], ALL_LANES = [], LANE_DEF = {}, LANE_VER = 0;
 /* 一组 agent → 这个看板有哪几条工作线 */
 function laneSetup(agents) {
+  LANE_VER++;
   const ids = agents.map(a => a.id), shape = shapesFor(agents);
   return {
     AGENT_IDS: ids, LANE_KEYS: ['decision', ...ids], ALL_LANES: ['anchor', 'decision', ...ids],
@@ -115,9 +147,17 @@ let HIST = null;    // null 表示在看现在；否则是回放到的事件序�
 let SEEDING = false;
 const LISTENERS = [];
 
+const bumpRev = s => { s._rev = (s._rev || 0) + 1; };
 function emptyState() {
   const meta = {}; for (const k of ALL_LANES) meta[k] = { title: LANE_DEF[k].title, paused: false };
-  return { cards: {}, edges: {}, threads: {}, tells: {}, policy: {}, stance: null, calls: {}, crit: {}, ever: {}, names: {}, meta, lanes: Object.fromEntries(ALL_LANES.map(k => [k, []])) };
+  const s = { cards: {}, edges: {}, threads: {}, tells: {}, policy: {}, stance: null, calls: {}, crit: {}, ever: {}, names: {}, meta, lanes: Object.fromEntries(ALL_LANES.map(k => [k, []])) };
+  Object.defineProperty(s, '_rev', { value: 0, writable: true });
+  return s;
+}
+function cloneState(s) {
+  const r = fastClone(s);
+  Object.defineProperty(r, '_rev', { value: s._rev || 0, writable: true });
+  return r;
 }
 function laneRemove(s, id) { for (const k in s.lanes) { const i = s.lanes[k].indexOf(id); if (i >= 0) s.lanes[k].splice(i, 1); } }
 function laneInsert(s, lane, id, pos) {
@@ -136,19 +176,21 @@ function apply(s, e) {
   const C = s.cards[e.id];
   const touch = id => { const c = s.cards[id]; if (!c) return; if (last(c.hist) !== e.i) c.hist.push(e.i); c.v++; };
   const named = c => { s.names[c.id] = c.title || c.text || ''; };
+  const fixFree = c => { if (c.free && c.kind !== 'note') { seat(s, c); laneRemove(s, c.id); laneInsert(s, c.lane, c.id); } else if (c.free) laneRemove(s, c.id); };
   switch (e.type) {
     case 'place': {
       const c = Object.assign(clone(e.card), { by: e.by, at: e.t, upd: e.t, v: 1, hist: [e.i] });
       if (!c.agent && isTask(c) && AGENT_IDS.includes(c.lane)) c.agent = c.lane;
-      s.cards[c.id] = c; s.ever[c.id] = 1; named(c); if (c.free && c.kind !== 'note') seat(s, c);   // 只有便签能随处放
+      laneRemove(s, c.id); s.cards[c.id] = c; s.ever[c.id] = 1; named(c);
+      if (c.free && c.kind !== 'note') seat(s, c);   // 只有便签能随处放
       if (!c.free) { c.lane = laneIn(s, c.lane); if (isTask(c) && c.agent && !s.lanes[c.agent]) c.agent = c.lane; laneInsert(s, c.lane, c.id, e.pos); }
       break;
     }
-    case 'update': if (!C) break; merge(C, e.patch); C.upd = e.t; named(C); touch(e.id); break;
+    case 'update': if (!C) break; merge(C, e.patch); C.upd = e.t; named(C); fixFree(C); touch(e.id); break;
     case 'edit':
       if (!C) break;
       for (const k in e.patch) C[k] = clone(e.patch[k]);
-      C.upd = e.t; named(C);
+      C.upd = e.t; named(C); fixFree(C);
       if (e.by === 'user') { const f = Object.keys(e.patch).filter(k => FIELD_ZH[k]); if (f.length) C.edited = { at: e.t, fields: f }; }   // 只换了颜色，不用 agent 再读一遍
       touch(e.id); break;
     case 'ack': {   // agent 读到了你的改动
@@ -178,7 +220,7 @@ function apply(s, e) {
       laneRemove(s, e.id); C.free = true; C.x = e.x; C.y = e.y; for (const k of ['w', 'z']) if (e[k]) C[k] = e[k]; else if (e[k] === null) delete C[k];
       if (last(C.hist) !== e.i) C.hist.push(e.i); if (e.agent !== undefined && (e.agent || null) !== (C.agent || null)) { C.agent = e.agent; C.v++; } break;   // 内容没变就不算新的一版，免得图片跟着重画
     }
-    case 'link': if (!s.cards[e.from] || !s.cards[e.to]) break; s.edges[e.id] = { id: e.id, from: e.from, to: e.to, rel: e.rel }; touch(e.from); touch(e.to); break;
+    case 'link': if (!s.cards[e.from] || !s.cards[e.to] || e.from === e.to) break; s.edges[e.id] = { id: e.id, from: e.from, to: e.to, rel: e.rel }; touch(e.from); touch(e.to); break;
     case 'relink': {
       const x = s.edges[e.id]; if (!x) break;
       if (e.rel) x.rel = e.rel;
@@ -213,25 +255,116 @@ function apply(s, e) {
       break;
     case 'restore': {   // 回到某张卡当时的样子：撤销删除、撤销移动、撤销拍板都用它
       const c = clone(e.card);
-      c.hist = (C ? C.hist : c.hist).concat(e.i); c.v = Math.max(C ? C.v : 0, c.v || 0) + 1;
+      c.hist = (C && Array.isArray(C.hist) ? C.hist : Array.isArray(c.hist) ? c.hist : []).concat(e.i); c.v = Math.max(C ? C.v : 0, c.v || 0) + 1;
       laneRemove(s, e.id); s.cards[e.id] = c; named(c);
-      if (!e.lane && c.kind !== 'note') { seat(s, c); laneInsert(s, c.lane, e.id); }
-      if (e.lane) { c.lane = laneIn(s, e.lane); if (isTask(c) && c.agent && !s.lanes[c.agent]) c.agent = c.lane; s.lanes[c.lane].splice(clamp(e.idx, 0, s.lanes[c.lane].length), 0, e.id); }
+      if (e.lane) { c.free = false; delete c.x; delete c.y; c.lane = laneIn(s, e.lane); if (isTask(c) && c.agent && !s.lanes[c.agent]) c.agent = c.lane; s.lanes[c.lane].splice(clamp(e.idx || 0, 0, s.lanes[c.lane].length), 0, e.id); }
+      else if (c.kind !== 'note') { seat(s, c); laneInsert(s, c.lane, e.id); }
+      else { c.free = true; }
       for (const k in s.edges) if (s.edges[k].from === e.id || s.edges[k].to === e.id) delete s.edges[k];
-      for (const x of e.edges) if (s.cards[x.from] && s.cards[x.to]) { s.edges[x.id] = clone(x); touch(x.from); touch(x.to); }
+      for (const x of e.edges || []) if (s.cards[x.from] && s.cards[x.to] && x.from !== x.to) { s.edges[x.id] = clone(x); touch(x.from); touch(x.to); }
       for (const k in s.threads) if (s.threads[k].card === e.id) s.threads[k].cardGone = false;
       break;
     }
   }
+  bumpRev(s);
 }
-function project(k) { const s = emptyState(); for (let j = 0; j <= k && j < LOG.length; j++) apply(s, LOG[j]); return s; }
+let READ_VER = 0, VIS_REV = 0;
+const setRead = (id, n) => { if (READ[id] !== n) { READ[id] = n; READ_VER++; } };
+const CP_STEP = 64, WIN_MAX = 64;
+function _projCache() {
+  let c = B && B._proj;
+  if (!c || c.log !== LOG || c.lv !== LANE_VER || LOG.length < c.len) {
+    c = { log: LOG, lv: LANE_VER, len: LOG.length, cps: new Map(), win: new Map(), lastK: -1, lastS: null };
+    if (B) B._proj = c;
+  }
+  c.len = LOG.length;
+  return c;
+}
+function _putWin(c, k, s) {
+  if (c.win.size >= WIN_MAX) c.win.delete(c.win.keys().next().value);
+  c.win.set(k, s);
+}
+/* 写时复制单步推进：update/edit 等单卡事件只拷贝被改的那 1 张卡，而非整块看板 200 张卡 */
+function cowStep(s, e) {
+  const r = {
+    cards: s.cards, edges: s.edges, threads: s.threads, tells: s.tells, policy: s.policy,
+    stance: s.stance, calls: s.calls, crit: s.crit, ever: s.ever, names: s.names, meta: s.meta, lanes: s.lanes,
+  };
+  Object.defineProperty(r, '_rev', { value: s._rev || 0, writable: true });
+  const t = e.type;
+  if (t === 'update' || t === 'edit' || t === 'ack' || t === 'suggest' || t === 'suggestion' || t === 'okd') {
+    if (e.id && s.cards[e.id]) {
+      r.cards = { ...s.cards, [e.id]: fastClone(s.cards[e.id]) };
+      if (t === 'update' || t === 'edit' || t === 'suggestion') r.names = { ...s.names };
+      if (t === 'suggest') r.ever = { ...s.ever };
+      if (t === 'update' || t === 'edit') {
+        const c = s.cards[e.id];
+        if (c.free || (e.patch && 'free' in e.patch) || (e.patch && 'kind' in e.patch)) {
+          r.lanes = {}; for (const k in s.lanes) r.lanes[k] = s.lanes[k].slice();
+        }
+      }
+    }
+    apply(r, e); return r;
+  }
+  if (t === 'tell' || t === 'told') {
+    r.tells = { ...s.tells };
+    if (t === 'tell') r.ever = { ...s.ever };
+    if (e.id && s.cards[e.id]) r.cards = { ...s.cards, [e.id]: fastClone(s.cards[e.id]) };
+    else if (t === 'told' && s.tells[e.nid] && s.tells[e.nid].card && s.cards[s.tells[e.nid].card]) {
+      const cid = s.tells[e.nid].card; r.cards = { ...s.cards, [cid]: fastClone(s.cards[cid]) };
+    }
+    apply(r, e); return r;
+  }
+  if (t === 'comment' || t === 'thread') {
+    r.threads = { ...s.threads };
+    const tid = e.tid, oldT = s.threads[tid];
+    if (oldT) r.threads[tid] = fastClone(oldT);
+    const cid = e.card || (oldT && oldT.card);
+    if (cid && s.cards[cid]) r.cards = { ...s.cards, [cid]: fastClone(s.cards[cid]) };
+    apply(r, e); return r;
+  }
+  const f = cloneState(s); apply(f, e); return f;
+}
+function project(k) {
+  const hi = Math.min(k, LOG.length - 1);
+  if (hi < 0) return emptyState();
+  const c = _projCache();
+  if (hi === LOG.length - 1 && S && B && B._proj === c && c.sLen === LOG.length) return S;
+  if (c.lastK === hi && c.lastS) return c.lastS;
+  const exact = c.win.get(hi) || c.cps.get(hi);
+  if (exact) { c.lastK = hi; c.lastS = exact; return exact; }
+  // Fast path: 1-step forward scrub using copy-on-write
+  if (c.lastS && c.lastK >= 0 && c.lastK < hi && hi - c.lastK <= CP_STEP) {
+    let s = c.lastS;
+    for (let j = c.lastK + 1; j <= hi; j++) {
+      s = cowStep(s, LOG[j]);
+      if (j > 0 && j % CP_STEP === 0 && !c.cps.has(j)) c.cps.set(j, s);
+      _putWin(c, j, s);
+    }
+    c.lastK = hi; c.lastS = s; return s;
+  }
+  let start = -1, s = null;
+  const cpK = Math.floor(hi / CP_STEP) * CP_STEP;
+  for (let j = cpK; j >= 0; j -= CP_STEP) { const snap = c.cps.get(j); if (snap) { start = j; s = cloneState(snap); break; } }
+  if (!s) s = emptyState();
+  for (let j = start + 1; j <= hi; j++) {
+    s = start >= 0 ? cowStep(s, LOG[j]) : (apply(s, LOG[j]), s);
+    if (j > 0 && j % CP_STEP === 0 && !c.cps.has(j)) c.cps.set(j, start >= 0 ? s : cloneState(s));
+    if (hi - j < WIN_MAX) _putWin(c, j, start >= 0 ? s : cloneState(s));
+  }
+  c.lastK = hi; c.lastS = s;
+  return s;
+}
 function emit(e) {
   e.i = LOG.length;
   if (e.t == null) e.t = Date.now();
   LOG.push(e);
+  if (B && B._proj) { const c = B._proj; if (c.lastS === S) { c.lastK = -1; c.lastS = null; } c.win.delete(e.i); }
   apply(S, e);
+  if (B) { const c = _projCache(); c.sLen = LOG.length; if (e.i > 0 && e.i % CP_STEP === 0) c.cps.set(e.i, cloneState(S)); }
   if (HIST === null) V = S;
   for (const f of LISTENERS) f(e);
+  if (typeof wake === 'function') wake();
   return e;
 }
 /* 记下一张卡现在的样子（位置、连线一起），撤销时用 */
@@ -258,26 +391,77 @@ const act = (op, id, patch, t) => emit({ type: 'update', by: 'user', op, id, pat
 /* ---------- 谁负责这张卡、agent 此刻的状态：都从卡片推出来，不另存一份 ---------- */
 const agentOf = c => c.agent || (AGENT_IDS.includes(c.lane) ? c.lane : AGENT_IDS.includes(c.by) ? c.by : null);
 const what = c => c.short || shortT(c.title, 14);
-function agentState(s, a) {
-  let run = null, n = 0, wait = null, blk = null, fin = null, pz = null, bad = null, ext = null;
+/* ---------- 懒索引：每个 (s, s._rev) 只扫一遍 ---------- */
+const IDX_CACHE = new WeakMap();
+function idxOf(s) {
+  const rev = s._rev || 0, hit = IDX_CACHE.get(s);
+  if (hit && hit.rev === rev && hit.lv === LANE_VER) return hit;
+  const threadsByCard = new Map(), openThreadsByCard = new Map(), tellsByCard = new Map(), tellsAll = [];
+  const callsAll = [], callsByCard = new Map(), unread = [], cardsByAgent = new Map(), qNo = new Map();
+  let goal = null, hasAim = false;
   for (const id in s.cards) {
-    const c = s.cards[id]; if (agentOf(c) !== a) continue;
+    const c = s.cards[id];
+    if (!goal && c.kind === 'goal') goal = c;
+    if (!hasAim && (c.aim || c.meets)) hasAim = true;
+    if (c.kind === 'result' && c.review === 'pending' && !c.stale) unread.push(c);
+    const a = agentOf(c); if (a) { let l = cardsByAgent.get(a); if (!l) cardsByAgent.set(a, l = []); l.push(c); }
+  }
+  unread.sort((a, b) => a.at - b.at);
+  for (const k in s.lanes) {
+    if (!AGENT_IDS.includes(k)) continue;
+    let qi = 0; const arr = s.lanes[k];
+    for (let i = 0; i < arr.length; i++) { const c = s.cards[arr[i]]; if (c && c.kind === 'plan' && !c.parked && !c.ext) qNo.set(c.id, ++qi); }
+  }
+  for (const id in s.threads) {
+    const t = s.threads[id]; if (t.gone || t.cardGone || !t.card) continue;
+    let l = threadsByCard.get(t.card); if (!l) threadsByCard.set(t.card, l = []); l.push(t);
+    if (t.status === 'open') { let o = openThreadsByCard.get(t.card); if (!o) openThreadsByCard.set(t.card, o = []); o.push(t); }
+  }
+  for (const id in s.tells) {
+    const n = s.tells[id]; if (n.st !== 'new') continue;
+    if (!n.card || s.cards[n.card]) tellsAll.push(n);
+    if (n.card) { let l = tellsByCard.get(n.card); if (!l) tellsByCard.set(n.card, l = []); l.push(n); }
+  }
+  tellsAll.sort((a, b) => b.at - a.at);
+  for (const l of tellsByCard.values()) if (l.length > 1) l.sort((a, b) => b.at - a.at);
+  for (const id in s.calls) {
+    const x = s.calls[id]; if (x.st !== 'wait' || (x.card && !s.cards[x.card])) continue;
+    callsAll.push(x);
+    if (x.card && !callsByCard.has(x.card)) callsByCard.set(x.card, x);
+  }
+  const over = stanceOf(s) === 'close' && unread.length >= LIMIT;
+  const agentStates = new Map();
+  const idx = { rev, lv: LANE_VER, threadsByCard, openThreadsByCard, openThreads: [], tellsByCard, tellsAll, callsAll, callsByCard, unread, over, cardsByAgent, qNo, goal, hasAim, agentStates, critMap: new Map(), dsCache: Object.create(null) };
+  for (const l of openThreadsByCard.values()) for (let i = 0; i < l.length; i++) idx.openThreads.push(l[i]);
+  IDX_CACHE.set(s, idx);
+  return idx;
+}
+function agentState(s, a) {
+  const ix = idxOf(s);
+  const cached = ix.agentStates.get(a); if (cached) return cached;
+  let run = null, n = 0, wait = null, blk = null, fin = null, pz = null, bad = null, ext = null, hasPlan = false;
+  const list = ix.cardsByAgent.get(a) || [];
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
     if (c.kind === 'activity') {
       if (c.status === 'running') { n++; if (!run || (c.focus || c.started || 0) > (run.focus || run.started || 0)) run = c; }
       else if (c.ext && c.status !== 'done') ext = c; else if (c.status === 'paused') pz = c; else if (c.status === 'failed' && (!bad || c.upd > bad.upd)) bad = c;
     } else if (c.kind === 'question' && c.status === 'open') wait = c;
-    else if (c.kind === 'plan' && c.status === 'blocked' && !c.parked) blk = blk || c;
+    else if (c.kind === 'plan' && !c.parked) { hasPlan = true; if (c.status === 'blocked') blk = blk || c; }
     else if (c.kind === 'result' && c.by === a && (!fin || c.at > fin.at)) fin = c;
   }
-  if (run && run.quietAt && !s.meta[a].paused) return { state: 'stuck', card: run.id, text: `${what(run)} · 无进展` };
-  if (s.meta[a].paused) return { state: 'off', card: (run || wait || blk || fin || {}).id, text: run ? what(run) : '' };
-  if (run) return { state: 'run', card: run.id, text: `${what(run)} · ${run.stepNote || '开始'}`, more: n - 1 };
-  if (wait) return { state: 'wait', card: wait.id, text: wait.short || wait.title };
-  if (bad) return { state: 'fail', card: bad.id, text: what(bad) };
-  if (ext) return { state: 'ext', card: ext.id, text: extText(ext.ext) };
-  if (blk) return { state: 'blocked', card: blk.id, text: blk.blockedText };
-  { const p = overLimit(s) && Object.values(s.cards).some(c => c.kind === 'plan' && agentOf(c) === a && !c.parked) ? unread(s).filter(c => c.by === a || agentOf(c) === a)[0] || unread(s)[0] : null; if (p) return { state: 'wait', card: p.id, text: '有结果待查看' }; }
-  return { state: 'idle', card: pz ? pz.id : fin ? fin.id : null, text: '' };
+  let res;
+  if (run && run.quietAt && !(s.meta[a] && s.meta[a].paused)) res = { state: 'stuck', card: run.id, text: `${what(run)} · 无进展` };
+  else if (s.meta[a] && s.meta[a].paused) res = { state: 'off', card: (run || wait || blk || fin || {}).id, text: run ? what(run) : '' };
+  else if (run) res = { state: 'run', card: run.id, text: `${what(run)} · ${run.stepNote || '开始'}`, more: n - 1 };
+  else if (wait) res = { state: 'wait', card: wait.id, text: wait.short || wait.title };
+  else if (bad) res = { state: 'fail', card: bad.id, text: what(bad) };
+  else if (ext) res = { state: 'ext', card: ext.id, text: extText(ext.ext) };
+  else if (blk) res = { state: 'blocked', card: blk.id, text: blk.blockedText };
+  else if (ix.over && hasPlan) { const p = ix.unread.find(c => c.by === a || agentOf(c) === a) || ix.unread[0]; res = p ? { state: 'wait', card: p.id, text: '有结果待查看' } : { state: 'idle', card: pz ? pz.id : fin ? fin.id : null, text: '' }; }
+  else res = { state: 'idle', card: pz ? pz.id : fin ? fin.id : null, text: '' };
+  ix.agentStates.set(a, res);
+  return res;
 }
 let AS = { n: -1, m: {} };
 const agentNow = a => { if (AS.n !== LOG.length) AS = { n: LOG.length, m: {} }; return AS.m[a] || (AS.m[a] = agentState(S, a)); };
@@ -289,22 +473,21 @@ function readersOf(c, s = V) {
   for (const x of Object.values(s.edges)) { const o = x.from === c.id ? x.to : x.to === c.id ? x.from : null; const b = o && s.cards[o] && agentOf(s.cards[o]); if (b) rel.add(b); }
   return rel.size ? AGENT_IDS.filter(x => rel.has(x)) : AGENT_IDS;
 }
-/* 顺着连线往后找：改了这张，后面哪些活和结果要跟着变 */
+/* ---------- 顺着连线往后找：O(V+E) 用 graphOf 索引 ---------- */
 const FLOW = { 影响: 1, 产出: 1, 依据: 1, 依赖: -1 };
 function downstream(s, id) {
-  const out = [], seen = new Set([id]), q = [id];
-  while (q.length) {
-    const x = q.shift();
-    for (const e of Object.values(s.edges)) {
-      const d = FLOW[e.rel]; if (!d) continue;
-      const nx = d > 0 ? (e.from === x ? e.to : null) : (e.to === x ? e.from : null);
-      const c = nx && s.cards[nx];
-      if (!c || seen.has(nx)) continue;
+  const ix = idxOf(s), cache = ix.dsCache, hit = cache[id]; if (hit) return hit;
+  const g = graphOf(s), out = [], seen = new Set([id]), q = [id];
+  for (let qi = 0; qi < q.length; qi++) {
+    const x = q[qi], adj = g.down[x]; if (!adj) continue;
+    for (let i = 0; i < adj.length; i++) {
+      const { e, id: nx } = adj[i]; if (!FLOW[e.rel] || seen.has(nx)) continue;
+      const c = s.cards[nx]; if (!c) continue;
       seen.add(nx);
       if (c.kind === 'activity' || c.kind === 'result') { out.push(nx); q.push(nx); }
     }
   }
-  return out;
+  return cache[id] = out;
 }
 
 /* ---------- 把事件翻译成一行短字 ---------- */
@@ -449,8 +632,14 @@ function laneH(k, need) {
   const L = B.rest || (B.rest = {}), x = L[k], now = Date.now(); if (!x || need >= x.h || !live() || now - TOUCHED < 1200 || !B.shown) { L[k] = { h: need, low: 0 }; return need; }
   if (!x.low) { x.low = now; later(scheduleRender, REST + 50); } else if (now - x.low >= REST) { L[k] = { h: need, low: 0 }; return need; } return x.h;
 }
+const LAYOUT_CACHE = new WeakMap();
 function layout(s) {
-  const P = {}, flow = B.fl.flow;
+  const fl = B.fl, rev = s._rev || 0, hnRev = B.hnRev || 0, ed = (EDIT && EDIT.id) || '';
+  const c = LAYOUT_CACHE.get(s);
+  if (c && c.rev === rev && c.fl === fl && c.hnRev === hnRev && c.ed === ed && c.lv === LANE_VER && !B._restPending) {
+    LB = c.LB; TILE = c.TILE; ANCHOR_H = c.ANCHOR_H; FRAME_W = c.FRAME_W; return c.P;
+  }
+  const P = {}, flow = fl.flow; let restPending = false;
   // 收着的卡和代表它们的那一叠放在同一处，连线自然就接到那一叠上
   const put = (it, x, y, w) => { P[it.id] = { x, y, w }; if (it.k === 'stack' || it.k === 'bar') for (const id of it.ids) P[id] = { x, y, w, in: it.id }; };
   let y = TOP;
@@ -467,6 +656,7 @@ function layout(s) {
     for (const it of flow[k]) { const w = itemW(s, it); put(it, x, ly + TOP, w); x += w + (it.k === 'grip' ? 12 : GAP); mh = Math.max(mh, nh(it.id)); }
     TILE[k] = { x, y: ly + TOP, w: 92, h: 72 };
     LB[k] = { y: ly, h: laneH(k, flow[k].length ? Math.max(LANE_DEF[k].min, TOP + mh + 40) : 160) };   // 没活的线矮一点
+    if (B.rest && B.rest[k] && B.rest[k].low) restPending = true;
     ly += LB[k].h + LGAP;
     maxX = Math.max(maxX, x + 92 + 60);
   }
@@ -475,6 +665,8 @@ function layout(s) {
   TILE['+'] = { x: LX, y: bottom + 22, w: 132, h: 40 };
   ANCHOR_H = Math.max(bottom, anchorEnd);
   FRAME_W = Math.max(maxX, ANCHOR_H * 1.86) - LX;      // 看板大致保持宽屏比例，摆在一起才整齐
+  B._restPending = restPending;
+  LAYOUT_CACHE.set(s, { rev, fl, hnRev, ed, lv: LANE_VER, P, LB: { ...LB }, TILE: { ...TILE }, ANCHOR_H, FRAME_W });
   return P;
 }
 const frameBox = k => k === 'anchor' ? { x: ANCHOR.x, y: 0, w: ANCHOR.w, h: ANCHOR_H } : { x: LX, y: LB[k].y, w: FRAME_W, h: LB[k].h };
