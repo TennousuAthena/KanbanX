@@ -10848,7 +10848,7 @@ span.ch-mo {
   opacity: 0.45;
   filter: saturate(0.4);
 }
-/* 顶栏、开场页、接真实 agent 时的样子 */
+/* 顶栏、开场页 */
 .r-o {
   stroke: currentColor;
   stroke-linecap: round;
@@ -11367,123 +11367,6 @@ button.tag-sim:hover {
 }
 button.tag-sim.ran:hover {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent);
-}
-.is-live #btn-sim,
-.is-live #intro .tag-sim {
-  display: none;
-}
-.is-live .sim {
-  background: none;
-}
-.hk-tag {
-  white-space: nowrap;
-  flex: none;
-  background: var(--hover);
-  color: var(--ink3);
-  cursor: pointer;
-}
-.hk-tag.on {
-  background: color-mix(in srgb, var(--act) 13%, transparent);
-  color: var(--act);
-}
-.hk-tag.off {
-  background: var(--q-bg);
-  color: var(--q);
-}
-.hk-p h3 {
-  margin: 18px 24px 2px;
-  font-size: 14px;
-}
-.hk-p > .nt {
-  margin: 2px 24px 8px;
-  padding: 0;
-}
-.hk-l {
-  max-height: min(38vh, 320px);
-  overflow: auto;
-  padding: 0 14px;
-}
-.hk-l button {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.hk-l button:hover {
-  background: var(--hover);
-}
-.hk-l i:not(.av) {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--line2);
-}
-.hk-l i.on {
-  background: var(--act);
-}
-.hk-l span:nth-of-type(2),
-.hk-l button > span:last-of-type {
-  flex: 1;
-  min-width: 0;
-}
-.hk-l b {
-  display: block;
-  font-size: 14px;
-  font-weight: 600;
-}
-.hk-l small,
-.hk-l em {
-  font-size: 12.5px;
-  font-style: normal;
-  color: var(--ink3);
-}
-.hk-c {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 6px 24px;
-  padding: 7px 7px 7px 13px;
-  border-radius: 12px;
-  background: var(--hover);
-}
-.hk-c b {
-  flex: none;
-  font-size: 13px;
-  font-weight: 600;
-}
-.hk-c code {
-  flex: 1;
-  min-width: 0;
-  overflow: auto;
-  white-space: nowrap;
-  font-size: 12px;
-  color: var(--ink2);
-  background: none;
-  padding: 0;
-  scrollbar-width: none;
-}
-.hk-c .btn {
-  flex: none;
-}
-.hk-s {
-  width: min(620px, 100%);
-  margin: 14px auto 0;
-  text-align: left;
-}
-.hk-s .hk-c {
-  margin: 8px 0;
-}
-.hk-l .av {
-  flex: none;
 }
 /* 更新概览、优先事项、引导浏览、帮助 */
 #away {
@@ -12270,9 +12153,6 @@ button.tag-sim.ran:hover {
   #mkc {
     display: none;
   }
-}
-.hp.hk-p {
-  width: min(640px, calc(100vw - 32px));
 }
 /* 白板上活的 agent */
 #mates {
@@ -13813,6 +13693,128 @@ button.tag-sim.ran:hover {
 }
 [data-theme='dark'] .nt-tones [data-ntone='pink'] {
   --c: var(--note-pink, #4a2a34);
+}
+/* 接真实 agent：顶上的在线标记、在线面板、还没有看板时的那页 */
+
+.is-live #btn-sim,
+.is-live #intro .tag-sim {
+  display: none;
+}
+.is-live .sim {
+  background: none;
+}
+.hk-tag {
+  white-space: nowrap;
+  flex: none;
+  background: var(--hover);
+  color: var(--ink3);
+  cursor: pointer;
+}
+.hk-tag.on {
+  background: color-mix(in srgb, var(--act) 13%, transparent);
+  color: var(--act);
+}
+.hk-tag.off {
+  background: var(--q-bg);
+  color: var(--q);
+}
+.hk-p h3 {
+  margin: 18px 24px 2px;
+  font-size: 14px;
+}
+.hk-p > .nt {
+  margin: 2px 24px 8px;
+  padding: 0;
+}
+.hk-l {
+  max-height: min(38vh, 320px);
+  overflow: auto;
+  padding: 0 14px;
+}
+.hk-l button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hk-l button:hover {
+  background: var(--hover);
+}
+.hk-l i:not(.av) {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line2);
+}
+.hk-l i.on {
+  background: var(--act);
+}
+.hk-l span:nth-of-type(2),
+.hk-l button > span:last-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.hk-l b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.hk-l small,
+.hk-l em {
+  font-size: 12.5px;
+  font-style: normal;
+  color: var(--ink3);
+}
+.hk-c {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 24px;
+  padding: 7px 7px 7px 13px;
+  border-radius: 12px;
+  background: var(--hover);
+}
+.hk-c b {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+.hk-c code {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--ink2);
+  background: none;
+  padding: 0;
+  scrollbar-width: none;
+}
+.hk-c .btn {
+  flex: none;
+}
+.hk-s {
+  width: min(620px, 100%);
+  margin: 14px auto 0;
+  text-align: left;
+}
+.hk-s .hk-c {
+  margin: 8px 0;
+}
+.hk-l .av {
+  flex: none;
+}
+.hp.hk-p {
+  width: min(640px, calc(100vw - 32px));
 }
 /*$vite$:1*/</style>
 </head>
