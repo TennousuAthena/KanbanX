@@ -44,4 +44,4 @@
 
 以上结果仅供参考：每项仅运行一至三次，评分者同样是模型，用户由脚本模拟；“时间长度不同”“重复计入”等问题已写入提供给 agent 的说明，以相同题目复测时结果会偏高。
 
-自行运行：`node server/test/check.mjs` 为不使用模型的自动检查，数秒完成，共 125 项。`server/test/run.mjs` 运行真实 agent，`judge.mjs` 评分，题目见 `scenes.mjs`。后两者会消耗模型额度，用法见文件开头。
+自行运行：`node server/test/check.mjs` 为不使用模型的自动检查，数秒完成，共 133 项。`server/test/run.mjs` 运行真实 agent，`judge.mjs` 评分，题目见 `scenes.mjs`。后两者会消耗模型额度，用法见文件开头。

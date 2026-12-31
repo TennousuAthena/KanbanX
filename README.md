@@ -31,7 +31,23 @@ git clone git@github.com:TennousuAthena/KanbanX.git
 cd KanbanX
 ```
 
-再运行客户端对应的命令：
+可选：执行 `npm link` 将 `kanbanx` 注册为全局命令，此后下文的 `node server/board.mjs` 均可简写为 `kanbanx`。如同时对本仓库进行开发，建议另检出一份稳定目录供日常使用（如 `git worktree add --detach ~/.local/share/kanbanx main`），避免切分支或调试影响正在运行的看板。
+
+### 方式一：通过 magpie 统一接入
+
+使用 magpie 统一管理多个 agent 时，运行一条命令即可完成接入：
+
+```sh
+# 自动检测本机已安装的常用客户端（Claude Code、Codex、OpenCode、Cursor）并接入
+node server/board.mjs install magpie
+
+# 或显式指定要接入的 agent 列表
+node server/board.mjs install magpie claude,codex,opencode
+```
+
+该命令会自动设置 `--local`（仅本机生效，不随配置同步到其他电脑）和 `router board direct`（确保各 agent 独立进程读取各自的工作目录），并自动为范围内的 Claude Code 与 Codex 补齐执行中钩子（加 `--no-hooks` 可跳过钩子）。如需移除，将 `install` 改为 `uninstall`。
+
+### 方式二：单独接入各客户端
 
 | 客户端 | 命令 |
 |---|---|
@@ -39,13 +55,25 @@ cd KanbanX
 | Codex | `node server/board.mjs install codex`，首次启动时输入 `/hooks` 并确认 |
 | OpenCode | `node server/board.mjs install opencode` |
 | Cursor | `node server/board.mjs install cursor` |
+| 仅配置钩子 | `node server/board.mjs install hooks [claude \| codex]`（用于自行配置 MCP 后补充钩子） |
 | 其他 | 添加一个本地 MCP，命令为 `node <仓库目录>/server/board.mjs` |
 
-修改配置文件前会在同一位置保留备份，且仅添加看板所需的部分。如需移除，将 `install` 改为 `uninstall`。Claude Code 安装的是一份副本，代码更新后需重新运行 `install`。
+以上客户端均直接指向本机目录，更新代码后无需重新安装；修改配置文件前会在同一位置保留备份，且仅增删看板所需部分。如需移除，将 `install` 改为 `uninstall`。
 
-使用 magpie 统一管理 agent 时：先运行 `magpie library mcp add board node "<仓库目录>/server/board.mjs"`，再运行 `magpie library mcp router board direct`。路由开启时第二条不可省略，否则多个 agent 共用同一进程，无法区分各自所在的文件夹。
+### 使用与维护
 
-安装后，在项目文件夹中照常说明任务即可。agent 启动时会自动建立看板并给出地址，也可运行 `node server/board.mjs open` 直接打开页面。
+安装后无需单独配置开机常驻服务：看板由 agent 在首次调用时自动拉起，并在代码更新后由下一次会话自动平滑切换至新版本，所有数据持久保存在本机应用数据目录（macOS 为 `~/Library/Application Support/KanbanX`）。
+
+平时在项目文件夹中照常说明任务即可；如需直接查看或管理看板，可使用以下命令（`npm link` 后将 `node server/board.mjs` 替换为 `kanbanx`）：
+
+```sh
+node server/board.mjs open     # 拉起服务并打开页面（可在浏览器中安装为独立应用窗口）
+node server/board.mjs status   # 查看运行状态
+node server/board.mjs restart  # 重启服务
+node server/board.mjs stop     # 停止服务
+```
+
+如需指定数据目录或端口，可在运行安装命令前设置环境变量 `BOARD_HOME` 与 `BOARD_PORT`，配置会一并写入客户端。
 
 默认演示展示六次真实 agent 运行。任务、输入数据和用户反馈由测试脚本提供，进度、决策和交付内容取自[运行记录](demo/real.json)。开场选择“查看报告”可直接阅读首页改版分析，选择“回放协作”可查看两位 agent 如何完成市集报名。原有模拟项目保留在左上角“真实记录”菜单的“多看板并行”中。
 
@@ -94,12 +122,12 @@ agent 提交的内容经过检查后才会显示：
 
 ## 存储与安全
 
-- 数据保存在 `~/.agent-board`，每块看板一个文件，仅追加写入。可通过环境变量 `BOARD_HOME` 更改位置，`BOARD_PORT` 更改端口（默认 4517）。
+- 数据默认保存在各系统的标准应用数据目录：macOS 为 `~/Library/Application Support/KanbanX`，Linux 为 `${XDG_DATA_HOME:-~/.local/share}/kanbanx`，Windows 为 `%LOCALAPPDATA%\KanbanX`（若旧目录 `~/.agent-board` 已有数据且新目录未建立，会自动沿用）。每块看板一个文件，仅追加写入；可通过环境变量 `BOARD_HOME` 更改位置，`BOARD_PORT` 更改端口（默认 4517）。
 - 服务仅监听本机，不访问外部网络。页面与 agent 均需携带密钥，其他网站无法访问。同一台电脑上的其他登录用户可以打开该地址。
-- 便签中的图片与文件保存在 `~/.agent-board/media/<看板>/`，单个不超过 200 MB。文件名由内容生成，相同内容只保存一份；看板记录中仅保存名称，移动数据文件夹或重启服务不影响显示。SVG 与网页文件无法执行脚本。看板删除满 30 天后，其附件自动清理，仍被使用的除外。
+- 便签中的图片与文件保存在数据目录的 `media/<看板>/` 下，单个不超过 200 MB。文件名由内容生成，相同内容只保存一份；看板记录中仅保存名称，移动数据文件夹或重启服务不影响显示。SVG 与网页文件无法执行脚本。看板删除满 30 天后，其附件自动清理，仍被使用的除外。
 - 上传过程中服务中断时，页面提示尚未上传的文件，重新连接后自动继续，也可手动重试。
 - 页面只能读取 agent 已提交且位于其项目文件夹内的文件。网页类结果在沙盒中预览：可加载同一项目内的样式并运行自身脚本，但无法访问看板。
-- `node server/board.mjs status` 查看运行状态，`stop` 停止服务。重新启动后看板内容不受影响，执行中的 agent 会自动重新连接。
+- `node server/board.mjs status` 查看运行状态，`restart` 重启服务，`stop` 停止服务。重新启动后看板内容不受影响，执行中的 agent 会自动重新连接。运行日志（数据目录下的 `service.log`）超过 2 MB 时自动轮转。
 
 ## 架构
 
@@ -131,10 +159,10 @@ npm start        # 启动服务并打开页面
 | `core/` | 核心：事件与状态、布局、折叠、依赖关系、待处理事项、摘要、Markdown，以及对话的回答（`answers/`）。各类数据的结构见 `types.ts` |
 | `web/` | 页面，见下表 |
 | `demo/` | 示例数据、模拟 agent、演示场景、真实运行记录 |
-| `server/` | 看板服务。`board.mjs` 为入口（MCP 与命令行），`daemon.mjs` 为常驻服务与钩子，`host.ts` 实现各工具与内容检查，`media.mjs` 负责便签附件，`tools.mjs` 为提供给 agent 的说明，`install.mjs` 负责安装与移除 |
+| `server/` | 看板服务。`board.mjs` 为入口（MCP 与命令行），`daemon.mjs` 为后台服务与钩子，`host.ts` 实现各工具与内容检查，`media.mjs` 负责便签附件，`tools.mjs` 为提供给 agent 的说明，`install.mjs` 负责客户端与 magpie 接入 |
 | `server/test/` | `check.mjs` 为自动检查，`properties.mjs`、`invariants.mjs` 为随机测试；`run.mjs` 运行真实 agent，`judge.mjs` 评分，题目见 `scenes.mjs`，后两者会消耗模型额度 |
 | `scripts/` | `icons.mjs` 生成图标表，`bloub.mjs` 生成形象动画引擎，`real.mjs` 将服务中的看板导入演示页，`layers.mjs` 检查分层，`bench.mjs` 测量核心速度 |
-| `.claude-plugin/` | Claude Code 插件，同时安装 MCP 与钩子 |
+| `.claude-plugin/` | 可选的 Claude Code 插件清单（供按插件方式分发的场景使用） |
 | `docs/` | 文档与预览图 |
 
 `web/` 按界面区域划分，逻辑、组件与样式置于同一目录：

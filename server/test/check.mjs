@@ -1,5 +1,5 @@
 /* 不用模型的检查：几秒跑完。改了 server/ 或 src/ 先跑它。  node server/test/check.mjs
-   自己开一份临时的服务，用完删掉，不碰 ~/.agent-board */
+   自己开一份临时的服务，用完删掉，不碰本机正式数据目录 */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -1055,6 +1055,165 @@ try {
     t = await x.call('board_open', { board: '大活', me: '开发' });
     ok('开工读到的不会越来越长', t.length < 3000, t.length);
     x.end();
+  }
+  /* 安装、magpie 与钩子 */
+  {
+    const { install } = await import('../install.mjs');
+    const { hooksFor } = await import('../board.mjs');
+    const H = path.join(TMP, 'fake-home');
+    fs.mkdirSync(path.join(H, '.claude'), { recursive: true });
+    fs.mkdirSync(path.join(H, '.codex'), { recursive: true });
+    const ccFile = path.join(H, '.claude', 'settings.json'),
+      cxFile = path.join(H, '.codex', 'hooks.json');
+    const origCC = { permissions: { deny: ['Artifact'] } },
+      origCX = { hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'echo hi' }] }] } };
+    fs.writeFileSync(ccFile, JSON.stringify(origCC, null, 2) + '\n');
+    fs.writeFileSync(cxFile, JSON.stringify(origCX, null, 2) + '\n');
+    const calls = [],
+      fakeRun = (cmd, args) => {
+        calls.push([cmd, ...args]);
+        return { ok: true, out: '', missing: false };
+      },
+      logs = [];
+    install('magpie', {
+      script: SERVER,
+      hooksFor,
+      extra: ['claude,codex,opencode'],
+      homedir: H,
+      env: {},
+      node: '/opt/homebrew/bin/node',
+      run: fakeRun,
+      say: (s) => logs.push(s),
+    });
+    ok(
+      'install magpie 正确调用 --local、direct 与指定 agent',
+      calls.some(
+        (c) =>
+          c[0] === 'magpie' &&
+          c.includes('add') &&
+          c.includes('--local') &&
+          c.includes('call-timeout=120') &&
+          c.includes('agents=claude,codex,opencode'),
+      ) && calls.some((c) => c.join(' ') === 'magpie library mcp router board direct'),
+      JSON.stringify(calls),
+    );
+    const ccAfter = JSON.parse(fs.readFileSync(ccFile, 'utf8')),
+      cxAfter = JSON.parse(fs.readFileSync(cxFile, 'utf8'));
+    ok(
+      'install magpie 同步写入 Claude 与 Codex 钩子并保留原有配置',
+      ccAfter.permissions.deny[0] === 'Artifact' &&
+        JSON.stringify(ccAfter.hooks).includes('"board_peek"') &&
+        cxAfter.hooks.SessionStart.length === 2 &&
+        JSON.stringify(cxAfter.hooks).includes('echo hi') &&
+        JSON.stringify(cxAfter.hooks).includes('"board_peek"'),
+    );
+    calls.length = 0;
+    install('magpie', {
+      script: SERVER,
+      hooksFor,
+      off: true,
+      homedir: H,
+      env: {},
+      node: '/opt/homebrew/bin/node',
+      run: fakeRun,
+      say: () => {},
+    });
+    ok(
+      'uninstall magpie 清理 MCP、钩子与无变化备份',
+      calls.some((c) => c.join(' ') === 'magpie library mcp rm board') &&
+        JSON.stringify(JSON.parse(fs.readFileSync(ccFile, 'utf8'))) === JSON.stringify(origCC) &&
+        JSON.stringify(JSON.parse(fs.readFileSync(cxFile, 'utf8'))) === JSON.stringify(origCX) &&
+        !fs.existsSync(ccFile + '.安装看板前备份') &&
+        !fs.existsSync(cxFile + '.安装看板前备份'),
+    );
+    calls.length = 0;
+    install('claude', {
+      script: SERVER,
+      hooksFor,
+      homedir: H,
+      env: { BOARD_PORT: '4617' },
+      node: '/opt/homebrew/bin/node',
+      run: fakeRun,
+      say: () => {},
+    });
+    ok(
+      'install claude 改用直连用户级 MCP、清理旧插件并透传端口',
+      calls.some((c) => c.join(' ').includes('claude plugin uninstall board@agent-board')) &&
+        calls.some(
+          (c) =>
+            c[0] === 'claude' &&
+            c.includes('--scope') &&
+            c.includes('user') &&
+            c.includes('-e') &&
+            c.includes('BOARD_PORT=4617'),
+        ) &&
+        JSON.stringify(JSON.parse(fs.readFileSync(ccFile, 'utf8')).hooks).includes('"board_peek"'),
+      JSON.stringify(calls),
+    );
+    install('claude', {
+      script: SERVER,
+      hooksFor,
+      off: true,
+      homedir: H,
+      env: {},
+      node: '/opt/homebrew/bin/node',
+      run: fakeRun,
+      say: () => {},
+    });
+    install('opencode', {
+      script: SERVER,
+      hooksFor,
+      homedir: H,
+      env: { BOARD_HOME: '/tmp/kb-test' },
+      node: '/opt/homebrew/bin/node',
+      run: fakeRun,
+      say: () => {},
+    });
+    const ocFile = path.join(H, '.config', 'opencode', 'opencode.json');
+    ok(
+      'install opencode 写入配置并透传 BOARD_HOME',
+      JSON.parse(fs.readFileSync(ocFile, 'utf8')).mcp.board.environment.BOARD_HOME === '/tmp/kb-test',
+    );
+    install('hooks', {
+      script: SERVER,
+      hooksFor,
+      extra: ['codex'],
+      homedir: H,
+      env: {},
+      node: '/opt/homebrew/bin/node',
+      run: fakeRun,
+      say: () => {},
+    });
+    ok(
+      'install hooks 可单独为 Codex 补充钩子',
+      JSON.stringify(JSON.parse(fs.readFileSync(cxFile, 'utf8')).hooks).includes('"board_peek"'),
+    );
+    const { defaultHome } = await import('../daemon.mjs');
+    const none = () => false;
+    ok(
+      'defaultHome 按各系统规范解析数据目录并支持 BOARD_HOME 覆盖',
+      defaultHome({ env: { BOARD_HOME: '/custom/dir' }, platform: 'darwin', homedir: '/u', exists: none }) ===
+        '/custom/dir' &&
+        defaultHome({ env: {}, platform: 'darwin', homedir: '/u', exists: none }) ===
+          path.join('/u', 'Library', 'Application Support', 'KanbanX') &&
+        defaultHome({ env: {}, platform: 'linux', homedir: '/u', exists: none }) ===
+          path.join('/u', '.local', 'share', 'kanbanx') &&
+        defaultHome({ env: { XDG_DATA_HOME: '/xdg' }, platform: 'linux', homedir: '/u', exists: none }) ===
+          path.join('/xdg', 'kanbanx') &&
+        defaultHome({ env: { LOCALAPPDATA: '/win/local' }, platform: 'win32', homedir: '/u', exists: none }) ===
+          path.join('/win/local', 'KanbanX'),
+    );
+    ok(
+      'defaultHome 仅在旧目录已存在且新目录未建时沿用 ~/.agent-board',
+      defaultHome({
+        env: {},
+        platform: 'darwin',
+        homedir: '/u',
+        exists: (p) => p === path.join('/u', '.agent-board'),
+      }) === path.join('/u', '.agent-board') &&
+        defaultHome({ env: {}, platform: 'darwin', homedir: '/u', exists: () => true }) ===
+          path.join('/u', 'Library', 'Application Support', 'KanbanX'),
+    );
   }
 } catch (e) {
   bad.push('跑到一半出错');

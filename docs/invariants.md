@@ -5,7 +5,7 @@
 自动化验证入口：
 - 不变量模型检验与差分模糊测试：`npm run test:inv`（[invariants.mjs](../server/test/invariants.mjs)）
 - 历史 Bug 属性测试：`npm run test:prop`（[properties.mjs](../server/test/properties.mjs)）
-- 集成回归测试：`npm run check`（[check.mjs](../server/test/check.mjs)，125 项）
+- 集成回归测试：`npm run check`（[check.mjs](../server/test/check.mjs)，133 项）
 
 ---
 

@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "bin": {
+    "kanbanx": "./server/board.mjs"
+  },
   "description": "面向多个 agent 项目的看板：agent 通过 MCP 更新进度、提交结果、提出问题，用户在网页上查看和回复",
   "repository": {
     "type": "git",

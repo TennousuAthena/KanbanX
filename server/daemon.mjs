@@ -1,7 +1,7 @@
 /* =========================================================
    看板服务：一直开着的那一个。
    存每块看板发生过的事，接 agent 的调用，把变化推给页面。
-   只在本机听，不联网，不装依赖。看板存在 ~/.agent-board（环境变量 BOARD_HOME 能换地方）
+   只在本机听，不联网，不装依赖。默认存于各系统标准应用数据目录（环境变量 BOARD_HOME 可更改）
    ========================================================= */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -13,9 +13,28 @@ import { fileURLToPath } from 'node:url';
 import { mediaStore } from './media.mjs';
 import { HOST } from './host.ts';
 
+/* 默认数据目录：遵循各系统规范（macOS Application Support、Linux XDG、Windows LocalAppData）；
+   若旧目录 ~/.agent-board 已存在且新目录尚未创建，自动沿用以兼容既有数据 */
+export function defaultHome({
+  env = process.env,
+  platform = process.platform,
+  homedir = os.homedir(),
+  exists = fs.existsSync,
+} = {}) {
+  if (env.BOARD_HOME) return env.BOARD_HOME;
+  const standard =
+    platform === 'darwin'
+      ? path.join(homedir, 'Library', 'Application Support', 'KanbanX')
+      : platform === 'win32'
+        ? path.join(env.LOCALAPPDATA || path.join(homedir, 'AppData', 'Local'), 'KanbanX')
+        : path.join(env.XDG_DATA_HOME || path.join(homedir, '.local', 'share'), 'kanbanx');
+  const legacy = path.join(homedir, '.agent-board');
+  return !exists(standard) && exists(legacy) ? legacy : standard;
+}
+
 const HERE = path.dirname(fileURLToPath(import.meta.url)),
   ROOT = path.dirname(HERE),
-  HOME = process.env.BOARD_HOME || path.join(os.homedir(), '.agent-board'),
+  HOME = defaultHome(),
   PORT = +(process.env.BOARD_PORT || 4517),
   MIN = 60e3;
 /* 服务自己的代码：这几处改了，下一个会话会把服务换成新的 */
@@ -104,13 +123,27 @@ function readLog(id) {
 
 export async function serve({ quiet } = {}) {
   fs.mkdirSync(file('boards'), { recursive: true, mode: 0o700 });
+  const LOG_MAX = 2 * 1024 * 1024,
+    logPath = file('service.log');
+  let logBytes = (() => {
+    try {
+      return fs.statSync(logPath).size;
+    } catch (e) {
+      return 0;
+    }
+  })();
   const ver = versionOf(),
     built = builtOf(),
     token = readJSON(file('daemon.json'), {}).token || crypto.randomBytes(18).toString('base64url'),
     say = (...a) => {
       const l = `${new Date().toISOString()} ${a.join(' ')}\n`;
       try {
-        fs.appendFileSync(file('service.log'), l);
+        if (logBytes >= LOG_MAX) {
+          fs.renameSync(logPath, logPath + '.1');
+          logBytes = 0;
+        }
+        fs.appendFileSync(logPath, l);
+        logBytes += Buffer.byteLength(l);
       } catch (e) {
         /* 记不了就算了 */
       }
@@ -1101,7 +1134,7 @@ export async function serve({ quiet } = {}) {
   return { server, HOST, IX };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
-  serve().catch((e) => {
+  serve({ quiet: process.argv.includes('--quiet') }).catch((e) => {
     if (e.code === 'EADDRINUSE') process.exit(0);
     console.error(e);
     process.exit(1);

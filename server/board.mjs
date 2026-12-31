@@ -3,10 +3,10 @@
    看板 MCP。
    node board.mjs          agent 用的：走标准输入输出说 MCP，看板服务没开就顺手打开
    node board.mjs open     打开页面
-   node board.mjs serve    只开服务，日志打在屏幕上
-   node board.mjs status | stop
-   node board.mjs install claude | codex | opencode | cursor    装进这个客户端；uninstall 卸掉
-   node board.mjs hooks    打印钩子设置，给 Claude Code 用；加 codex 就是给 Codex 用的（装了插件就不用管这个）
+   node board.mjs serve [--quiet]   只开服务，默认日志打在屏幕上
+   node board.mjs status | restart | stop
+   node board.mjs install magpie | claude | codex | opencode | cursor | hooks   接入客户端；uninstall 移除
+   node board.mjs hooks [名称 | codex]    打印钩子设置
    MCP 两代写法都认：2026-07-28 那版（不握手，每次自带身份），和更早要先 initialize 的
    ========================================================= */
 import fs from 'node:fs';
@@ -16,10 +16,10 @@ import crypto from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { TOOLS, INSTRUCTIONS } from './tools.mjs';
-import { serve, versionOf, builtOf } from './daemon.mjs';
+import { serve, versionOf, builtOf, defaultHome } from './daemon.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)),
-  HOME = process.env.BOARD_HOME || path.join(os.homedir(), '.agent-board'),
+  HOME = defaultHome(),
   PORT = +(process.env.BOARD_PORT || 4517),
   URL0 = `http://127.0.0.1:${PORT}`,
   VERSION = '1.0.0',
@@ -76,21 +76,29 @@ export const hooksFor = (server = 'board', client = 'claude') => {
     Stop: [h('stop', { again: '${stop_hook_active}', ...busy })],
   };
 };
+const stopDaemon = async () => {
+  const h = await hello();
+  if (!h) return null;
+  const oldPid = h.pid;
+  try {
+    await post('/api/quit', {});
+  } catch (e) {
+    /* 它自己退了 */
+  }
+  for (let i = 0; i < 40; i++) {
+    await wait(100);
+    const cur = await hello();
+    if (!cur || cur.pid !== oldPid) return cur;
+  }
+  return await hello();
+};
 let starting = null;
 const ensure = () =>
   starting ||
   (starting = (async () => {
     const want = versionOf();
     let h = await hello();
-    if (h && h.ver !== want && builtOf() > (h.built || 0) && !process.env.BOARD_KEEP) {
-      try {
-        await post('/api/quit', {});
-      } catch (e) {
-        /* 它自己退了 */
-      }
-      for (let i = 0; i < 30 && (await hello()); i++) await wait(100);
-      h = await hello();
-    }
+    if (h && h.ver !== want && builtOf() > (h.built || 0) && !process.env.BOARD_KEEP) h = await stopDaemon();
     if (!h) {
       const p = spawn(process.execPath, [path.join(HERE, 'daemon.mjs')], {
         detached: true,
@@ -111,8 +119,18 @@ const ensure = () =>
     starting = null;
   }));
 
-if (cmd === 'serve') {
-  await serve();
+const isMain = (() => {
+  try {
+    return !!process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch (e) {
+    return false;
+  }
+})();
+
+if (!isMain) {
+  /* 作为模块导入（如测试 hooksFor），不启动命令 */
+} else if (cmd === 'serve') {
+  await serve({ quiet: process.argv.includes('--quiet') });
 } else if (cmd === 'open') {
   await ensure();
   const u = URL0 + '/';
@@ -124,9 +142,13 @@ if (cmd === 'serve') {
 } else if (cmd === 'status') {
   const h = await hello();
   console.log(h ? `运行中：${URL0}/  （进程 ${h.pid}，数据保存在 ${HOME}）` : '未启动');
+} else if (cmd === 'restart') {
+  await stopDaemon();
+  const h = await ensure();
+  console.log(`已重启：${URL0}/  （进程 ${h.pid}）`);
 } else if (cmd === 'stop') {
   if (await hello()) {
-    await post('/api/quit', {}).catch(() => {});
+    await stopDaemon();
     console.log('已停止');
   } else console.log('服务未在运行');
 } else if (cmd === 'install' || cmd === 'uninstall') {
@@ -137,6 +159,7 @@ if (cmd === 'serve') {
       script: path.join(HERE, 'board.mjs'),
       hooksFor,
       off: cmd === 'uninstall',
+      extra: process.argv.slice(4),
     });
   } catch (e) {
     console.log(e.message);
@@ -152,7 +175,7 @@ if (cmd === 'serve') {
   );
 else if (cmd && cmd !== 'mcp') {
   console.log(
-    '用法：node board.mjs [open | serve | status | stop | install | uninstall | hooks]，不带参数时作为 agent 使用的 MCP 运行',
+    '用法：node board.mjs [open | serve | status | restart | stop | install | uninstall | hooks]，不带参数时作为 agent 使用的 MCP 运行',
   );
   process.exit(1);
 } else mcp();

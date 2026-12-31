@@ -487,6 +487,7 @@ function lvBadge() {
 export type Hookup = { t: string; cmd: string; short: string };
 export const hookups = (): Hookup[] =>
   [
+    ['magpie', 'magpie'],
     ['Claude Code', 'claude'],
     ['Codex', 'codex'],
     ['OpenCode', 'opencode'],
