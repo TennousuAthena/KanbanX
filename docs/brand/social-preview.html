@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>KanbanX social preview</title>
+    <!-- Capture the 1280 × 640 canvas at 1x with the logo in this directory. -->
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+        color: #191c31;
+      }
+      main {
+        position: relative;
+        width: 1280px;
+        height: 640px;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse 55% 100% at 100% 0, #c5fff0 0%, transparent 75%),
+          radial-gradient(ellipse 57% 120% at 89% 92%, #c2cafe 0%, transparent 79%),
+          linear-gradient(105deg, #fdfdfa 5%, #eef2ff 72%);
+      }
+      main::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(#45538f35 1.35px, transparent 1.45px) 0 0 / 24px 24px;
+        mask-image: linear-gradient(105deg, transparent 25%, black 67%);
+      }
+      header {
+        position: absolute;
+        left: 92px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      img {
+        display: block;
+        width: 158px;
+        margin-left: -15px;
+      }
+      h1 {
+        margin: 17px 0 19px -5px;
+        font-size: 108px;
+        line-height: 1.04;
+        letter-spacing: -2px;
+        font-weight: 740;
+      }
+      p {
+        margin: 0;
+        font-size: 39px;
+        line-height: 1.22;
+        letter-spacing: -0.35px;
+        font-weight: 450;
+        color: #494e66;
+      }
+      .links {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      article {
+        position: absolute;
+        border-radius: 25px;
+        background: linear-gradient(163deg, white 23%, #fafbff 105%);
+        border: 1px solid #fff;
+        box-shadow:
+          0 15px 35px -12px #21317535,
+          0 3px 9px #2334780b,
+          0 0 0 1px #4445800b;
+        padding: 21px 28px 24px;
+        width: 344px;
+        font-weight: 650;
+        letter-spacing: -0.4px;
+        font-size: 32px;
+      }
+      .done {
+        top: 80px;
+        left: 680px;
+        --ink: #018473;
+      }
+      .active {
+        top: 250px;
+        left: 837px;
+        --ink: #4845e5;
+      }
+      .review {
+        top: 444px;
+        left: 680px;
+        --ink: #c46105;
+      }
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        font-size: 20px;
+        font-weight: 590;
+        letter-spacing: -0.2px;
+        color: var(--ink);
+      }
+      .status svg {
+        width: 22px;
+        height: 22px;
+      }
+      .progress {
+        height: 8px;
+        background: #e7e8f6;
+        border-radius: 9px;
+        margin-top: 17px;
+      }
+      .progress::before {
+        content: '';
+        display: block;
+        width: 68%;
+        height: 100%;
+        background: linear-gradient(90deg, #6459f7, #4588ff);
+        border-radius: inherit;
+      }
+      .agent {
+        position: absolute;
+        width: 102px;
+        height: 102px;
+        filter: drop-shadow(0 8px 9px #27387d21);
+      }
+      .done .agent {
+        right: -74px;
+        top: 21px;
+        transform: rotate(9deg);
+      }
+      .active .agent {
+        left: -82px;
+        top: 24px;
+        transform: rotate(-9deg);
+      }
+      .review .agent {
+        right: -75px;
+        top: 16px;
+        transform: rotate(9deg);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="KanbanX.svg" alt="" />
+        <h1>KanbanX</h1>
+        <p>All your coding agents<br />on one local board.</p>
+      </header>
+      <svg class="links" viewBox="0 0 1280 640" fill="none" aria-hidden="true">
+        <g stroke="#838ac7" stroke-width="3" stroke-dasharray="5 9" stroke-linecap="round">
+          <path d="M1088 140H1126Q1156 140 1156 170V252" />
+          <path d="M768 319H692Q652 319 652 359V462Q652 502 692 502H705" />
+        </g>
+        <g fill="#737fc6">
+          <circle cx="1156" cy="248" r="6" />
+          <circle cx="678" cy="499" r="6" />
+        </g>
+      </svg>
+      <article class="done">
+        <div class="status">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="11" fill="currentColor" />
+            <path
+              d="m6.9 12.5 3.3 3.2 6.9-7.4"
+              stroke="white"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          Done
+        </div>
+        Build the API
+        <svg class="agent" viewBox="0 0 100 100" aria-hidden="true">
+          <linearGradient id="mint" x2=".4" y2="1">
+            <stop stop-color="#41e8bb" />
+            <stop offset="1" stop-color="#00a496" />
+          </linearGradient>
+          <path
+            fill="url(#mint)"
+            d="M9 50C9-6 91-6 91 50V67C91 75 99 76 99 82C99 95 82 95 78 84C77 94 63 98 58 86C55 98 40 98 37 86C34 97 20 94 19 84C13 96 0 92 1 82C1 76 9 75 9 67Z"
+          />
+          <g fill="white">
+            <rect x="26" y="36" width="12" height="25" rx="6" />
+            <rect x="49" y="36" width="12" height="25" rx="6" />
+          </g>
+        </svg>
+      </article>
+      <article class="active">
+        <div class="status">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="12" cy="12" r="9.5" opacity=".23" />
+            <path d="M12 2.5a9.5 9.5 0 1 1-8.23 14.25" stroke-linecap="round" />
+          </svg>
+          In progress
+        </div>
+        Run tests
+        <div class="progress"></div>
+        <svg class="agent" viewBox="0 0 100 100" aria-hidden="true">
+          <linearGradient id="blue" x2=".3" y2="1">
+            <stop stop-color="#7a88ff" />
+            <stop offset="1" stop-color="#3935e9" />
+          </linearGradient>
+          <path fill="url(#blue)" d="M6 42Q6 6 42 6H58Q94 6 94 42V58Q94 94 58 94H42Q6 94 6 58Z" />
+          <g fill="white">
+            <rect x="44" y="36" width="12" height="25" rx="6" />
+            <rect x="67" y="36" width="12" height="25" rx="6" />
+          </g>
+        </svg>
+      </article>
+      <article class="review">
+        <div class="status">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <path d="M3 10Q3 3 10 3H14Q21 3 21 10V12Q21 19 14 19H11L5 22V17Q3 15 3 12Z" stroke-linejoin="round" />
+            <path d="M8 11H16" />
+          </svg>
+          Needs approval
+        </div>
+        Deploy the API
+        <svg class="agent" viewBox="0 0 100 100" aria-hidden="true">
+          <linearGradient id="amber" x2=".15" y2="1">
+            <stop stop-color="#ffca59" />
+            <stop offset="1" stop-color="#fa801d" />
+          </linearGradient>
+          <path fill="url(#amber)" d="M31 20C41 4 59 4 69 20L94 63C102 77 93 92 77 92H23C7 92-2 77 6 63Z" />
+          <g fill="white">
+            <rect x="29" y="45" width="11" height="23" rx="5.5" />
+            <rect x="50" y="45" width="11" height="23" rx="5.5" />
+          </g>
+        </svg>
+      </article>
+    </main>
+  </body>
+</html>
