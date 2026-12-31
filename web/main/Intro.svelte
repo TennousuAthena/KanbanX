@@ -1,10 +1,11 @@
 <script lang="ts">
   import type { introView } from '../../demo/background.ts';
+  import logo from '../../docs/brand/KanbanX.svg';
   import Icon from '../ui/Icon.svelte';
 
   let { m }: { m: ReturnType<typeof introView> } = $props();
   const gestures = [
-    ['wall', '全部看板', '点击左上角的四格图标'],
+    ['logo', '全部看板', '点击左上角的 K 图标'],
     ['Layers', '面板', '点击面板名称新建或切换'],
     ['Cursor', '双击', '放大，再次双击返回'],
     ['chat', '右下角', '打开对话，也可按 /'],
@@ -42,7 +43,14 @@
   <summary><Icon k="keys" />操作提示<Icon k="down" /></summary>
   <div class="ges">
     {#each gestures as [icon, label, text]}
-      <div><Icon k={icon} /><b>{label}</b><span>{text}</span></div>
+      <div>
+        {#if icon === 'logo'}
+          <img src={logo} width="40" height="40" alt="" draggable="false" />
+        {:else}
+          <Icon k={icon} />
+        {/if}
+        <b>{label}</b><span>{text}</span>
+      </div>
     {/each}
   </div>
 </details>

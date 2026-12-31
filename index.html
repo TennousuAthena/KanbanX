@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" sizes="32x32" href="./docs/brand/favicon.png?inline">
 <title>Agent 项目白板</title>
 </head>
 <body>
 <div id="app">
   <header id="topbar">
     <div class="tb-left">
-      <button class="logo" id="btn-wall" title="全部看板" aria-label="全部看板"><svg class="ico" aria-hidden="true"><use href="#r-Widget-f"/></svg></button>
+      <button class="logo" id="btn-wall" title="全部看板" aria-label="全部看板">
+        <img src="./docs/brand/KanbanX.svg" width="38" height="38" alt="" draggable="false">
+      </button>
       <button id="btn-panels" popovertarget="panels" aria-label="切换面板" aria-expanded="false" aria-controls="panels" aria-haspopup="dialog" data-tip="切换面板" data-why="新建、切换和管理面板">
         <svg class="ico panel-icon" aria-hidden="true"><use href="#r-Layers"/></svg><span id="panel-name"></span><svg class="ico panel-chevron" aria-hidden="true"><use href="#r-ChevronDown"/></svg>
       </button>

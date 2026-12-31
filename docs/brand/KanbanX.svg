@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">KanbanX</title>
+  <defs>
+    <path id="tile" d="M380 100H644
+      C738 100 785 100 836 129C861 143 881 163 895 188C924 239 924 286 924 380
+      V644C924 738 924 785 895 836C881 861 861 881 836 895C785 924 738 924 644 924
+      H380C286 924 239 924 188 895C163 881 143 861 129 836C100 785 100 738 100 644
+      V380C100 286 100 239 129 188C143 163 163 143 188 129C239 100 286 100 380 100Z"/>
+    <path id="column" d="M316 244H364Q424 244 424 304V720Q424 780 364 780H316Q256 780 256 720V304Q256 244 316 244Z"/>
+    <path id="lower" d="M456 474H586L776 664Q792 680 792 704V720Q792 780 732 780H672
+      Q648 780 632 764L472 604Q456 588 456 564Z"/>
+    <path id="upper" d="M456 460Q456 436 472 420L632 260Q648 244 672 244H732Q792 244 792 304V320
+      Q792 344 776 360L524 612C495 641 456 626 456 586Z"/>
+    <linearGradient id="porcelain" x2="0" y2="1">
+      <stop stop-color="#fdfdff"/>
+      <stop offset=".52" stop-color="#f5f7fc"/>
+      <stop offset="1" stop-color="#e6ebf5"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#d9deea"/>
+      <stop offset=".25" stop-color="#ced5e1"/>
+      <stop offset=".78" stop-color="#b9c2d3"/>
+      <stop offset="1" stop-color="#97a2b8"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".12" y2="1">
+      <stop stop-color="white" stop-opacity=".9"/>
+      <stop offset=".35" stop-color="white" stop-opacity=".2"/>
+      <stop offset=".75" stop-color="white" stop-opacity=".04"/>
+      <stop offset="1" stop-color="white" stop-opacity=".4"/>
+    </linearGradient>
+    <linearGradient id="indigo" x1=".2" x2=".75" y2="1">
+      <stop stop-color="#5f73ff"/>
+      <stop offset=".19" stop-color="#4457fa"/>
+      <stop offset=".76" stop-color="#3039ee"/>
+      <stop offset="1" stop-color="#2c2bdd"/>
+    </linearGradient>
+    <linearGradient id="iris" gradientUnits="userSpaceOnUse" x1="572" y1="564" x2="780" y2="772">
+      <stop stop-color="#212bbb"/>
+      <stop offset=".06" stop-color="#4756ea"/>
+      <stop offset=".21" stop-color="#6477ff"/>
+      <stop offset=".6" stop-color="#5253f2"/>
+      <stop offset="1" stop-color="#392cd7"/>
+    </linearGradient>
+    <linearGradient id="aqua" x1=".18" y1=".24" x2=".76" y2=".76">
+      <stop stop-color="#75ffe1"/>
+      <stop offset=".29" stop-color="#38efcb"/>
+      <stop offset=".63" stop-color="#06c8b4"/>
+      <stop offset="1" stop-color="#009fa2"/>
+    </linearGradient>
+    <linearGradient id="shine" x1=".34" y1="0" x2=".66" y2="1">
+      <stop stop-color="#d5faff" stop-opacity=".85"/>
+      <stop offset=".45" stop-color="white" stop-opacity=".13"/>
+      <stop offset="1" stop-color="#161781" stop-opacity=".16"/>
+    </linearGradient>
+    <filter id="broad" x="-.4" y="-.4" width="1.8" height="1.8" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="17"/>
+    </filter>
+    <filter id="soft" x="-.25" y="-.25" width="1.5" height="1.5" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <clipPath id="surface"><use xlink:href="#tile"/></clipPath>
+    <clipPath id="fold"><use xlink:href="#lower"/></clipPath>
+    <g id="cards">
+      <use xlink:href="#column"/>
+      <use xlink:href="#lower"/>
+      <use xlink:href="#upper"/>
+    </g>
+  </defs>
+
+  <!-- The tile is inset to leave room for the Dock shadow. -->
+  <use xlink:href="#tile" y="17" fill="#09132b" opacity=".21" filter="url(#broad)"/>
+  <use xlink:href="#tile" y="6" fill="#182344" opacity=".14" filter="url(#soft)"/>
+  <use xlink:href="#tile" fill="url(#porcelain)" stroke="url(#rim)" stroke-width="2"/>
+  <g clip-path="url(#surface)" fill="none">
+    <use xlink:href="#tile" stroke="url(#rim)" stroke-width="17" opacity=".66" filter="url(#soft)"/>
+    <use xlink:href="#tile" transform="translate(11 11) scale(.978515625)" stroke="url(#edge)" stroke-width="9" filter="url(#soft)"/>
+    <use xlink:href="#tile" stroke="url(#edge)" stroke-width="4"/>
+  </g>
+
+  <!-- Three cards, with the top one lapping over the bottom one. -->
+  <use xlink:href="#cards" y="19" fill="#142875" opacity=".2" filter="url(#broad)"/>
+  <use xlink:href="#cards" y="6" fill="#162079" opacity=".18" filter="url(#soft)"/>
+  <use xlink:href="#column" fill="url(#indigo)"/>
+  <use xlink:href="#lower" fill="url(#iris)"/>
+  <g clip-path="url(#fold)">
+    <use xlink:href="#upper" y="8" fill="#0b206a" opacity=".45" filter="url(#soft)"/>
+  </g>
+  <use xlink:href="#upper" fill="url(#aqua)"/>
+  <g fill="none" stroke="url(#shine)">
+    <use xlink:href="#column" stroke-width="10" opacity=".64" filter="url(#soft)"/>
+    <use xlink:href="#upper" stroke-width="9" opacity=".62" filter="url(#soft)"/>
+    <use xlink:href="#column" stroke-width="2"/>
+    <use xlink:href="#upper" stroke-width="2"/>
+  </g>
+</svg>
