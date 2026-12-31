@@ -1,8 +1,23 @@
 import Inline from '../ui/Inline.svelte';
 import { pauseAgent } from '../../core/actions.ts';
 import { pickUp, putDown, whenPicks } from '../../core/calls.ts';
-import { allBoards, app, board, inBoard, laneSetup, later, nameOf, projOf } from '../../core/context.ts';
-import { openTask } from '../../core/graph.ts';
+import {
+  allBoards,
+  app,
+  archivedProjects,
+  board,
+  boardArchived,
+  inBoard,
+  laneSetup,
+  later,
+  nameOf,
+  projOf,
+  panelProjects,
+  panelShelf,
+  projectPanel,
+  projectArchived,
+  panelArchived,
+} from '../../core/context.ts';
 import { bIcon, guessIcon, pIcon } from '../../core/icons.ts';
 import { LX } from '../../core/layout.ts';
 import { emit, project, setRead, snapshot } from '../../core/log.ts';
@@ -10,6 +25,7 @@ import { shapesFor } from '../../core/looks.ts';
 import { agentOf, stanceOf } from '../../core/lookup.ts';
 import { makeBoard } from '../../core/make.ts';
 import { AGENT_C, PROJ_C } from '../../core/palette.ts';
+import { availablePanels, MAIN_PANEL } from '../../core/panels.ts';
 import { relOf } from '../../core/recap.ts';
 import { STANCE } from '../../core/stance.ts';
 import { cloneState, emptyState } from '../../core/state.ts';
@@ -19,11 +35,12 @@ import { did } from '../../core/undo.ts';
 import { clone, shortT, uid } from '../../core/util.ts';
 import { wDid, wUndo } from '../actions/undo.ts';
 import { CAM, camForBox, flyTo } from '../canvas/camera.ts';
-import { $, $$ } from '../dom.ts';
+import { $ } from '../dom.ts';
 import { CALM } from '../env.ts';
 import { saveBoard, saveIndex } from '../main/boot.ts';
 import { renderAll } from '../main/loop.ts';
-import { dropMates } from '../mates/mates.ts';
+import { enterPanel } from '../panels/navigation.ts';
+import { moveProject } from '../panels/menu.ts';
 import { openMenu } from '../popover/menu.ts';
 import { closePop } from '../popover/pop.ts';
 import { openThread } from '../popover/thread.ts';
@@ -32,7 +49,7 @@ import { ui } from '../state.ts';
 import { show } from '../ui/show.svelte.ts';
 import { say } from '../ui/toast.ts';
 import { ic, tag } from '../ui/views.ts';
-import { renderBoard, settle } from './make.ts';
+import { layoutBoardLite, unmountBoard } from './make.ts';
 import { paintSheets } from './paint.ts';
 import { pickFor, renameBoard, renameLane, renameProj } from './rename.ts';
 import { activate, goWall, switchTo } from './switch.ts';
@@ -49,45 +66,43 @@ export const TPL = {
 export function putBoard(b, p, i) {
   app.boards[b.id] = b;
   p.boards.splice(i, 0, b.id);
-  if (!b.dom.el.isConnected) {
-    $('#world').append(b.dom.el);
-    $('#sheets').append(b.dom.sheet);
-  }
+  if (!b.dom.hd.isConnected) $('#sheets').append(b.dom.hd);
+  b.hdDirty = true;
+  if (!b.mounted) layoutBoardLite(b);
   wallLayout();
   app.wallDirty = true;
   app.wallAt = 0;
+  ui.wallCanvasDirty = true;
   saveBoard(b);
+  if (board.emptyPanel && projectPanel(p.id) === app.panels.current) enterPanel(app.panels.current, b, 'wall');
 }
 
 export function takeBoard(b) {
   const p = projOf(b);
+  if (!p) return;
   if (b === board) {
     const a = allBoards(),
       i = a.indexOf(b);
-    activate(a[i + 1] || a[i - 1]);
+    if (a.length > 1) activate(a[i + 1] || a[i - 1]);
   }
   p.boards.splice(p.boards.indexOf(b.id), 1);
   delete app.boards[b.id];
-  for (const el of [b.dom.el, b.dom.sheet]) {
-    if (CALM || !b.shown) {
-      el.remove();
-      continue;
-    }
-    const t = el.style.transform;
-    el.animate(
-      [
-        { opacity: 1, transform: t },
-        { opacity: 0, transform: t + ' scale(.92)' },
-      ],
-      { duration: 220, easing: 'ease-in' },
-    ).onfinish = () => {
-      if (!app.boards[b.id]) el.remove();
-    };
-  }
-  dropMates(b);
+  if (b === board) enterPanel(app.panels.current, undefined, 'wall');
+  unmountBoard(b);
+  b.dom.hd.remove();
   wallLayout();
   app.wallDirty = true;
   app.wallAt = 0;
+  ui.wallCanvasDirty = true;
+}
+
+/* 首个项目可以来自 agent，也可以从其他面板移入。 */
+export function dismissPlaceholder() {
+  const g = app.boards.ghost;
+  if (!g || !allBoards(MAIN_PANEL).some((b) => b !== g)) return;
+  takeBoard(g);
+  app.projects = app.projects.filter((p) => p.id !== 'ghost');
+  wallLayout();
 }
 
 export function addBoard(p, tpl) {
@@ -100,10 +115,7 @@ export function addBoard(p, tpl) {
     }),
     from = PLT[p.id],
     i = p.boards.length;
-  inBoard(b, () => {
-    renderBoard();
-    settle();
-  });
+  layoutBoardLite(b);
   putBoard(b, p, i);
   b.P = { x: from.x, y: from.y };
   b.F = { ...tileFit(b), s: tileFit(b).s * 0.3 }; // 从“＋”那里长出来
@@ -112,10 +124,6 @@ export function addBoard(p, tpl) {
     () => takeBoard(b),
     () => putBoard(b, p, i),
   );
-  if (!CALM)
-    $$('.frame,.tile', b.dom.el).forEach((f, k) =>
-      f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 160 + k * 60, fill: 'backwards' }),
-    );
   switchTo(b, { fit: true, done: () => renameBoard(b) });
 }
 
@@ -124,9 +132,14 @@ export const boardOf = (id) => app.boards[id] || (app.shelf[id] ? app.shelf[id].
 const offWall = (b) => {
   const p = projOf(b);
   if (!p || app.shelf[b.id]) return;
-  const i = p.boards.indexOf(b.id);
-  takeBoard(b);
+  // 位置包括已归档的同级看板，按任意次序恢复都能回到原位。
+  let i = p.boards.indexOf(b.id);
+  for (const x of Object.values(app.shelf)
+    .filter((x) => x.p === p.id)
+    .sort((a, b) => a.i - b.i))
+    if (x.i <= i) i++;
   app.shelf[b.id] = { b, p: p.id, i, t: Date.now() };
+  takeBoard(b);
   saveBoard(b);
   saveIndex();
   paintShelf();
@@ -134,39 +147,92 @@ const offWall = (b) => {
 
 export const onWall = (id) => {
   const x = app.shelf[id];
-  if (!x) return null;
+  if (!x || projectArchived(x.p) || panelArchived(projectPanel(x.p))) return null;
+  const p = app.projects.find((p) => p.id === x.p) || panelProjects()[0];
+  if (!p) return null;
   delete app.shelf[id];
-  putBoard(x.b, app.projects.find((p) => p.id === x.p) || app.projects[0], x.i);
+  const before = Object.values(app.shelf).filter((y) => y.p === x.p && y.i < x.i).length;
+  putBoard(x.b, p, Math.max(0, x.i - before));
   saveIndex();
   paintShelf();
   return x.b;
 };
 
 export function shelve(b, quiet?) {
-  if (allBoards().length < 2) {
-    say('至少保留一个看板');
-    return;
-  }
-  if (b === board && app.mode === 'board') goWall();
-  const n = inBoard(b, () => Object.values(board.state.cards).filter(openTask).length);
+  if (!b || b.id === 'ghost' || boardArchived(b) || !allBoards().includes(b)) return;
+  closeSwitch();
+  if (app.mode === 'board' && b === board) goWall();
   offWall(b);
   wDid(
     '归档' + b.name,
     () => onWall(b.id),
     () => offWall(b),
   );
-  if (!quiet) say(`「${b.name}」已归档${n ? `，${n} 项未完成的任务已暂停` : ''}`, wUndo);
+  if (!quiet) say('看板「' + b.name + '」已归档', wUndo);
 }
 
 export function unshelve(id, done?) {
   const b = onWall(id);
-  if (b) switchTo(b, { fit: true, done });
+  if (!b) return;
+  wDid(
+    '恢复' + b.name,
+    () => offWall(b),
+    () => onWall(id),
+  );
+  switchTo(b, { fit: true, done });
+}
+
+function setProjectArchive(p, time: number) {
+  if (time) app.panels.archivedProjects[p.id] = time;
+  else delete app.panels.archivedProjects[p.id];
+  const target = time ? board : app.boards[p.boards[0]];
+  enterPanel(app.panels.current, target, 'wall');
+}
+
+export function archiveProject(p) {
+  if (!p || p.id === 'ghost' || !panelProjects().includes(p)) return;
+  const time = Date.now();
+  setProjectArchive(p, time);
+  wDid(
+    '归档' + p.name,
+    () => setProjectArchive(p, 0),
+    () => setProjectArchive(p, time),
+  );
+  say('项目「' + p.name + '」已归档', wUndo);
+}
+
+export function restoreProject(id: string) {
+  const p = archivedProjects().find((p) => p.id === id);
+  if (!p) return;
+  const time = app.panels.archivedProjects[id];
+  setProjectArchive(p, 0);
+  wDid(
+    '恢复' + p.name,
+    () => setProjectArchive(p, time),
+    () => setProjectArchive(p, 0),
+  );
+  say('项目「' + p.name + '」已恢复');
+}
+
+export function startEmptyPanel() {
+  let p = panelProjects()[0];
+  if (!p) {
+    p = { id: uid('p'), name: '新项目', color: PROJ_C[app.projects.length % PROJ_C.length], boards: [] };
+    app.panels.owners[p.id] = app.panels.current;
+    app.projects.push(p);
+    wallLayout();
+  }
+  addBoard(p, '空白');
 }
 
 export function paintShelf() {
-  const n = Object.keys(app.shelf).length,
+  const n = panelShelf().length + archivedProjects().length,
     el = $('#shelf');
-  el.hidden = !n || app.mode !== 'wall';
+  const empty = !!board.emptyPanel && app.mode === 'wall';
+  $('#app').classList.toggle('empty-panel', empty);
+  $('#empty-panel').hidden = !empty;
+  $('#empty-archives').hidden = !n && !app.panels.list.some((p) => p.archivedAt);
+  el.hidden = !n || app.mode !== 'wall' || empty;
   if (n) show(el, Inline, [ic('park'), tag('span', '已归档'), String(n), tag('span', '个')]);
 }
 
@@ -192,6 +258,7 @@ export function addProj() {
   closePop();
   const p = { id: uid('p'), name: '新项目', color: PROJ_C[app.projects.length % PROJ_C.length], boards: [] },
     on = () => {
+      app.panels.owners[p.id] = app.panels.current;
       app.projects.push(p);
       wallLayout();
       app.wallDirty = true;
@@ -209,6 +276,7 @@ export function addProj() {
 }
 
 export function delProj(p) {
+  if (Object.values(app.shelf).some((x) => x.p === p.id)) return say('项目中有已归档的看板，可将项目一起归档');
   const bs = p.boards.map((id) => app.boards[id]),
     at = app.projects.indexOf(p);
   if (allBoards().length <= bs.length) {
@@ -262,7 +330,7 @@ export const sheetMenu = (b, pt) =>
               .filter((x) => /早上|下周|一个月/.test(x[0]))
               .map(([t, at]) => ({ i: 'park', t, d: fmtThen(at), f: () => putDown(b, at) })),
           ]),
-      { i: 'fold', t: '归档', d: '不再显示', f: () => shelve(b) },
+      ...(b.id !== 'ghost' ? [{ i: 'park', t: '归档看板', d: '可恢复', f: () => shelve(b) }] : []),
       { s: 1 },
       { i: 'trash', t: '删除', danger: 1, f: () => delBoard(b) },
     ],
@@ -275,7 +343,11 @@ export const projMenu = (p, pt) =>
     [
       { i: 'plus', t: '新看板', f: () => tplMenu(p, pt) },
       { i: 'edit', t: '重命名', f: () => renameProj(p) },
+      ...(p.id !== 'ghost' && availablePanels(app.panels).length > 1
+        ? [{ i: 'send', t: '移至面板', f: () => moveProject(p) }]
+        : []),
       { i: pIcon(p), t: '图标', f: () => pickFor('p:' + p.id, pt) },
+      ...(p.id !== 'ghost' ? [{ i: 'park', t: '归档项目', d: '包含下属看板', f: () => archiveProject(p) }] : []),
       { s: 1 },
       { i: 'trash', t: '删除', danger: 1, f: () => delProj(p) },
     ],
@@ -286,7 +358,7 @@ export const projMenu = (p, pt) =>
 export function sendMenu(id, anchor) {
   openMenu(
     anchor,
-    app.projects.flatMap((p) => {
+    panelProjects().flatMap((p) => {
       const bs = p.boards.map((x) => app.boards[x]).filter((b) => b !== board);
       return bs.length
         ? [{ h: p.name }, ...bs.map((b) => ({ i: bIcon(b), c: p.color, t: b.name, f: () => sendCard(id, b) }))]

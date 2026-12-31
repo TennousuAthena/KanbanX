@@ -1,29 +1,22 @@
-import { app, projOf } from '../../core/context.ts';
+import { app, panelProjects, projOf } from '../../core/context.ts';
 import { wDid, wUndo } from '../actions/undo.ts';
 import { vpRect } from '../dom.ts';
+import { wake } from '../main/loop.ts';
 import { ui } from '../state.ts';
 import { say } from '../ui/toast.ts';
 import { PSPAN, TH, toU, TW, U, wallLayout } from './wall.ts';
 
 /* 在墙上拖看板：别的看板让位；拖到别的行就是换项目 */
 export function dragSheet(e) {
-  if (!ui.tileDrag.over) {
-    const F = ui.tileDrag.b.F,
-      st = ui.tileDrag.b.dom.el.style;
-    st.setProperty('--px', -F.dx / F.s + 'px');
-    st.setProperty('--py', -F.dy / F.s + 'px');
-    st.setProperty('--pw', TW / F.s + 'px');
-    st.setProperty('--ph', TH / F.s + 'px');
-    st.setProperty('--uz', U.z.toFixed(4));
-    st.setProperty('--pc', projOf(ui.tileDrag.b).color);
-  } // 拖起来的那张纸要盖住别的看板
   const b = ui.tileDrag.b,
     r = vpRect(),
     m = toU(e.clientX - r.left, e.clientY - r.top);
   b.P.x = ui.tileDrag.px + (e.clientX - ui.tileDrag.sx) / U.z;
   b.P.y = ui.tileDrag.py + (e.clientY - ui.tileDrag.sy) / U.z;
+  ui.wallCanvasDirty = true;
+  wake();
   let best = null;
-  for (const p of app.projects) {
+  for (const p of panelProjects()) {
     const ids = p.boards.filter((id) => id !== b.id),
       { y0, y1, x0, x1 } = PSPAN[p.id],
       d =
@@ -50,7 +43,9 @@ export function dropSheet(d, cancel) {
     p = projOf(b),
     i = p.boards.indexOf(b.id),
     to = d.over;
-  for (const el of [b.dom.el, b.dom.sheet]) el.classList.remove('drag');
+  b.dom.hd.classList.remove('drag');
+  ui.wallCanvasDirty = true;
+  wake();
   const mv = (q, j) => {
     const c = projOf(b);
     c.boards.splice(c.boards.indexOf(b.id), 1);

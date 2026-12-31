@@ -5,7 +5,7 @@ import { act, asAgent, emit, setRead } from '../core/log.ts';
 import { makeBoard, stories } from '../core/make.ts';
 import { isTask } from '../core/state.ts';
 import { ago, dayAt, MIN } from '../core/time.ts';
-import { shortT } from '../core/util.ts';
+import { shortT, uid } from '../core/util.ts';
 import { past } from './scenes.ts';
 import { after } from './sim.ts';
 import { STORIES } from './stories.ts';
@@ -937,9 +937,15 @@ const DEMO = [
   },
 ];
 
-export function seedAll() {
+export function seedExamples() {
   app.seeding = true;
-  app.projects = DEMO.map((p) => ({ id: p.id, name: p.name, color: p.color, boards: p.boards.map((b) => b.id) }));
+  const projects = DEMO.map((p) => ({
+    id: app.projects.some((x) => x.id === p.id) ? uid('p') : p.id,
+    name: p.name,
+    color: p.color,
+    boards: p.boards.map((b) => b.id),
+  }));
+  app.projects.push(...projects);
   for (const p of DEMO)
     for (const d of p.boards) {
       const b = makeBoard({ ...d, agents: d.agents.map(([id, name, c, job]) => ({ id, name, c, job })) });
@@ -965,6 +971,7 @@ export function seedAll() {
       });
   }
   app.seeding = false;
+  return projects;
 }
 
 const MARKS = {

@@ -1,7 +1,6 @@
 /* 接真实 agent：顶上的在线标记、在线面板、还没有看板时的那页 */
 
-.is-live #btn-sim,
-.is-live #intro .tag-sim {
+.is-live #btn-sim {
   display: none;
 }
 .is-live .sim {

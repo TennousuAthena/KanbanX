@@ -1,5 +1,5 @@
 import { app, board, later } from '../../core/context.ts';
-import { frameBox, LX, nh } from '../../core/layout.ts';
+import { frameBox, layoutBounds, LX, nh } from '../../core/layout.ts';
 import { isTask } from '../../core/state.ts';
 import { clamp } from '../../core/util.ts';
 import { vpRect } from '../dom.ts';
@@ -7,7 +7,7 @@ import { CALM } from '../env.ts';
 import { closeLens } from '../lens/lens.ts';
 import { wake } from '../main/loop.ts';
 import { ui } from '../state.ts';
-import { applyCam, camFromU, paintCam } from '../wall/camera.ts';
+import { applyCam, camFromU, paintCam, scheduleCam } from '../wall/camera.ts';
 import { switchTo } from '../wall/switch.ts';
 import { U, WALL } from '../wall/wall.ts';
 import { flashCard } from './cards.ts';
@@ -84,13 +84,16 @@ export function flyTo(t, dur?, o: Record<string, any> = {}) {
   ui.camAnim = {
     p,
     t,
+    r, // 途中右栏开合，画布会变宽变窄；一路按出发时的尺寸算，不然到站时会跳一下
     ease: o.zoom ? QUICK : EASE,
     wall: !!o.wall,
     hop: !!o.hop,
     zoom: !!o.zoom,
+    fromWall: !!o.fromWall,
+    progress: 0,
     done: o.done,
     t0: performance.now(),
-    dur: CALM ? 0 : dur || clamp(p.len * 460, 360, o.hop ? 1300 : 950),
+    dur: CALM ? 0 : dur || clamp(p.len * 340, 280, o.hop ? 680 : 620),
   };
   wake();
 }
@@ -105,8 +108,9 @@ export function stepCam(now) {
     K.z = a.t.z;
     ui.camAnim = null;
   } else {
-    const q = a.p.at(a.ease(k)),
-      r = vpRect();
+    a.progress = a.ease(k);
+    const q = a.p.at(a.progress),
+      r = a.r;
     K.z = r.width / q.w;
     K.x = r.width / 2 - q.x * K.z;
     K.y = r.height / 2 - q.y * K.z;
@@ -118,7 +122,7 @@ export function stepCam(now) {
   if (k >= 1 && a.done) a.done();
 }
 
-export function zoomAt(sx, sy, nz) {
+export function zoomAt(sx, sy, nz, defer = false) {
   nz = clamp(nz, WALL.z * 0.86 * board.T.s, Math.max(2.2, CAM.z)); // 放得很大时平移到隔壁，比例可能已经超过上限，别往回跳
   const wx = (sx - CAM.x) / CAM.z,
     wy = (sy - CAM.y) / CAM.z;
@@ -126,7 +130,8 @@ export function zoomAt(sx, sy, nz) {
   CAM.x = sx - wx * nz;
   CAM.y = sy - wy * nz;
   ui.camAnim = null;
-  applyCam();
+  if (defer) scheduleCam();
+  else applyCam();
 }
 
 /* 把一块区域放进画面：左边让开新建栏，下面让开时间轴 */
@@ -139,22 +144,7 @@ export function camForBox(b, maxZ = 1, pad = 50, left = 80) {
   return { z, x: L + W / 2 - (b.x + b.w / 2) * z, y: pad + H / 2 - (b.y + b.h / 2) * z };
 }
 
-export function contentBox(tight?) {
-  // tight：只算内容，给墙上的格子用
-  let x0 = 0,
-    y0 = tight ? 0 : -60,
-    x1 = tight ? LX + board.frameW : Math.max(...board.laneKeys.map((k) => board.tiles[k].x + board.tiles[k].w)) + 60,
-    y1 = tight || !board.tiles['+'] ? board.anchorH : Math.max(board.anchorH, board.tiles['+'].y + 40);
-  for (const id in board.view.cards)
-    if (board.view.cards[id].free && board.pos[id]) {
-      const p = board.pos[id];
-      x0 = Math.min(x0, p.x);
-      y0 = Math.min(y0, p.y);
-      x1 = Math.max(x1, p.x + p.w);
-      y1 = Math.max(y1, p.y + nh(id));
-    }
-  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-}
+export const contentBox = (tight = false) => layoutBounds(board.view, board, nh, tight);
 
 /* 看板全貌：整张纸放得下就居中，放不下就靠左。每个看板的“目标”都停在同一处，切换时不左右跳。
    字小到看不清就不再缩了，右边的自己拖过去看；想看完整的有全部看板 */

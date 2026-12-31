@@ -1,6 +1,6 @@
 /* 在几块元素之间连线：从左边那块的右缘，到右边那块的左缘。
    先把所有位置量完再画，免得画一块、又逼浏览器重排一次 */
-import { show } from '../ui/show.svelte.ts';
+import { show, together } from '../ui/show.svelte.ts';
 import Wires from './Wires.svelte';
 
 export type Link = { a?: Element; b?: Element; cls?: string };
@@ -32,5 +32,9 @@ function route(svg: Element, list: Link[]): WireView[] {
 export function wires(all: { svg: Element; list: Link[] }[]) {
   const ways = all.map((x) => route(x.svg, x.list));
   // 晚一步再写：视角刚打开时，接着还要量卡片的位置，夹在中间写会多排一次版。画面出来之前就写好了
-  queueMicrotask(() => all.forEach((x, i) => x.svg.isConnected && show(x.svg, Wires, ways[i])));
+  queueMicrotask(() =>
+    together(() => {
+      all.forEach((x, i) => x.svg.isConnected && show(x.svg, Wires, ways[i]));
+    }),
+  );
 }

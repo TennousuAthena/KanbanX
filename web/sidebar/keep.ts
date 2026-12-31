@@ -46,6 +46,10 @@ export function renderMe() {
 
 /* 随手记一句：“周五上午问财务”，听得出时间就到时候叫你 */
 export function keepLine(v) {
+  if (board.emptyPanel) {
+    say('请先新建或恢复看板');
+    return false;
+  }
   v = v.trim();
   if (!v) return;
   const w = parseWhen(v);

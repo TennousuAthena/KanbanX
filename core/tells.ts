@@ -1,4 +1,4 @@
-import { board } from './context.ts';
+import { app, board, LANE_VER } from './context.ts';
 import { asAgent, emit, setRead } from './log.ts';
 import { stanceOf, tellsOf } from './lookup.ts';
 import { mdPlain } from './md.ts';
@@ -56,8 +56,15 @@ export const unreadBack = (s: State) =>
     (t) => t.status === 'open' && !t.gone && !t.cardGone && (!t.card || s.cards[t.card]) && isUnread(t) && !mates(t),
   ); // mates：agent 之间说的，或者它在自己卡上留的话，不算回你
 
-export const knowOf = (s) =>
-  [
+const KNOW_CACHE = new WeakMap<State, { b: any; rev: number; rv: number; lv: number; v: any }>();
+
+export const knowOf = (s) => {
+  const rev = s._rev || 0,
+    rv = app.readVer,
+    lv = LANE_VER,
+    c = KNOW_CACHE.get(s);
+  if (c && c.b === board && c.rev === rev && c.rv === rv && c.lv === lv) return c.v;
+  const v = [
     ...tellsOf(s),
     ...unreadBack(s)
       .filter((t) => !asksBack(t))
@@ -66,6 +73,9 @@ export const knowOf = (s) =>
         return { id: 'rp:' + t.id, tid: t.id, k: 'reply', by: m.by, card: t.card, text: m.text, at: m.at, ops: [] };
       }),
   ].sort((a, b) => b.at - a.at);
+  KNOW_CACHE.set(s, { b: board, rev, rv, lv, v });
+  return v;
+};
 
 export const tellName = (n) => (n.k === 'reply' ? '已回复' : TELL[n.k][0]);
 

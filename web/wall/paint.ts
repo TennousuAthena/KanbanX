@@ -1,31 +1,33 @@
 import { agentState } from '../../core/agents.ts';
-import { allBoards, app, board, inBoard, projOf } from '../../core/context.ts';
+import { allBoards, app, board, inBoard, panelProjects, currentPanel, projOf } from '../../core/context.ts';
 import { graphOf } from '../../core/graph.ts';
 import { bIcon, pIcon } from '../../core/icons.ts';
 import { pending } from '../../core/inbox.ts';
-import { frameBox, nh } from '../../core/layout.ts';
-import { nowLine, relLine1, relOf } from '../../core/recap.ts';
-import { isRan } from '../../demo/sim.ts';
+import { frameBox } from '../../core/layout.ts';
+import { nowLine, relLine1 } from '../../core/recap.ts';
+import { isRan, recordedView } from '../samples.ts';
 import { cssv, kindVar } from '../canvas/minimap.ts';
 import { $ } from '../dom.ts';
 import { renderLens } from '../lens/lens.ts';
 import { elsewhere, renderPanel } from '../sidebar/sidebar.ts';
 import { ui } from '../state.ts';
+import Inline from '../ui/Inline.svelte';
 import { setText } from '../ui/patch.ts';
-import { show } from '../ui/show.svelte.ts';
+import { show, together } from '../ui/show.svelte.ts';
 import { ic } from '../ui/views.ts';
+import { previewOf } from './preview.ts';
+import ProjectHead from './ProjectHead.svelte';
+import SheetHead from './SheetHead.svelte';
 import { renderStart } from './start.ts';
 import { renderSwitch } from './switcher.ts';
 import { PDOM } from './wall.ts';
-import ProjectHead from './ProjectHead.svelte';
-import SheetHead from './SheetHead.svelte';
-import Inline from '../ui/Inline.svelte';
 
 export function refreshWall(now) {
-  if (!app.wallDirty || now - app.wallAt < 260) return;
+  if (!app.wallDirty || now - app.wallAt < 260 || (ui.camAnim && ui.camAnim.hop)) return;
   app.wallDirty = false;
   app.wallAt = now;
   paintSheets();
+  if (app.mode === 'wall') paintSim();
   renderBadge();
   renderPanel();
   renderStart();
@@ -58,15 +60,25 @@ function sheetView(b): SheetView {
   }));
 }
 export function paintSheets() {
-  for (const b of allBoards()) {
-    if (renaming(b.dom.hd)) continue;
-    show(b.dom.hd, SheetHead, sheetView(b));
-    b.dom.sheet.style.setProperty('--pc', projOf(b).color);
-    for (const el of [b.dom.sheet, b.dom.el]) el.classList.toggle('down', !!relOf(b).down);
-  }
-  for (const p of app.projects)
-    if (PDOM[p.id] && !renaming(PDOM[p.id]))
-      show(PDOM[p.id], ProjectHead, { id: p.id, c: p.color, ic: pIcon(p), t: p.name });
+  const bs = allBoards();
+  together(() => {
+    for (let i = 0; i < bs.length; i++) {
+      const b = bs[i];
+      const hd = b.dom && b.dom.hd;
+      if (!hd || hd.hidden || renaming(hd)) continue;
+      if (b.hdDirty === false && !b.wallDirty && hd.firstChild) continue;
+      show(hd, SheetHead, sheetView(b));
+      hd.style.setProperty('--pc', projOf(b).color);
+      b.hdDirty = false;
+      b.wallDirty = false;
+    }
+    for (const p of panelProjects()) {
+      const el = PDOM[p.id];
+      if (el && !el.hidden && !renaming(el)) {
+        show(el, ProjectHead, { id: p.id, c: p.color, ic: pIcon(p), t: p.name });
+      }
+    }
+  });
 }
 
 export function renderBadge() {
@@ -77,69 +89,78 @@ export function renderBadge() {
   paintTitle();
 }
 
-/* 浏览器标签上也写着一共几件等你，不用切过来看 */
 /* 左上角那块牌子：现在看的是模拟的，还是真 agent 跑出来的 */
 export function paintSim() {
   const b = $('#btn-scene');
   if (app.live || !b) return;
-  const on = app.mode === 'board' && isRan(board);
+  const on = recordedView();
+  const mixed = !on && app.mode === 'wall' && (board.emptyPanel || allBoards().some(isRan));
+  const label = on ? '真实记录' : mixed ? '演示菜单' : '模拟演示';
   b.classList.toggle('ran', on);
-  $('#btn-sim').hidden = on;
+  $('#btn-sim').hidden = on || !!board.emptyPanel;
   b.parentNode.classList.toggle('ran', on);
-  show(b, Inline, [ic(on ? 'agent' : 'Clapperboard'), on ? '真实记录' : '模拟演示']);
-  b.dataset.tip = on ? '真实记录' : '模拟演示';
+  show(b, Inline, [ic(on ? 'agent' : 'Clapperboard'), label]);
+  b.dataset.tip = label;
   b.dataset.why = on
-    ? '由真实 agent 生成，未作修改。点击可切换看板'
-    : '内容与 agent 均为脚本模拟。点击可切换场景、调整速度';
+    ? 'Agent 在测试任务中提交的记录与成品。点击可回放或切换到模拟场景'
+    : '切换运行记录和模拟场景，调整模拟速度';
   b.removeAttribute('title');
 }
 
 export function paintTitle() {
   const n = allBoards().reduce((a, b) => a + pending(b), 0),
-    t = `${n ? `(${n}) ` : ''}${app.mode === 'wall' ? '全部看板' : board.name} · Agent 项目白板`;
+    t = `${n ? `(${n}) ` : ''}${app.mode === 'wall' ? '全部看板' : board.name} · ${app.panels.list.length > 1 ? currentPanel().name + ' · ' : ''}Agent 项目白板`;
   if (document.title !== t) document.title = t;
 }
 
-/* 缩略图：和远景里看到的一样，一张卡一个色块 */
+/* 缩略图：和远景里看到的一样，一张卡一个色块（缓存主题色，复用 canvas 缓冲） */
 export function paintThumb(cv, b) {
   const W = cv.clientWidth,
     H = cv.clientHeight,
-    dpr = devicePixelRatio || 1;
-  if (!W) return;
-  cv.width = W * dpr;
-  cv.height = H * dpr;
+    dpr = Math.min(2, devicePixelRatio || 1);
+  if (!W || !H || !b?.view) return;
+  const pw = Math.round(W * dpr);
+  const ph = Math.round(H * dpr);
+  if (cv.width !== pw || cv.height !== ph) {
+    cv.width = pw;
+    cv.height = ph;
+  }
   const x = cv.getContext('2d');
-  x.scale(dpr, dpr);
-  inBoard(b, () => {
-    const c = b.box,
-      s = Math.min((W - 12) / c.w, (H - 12) / c.h),
-      ox = (W - c.w * s) / 2 - c.x * s,
-      oy = (H - c.h * s) / 2 - c.y * s;
-    const rr = (X, Y, w, h, r) => {
-      x.beginPath();
-      x.roundRect(X, Y, w, h, r);
-      x.fill();
-    };
-    x.fillStyle = cssv('--frame-line');
-    x.globalAlpha = 0.55;
-    for (const k of board.allLanes) {
-      if (!board.laneBox[k] && k !== 'anchor') continue;
-      const f = frameBox(k);
-      rr(ox + f.x * s, oy + f.y * s, f.w * s, f.h * s, 2.5);
-    }
-    x.globalAlpha = 1;
-    for (const id in board.view.cards) {
-      const p = board.pos[id];
-      if (!p || p.in) continue;
-      x.fillStyle = cssv(kindVar(board.view.cards[id]));
-      rr(ox + p.x * s, oy + p.y * s, Math.max(2, p.w * s), Math.max(2, nh(id) * s), 1.5);
-    }
-    x.fillStyle = cssv('--ink3');
-    x.globalAlpha = 0.55;
-    for (const id in board.fl.items) {
-      const p = board.pos[id];
-      if (p && board.fl.items[id].k !== 'grip')
-        rr(ox + p.x * s, oy + p.y * s, Math.max(3, p.w * s), Math.max(2, nh(id) * s), 1.5);
-    }
-  });
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.clearRect(0, 0, W, H);
+  const frameLine = cssv('--frame-line');
+  const ink3 = cssv('--ink3');
+  const colCache: Record<string, string> = {};
+  const colOf = (v: string) => colCache[v] || (colCache[v] = cssv(v));
+  const preview = previewOf(b);
+  const c = preview.box,
+    s = Math.min((W - 12) / c.w, (H - 12) / c.h),
+    ox = (W - c.w * s) / 2 - c.x * s,
+    oy = (H - c.h * s) / 2 - c.y * s;
+  const rr = (X, Y, w, h, r) => {
+    x.beginPath();
+    x.roundRect(X, Y, w, h, r);
+    x.fill();
+  };
+  x.fillStyle = frameLine;
+  x.globalAlpha = 0.55;
+  for (const k of b.allLanes) {
+    if (!preview.laneBox[k] && k !== 'anchor') continue;
+    const f = frameBox(k, preview);
+    rr(ox + f.x * s, oy + f.y * s, f.w * s, f.h * s, 2.5);
+  }
+  x.globalAlpha = 1;
+  for (const id in b.view.cards) {
+    const p = preview.pos[id];
+    if (!p || p.in) continue;
+    x.fillStyle = colOf(kindVar(b.view.cards[id]));
+    rr(ox + p.x * s, oy + p.y * s, Math.max(2, p.w * s), Math.max(2, preview.heights[id] * s), 1.5);
+  }
+  x.fillStyle = ink3;
+  x.globalAlpha = 0.55;
+  for (const id in preview.fl.items) {
+    const p = preview.pos[id];
+    if (p && preview.fl.items[id].k !== 'grip')
+      rr(ox + p.x * s, oy + p.y * s, Math.max(3, p.w * s), Math.max(2, preview.heights[id] * s), 1.5);
+  }
 }

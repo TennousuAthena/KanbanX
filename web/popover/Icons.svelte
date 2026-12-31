@@ -1,4 +1,4 @@
-<!-- 换图标：项目、看板都能自己挑 -->
+<!-- 换图标：项目、看板、卡片都能自己挑 -->
 <script lang="ts">
   import Icon from '../ui/Icon.svelte';
 

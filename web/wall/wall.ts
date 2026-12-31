@@ -1,11 +1,12 @@
-import { allBoards, app, board, inBoard } from '../../core/context.ts';
+import { allBoards, app, board, panelProjects } from '../../core/context.ts';
 import { clamp } from '../../core/util.ts';
 import { flyTo } from '../canvas/camera.ts';
-import { regauge } from '../canvas/cards.ts';
+import { blend, regauge } from '../canvas/cards.ts';
 import { easeTo } from '../canvas/motion.ts';
 import { $, vpRect } from '../dom.ts';
 import { ui } from '../state.ts';
 import { drop } from '../ui/show.svelte.ts';
+import { previewOf } from './preview.ts';
 
 /* =========================================================
    第 8 部分：多项目、多看板
@@ -35,15 +36,15 @@ export function seatPlus() {
 /* ---------- 墙：每个看板摆在哪 ---------- */
 export const PLT = {};
 
-const PLV = {};
+export const PLV = {};
 
 export const PSPAN = {};
 
 export const PDOM = {}; // 项目名的目标位置、当前位置、这个项目占的高度、DOM
 
-const NPT = { x: 0, y: 0 };
+export const NPT = { x: 0, y: 0 };
 
-const NPV = {}; // “＋项目”
+export const NPV: Record<string, any> = {}; // “＋项目”
 
 export const tileFit = (b) => {
   const c = b.box,
@@ -51,7 +52,15 @@ export const tileFit = (b) => {
   return { s, dx: (TW - c.w * s) / 2 - c.x * s, dy: (TH - c.h * s) / 2 - c.y * s };
 };
 
+/* 缩略图的缩放和原点只由预览尺寸、格子位置决定，与详情镜头无关。 */
+export function tilePreview(b) {
+  const preview = previewOf(b);
+  const { dx, dy, s } = tileFit(preview);
+  return { preview, x: b.P.x + dx, y: b.P.y + dy, s };
+}
+
 export function wallLayout() {
+  const projects = panelProjects();
   // 屏幕够宽时项目名放在行首；窄屏放在每行上面
   const r = vpRect(),
     wide = r.width >= 700,
@@ -64,7 +73,7 @@ export function wallLayout() {
       if (mvd && ui.tileDrag.over && ui.tileDrag.over.p === p) ids.splice(ui.tileDrag.over.i, 0, ui.tileDrag.b.id);
       return ids;
     };
-  for (const p of app.projects) {
+  for (const p of projects) {
     const ids = idsOf(p);
     for (let i = 0; i === 0 || i < ids.length; i += cols)
       lines.push({ p, first: i === 0, ids: ids.slice(i, i + cols) });
@@ -76,12 +85,12 @@ export function wallLayout() {
   const zw = (r.width - (wide ? 56 : 28) - side) / W,
     least = Math.min(zw, (wide ? 200 : 150) / TW),
     top = 0.56 * Math.min(r.width / TW, r.height / TH) + (wide ? 0 : 1); // 格子最小也要看得清；看板太多一屏放不下，就上下滚
-  const z1 = clamp(Math.max(least, Math.min(zw, (r.height - 74 - px) / (lines.length * TH))), 0.045, top),
+  const z1 = clamp(Math.max(least, Math.min(zw, (r.height - 74 - px) / (Math.max(1, lines.length) * TH))), 0.045, top),
     long = lines.length * TH * z1 + px > r.height - 60,
     was = WALL.z + ':' + WALL.w + ':' + WALL.h;
   let y = 0;
   /* 项目多、每个只有一两块：几个项目并排，不拉成一长条 */
-  const fl = mvd ? WALL.fl : long && app.projects.length > 3 && r.width >= 340 ? wallFlow(r, top, wide) : null;
+  const fl = mvd ? WALL.fl : long && projects.length > 3 && r.width >= 340 ? wallFlow(r, top, wide, projects) : null;
   if (fl) {
     const z = mvd ? WALL.z : fl.z;
     let line = null,
@@ -94,7 +103,7 @@ export function wallLayout() {
         x = 0;
         rows = 1;
       };
-    for (const p of app.projects) {
+    for (const p of projects) {
       const ids = idsOf(p),
         n = Math.max(1, Math.min(C, ids.length)),
         k = Math.max(1, Math.ceil(ids.length / C));
@@ -140,28 +149,31 @@ export function wallLayout() {
     !(ui.camAnim && ui.camAnim.hop) &&
     was !== WALL.z + ':' + WALL.w + ':' + WALL.h
   ) {
-    labelScale(WALL.z);
     flyTo(wallCam(), 420, { wall: true });
   }
-  for (const p of app.projects)
+  for (const p of projects)
     if (!PDOM[p.id]) {
       const el = document.createElement('div');
       el.className = 'plabel';
+      el.hidden = true;
       $('#sheets').append(el);
       PDOM[p.id] = el;
     }
   for (const id in PDOM)
-    if (!app.projects.some((p) => p.id === id)) {
+    if (!projects.some((p) => p.id === id)) {
       drop(PDOM[id]);
       delete PDOM[id];
       delete PLV[id];
+      delete PLT[id];
+      delete PSPAN[id];
     }
+  ui.wallCanvasDirty = true;
 }
 
 /* 一行并排摆几块最合适：一屏放得下就选看得最大的；放不下就保证每块看得清，上下滚 */
-function wallFlow(r, top, wide) {
+function wallFlow(r, top, wide, projects) {
   let best = null;
-  const N = app.projects.map((p) => Math.max(1, p.boards.length));
+  const N = projects.map((p) => Math.max(1, p.boards.length));
   for (let C = 2; C <= 8; C++) {
     let x = 0,
       rows = [],
@@ -196,52 +208,34 @@ export const wallCam = () => {
   return { z, x: (r.width - WALL.w * z) / 2, y: Math.max(-6, (r.height - 62 - WALL.h * z) / 2) };
 };
 
-/* --k 只有墙上的色块用得到；近看时不更新，免得每一帧都重算整块看板的样式 */
-const setK = (b) => {
-  const kv = (1 / b.T.s).toFixed(2);
-  if (b.kv !== kv) {
-    b.kv = kv;
-    b.dom.el.style.setProperty('--k', kv);
+export function snapTile(b) {
+  if (!b || !b.P || b.P.x === undefined) return;
+  b.F = tileFit(b);
+  b.T = { x: b.P.x + b.F.dx, y: b.P.y + b.F.dy, s: b.F.s };
+  if (b.mounted && b.dom && b.dom.el) {
+    b.dom.el.style.transform = `translate(${b.T.x.toFixed(2)}px,${b.T.y.toFixed(2)}px) scale(${b.T.s.toFixed(5)})`;
   }
-};
+}
 
 /* 看板在墙上挪动、缩放都是平滑的；返回这一帧有没有动 */
 export function stepTiles(dt) {
   const k = 1 - Math.exp((-dt / 1000) * 9);
   let mv = false;
-  for (const id in app.boards) {
-    const b = app.boards[id];
+  for (const b of allBoards()) {
     let ch = ui.tileDrag && ui.tileDrag.moved && ui.tileDrag.b === b ? true : easeTo(b.P, b.PT, k);
     if (easeTo(b.F, tileFit(b), k, 0.0004)) ch = true;
     if (!ch) continue;
     mv = true;
     b.T = { x: b.P.x + b.F.dx, y: b.P.y + b.F.dy, s: b.F.s };
-    b.dom.el.style.transform = `translate(${b.T.x.toFixed(2)}px,${b.T.y.toFixed(2)}px) scale(${b.T.s.toFixed(5)})`;
-    if (b.lod === 'zw') setK(b);
-    b.dom.sheet.style.transform = `translate(${b.P.x.toFixed(1)}px,${b.P.y.toFixed(1)}px)`;
-  }
-  const put = (el, v) => {
-    el.style.transform = `translate(${v.x.toFixed(1)}px,${v.y.toFixed(1)}px)`;
-  };
-  for (const id in PDOM)
-    if (easeTo(PLV[id] || (PLV[id] = {}), PLT[id], k)) {
-      put(PDOM[id], PLV[id]);
-      mv = true;
+    if (b.mounted && b.shown) {
+      b.dom.el.style.transform = `translate(${b.T.x.toFixed(2)}px,${b.T.y.toFixed(2)}px) scale(${b.T.s.toFixed(5)})`;
     }
-  if (easeTo(NPV, NPT, k)) {
-    put($('#new-proj'), NPV);
-    mv = true;
   }
+  for (const id in PDOM) if (easeTo(PLV[id] || (PLV[id] = {}), PLT[id], k)) mv = true;
+  if (easeTo(NPV, NPT, k)) mv = true;
+  if (mv) ui.wallCanvasDirty = true;
   return mv;
 }
-
-export const labelScale = (z) => {
-  const uz = z.toFixed(4);
-  if (uz !== ui.zoomShown) {
-    ui.zoomShown = uz;
-    $('#sheets').style.setProperty('--uz', uz);
-  }
-};
 
 /* 镜头停在 t 时，这个看板还在不在画面里 */
 export function staysAt(b, t) {
@@ -253,39 +247,35 @@ export function staysAt(b, t) {
   return b === board || (x < r.width && x + TW * z > 0 && y < r.height && y + TH * z > 0);
 }
 
-/* 格子够大，墙上的色块才写得下字 */
-export const wallText = (uz) => {
-  const c = $('#world').classList;
-  c.toggle('tiny', uz < 0.31);
-  c.toggle('dots', uz < 0.15);
-}; // 再小就连图标也不画，只剩色块
+/* 离得越远，卡片画得越简单：zm 收起细节，zf 只剩大字标题和排得下的正文。
+   --z 是样式里算字号用的比例，每一级固定一个，缩放时字跟着画布一起变大变小，不重新算字号、不重新折行。
+   跟着实际比例一档一档改，字会先变大再突然缩回去，看起来就是抖。
+   进出同一级的分界错开一点，停在分界附近时不来回换 */
+const LOD_Z = { zf: '0.34', zm: '0.5', '': '1' };
+const lodOf = (z: number, was?: string) => {
+  const at = (t: number, below: boolean) => t * (was === undefined ? 1 : below ? 1.03 : 0.97);
+  return z < at(0.45, was === 'zf') ? 'zf' : z < at(0.7, was !== '') ? 'zm' : '';
+};
 
-/* 离得越远，卡片画得越简单：zm 收起细节，zf 只剩大字标题，zw 是墙上的色块。
-   看全部时所有看板按同一个标准换，免得有的是色块、有的是卡片。
-   标题在屏幕上大小不变，但小于 0.34 就跟着一起缩，不然会撑破卡片 */
 export function detail(b, uz) {
-  const z = uz * b.T.s,
-    q = app.mode === 'wall' ? uz * 0.62 : z,
-    k = q < 0.28 ? 'zw' : q < 0.45 ? 'zf' : q < 0.7 ? 'zm' : '',
-    cl = b.dom.el.classList;
-  if (k !== 'zw') {
-    const v = Math.max(z, 0.34).toFixed(2);
-    if (b.zv !== v) {
-      b.dom.el.style.setProperty('--z', v);
-      b.zv = v;
-    }
-  }
-  if (b.lod === k) return;
-  if (k === 'zw') setK(b);
-  if (b.lod) cl.remove(b.lod);
-  if (k) cl.add(k);
-  b.lod = k;
-  // 卡片高度跟着变了，连线的端点也要跟上；没在操作的看板也一样
-  inBoard(b, regauge);
+  if (b !== board || !b.mounted || app.mode !== 'board') return;
+  const was = b.lod,
+    k = lodOf(uz * b.T.s, was),
+    el = b.dom.el;
+  if (was === k) return;
+  const swap = () => {
+    if (was) el.classList.remove(was);
+    if (k) el.classList.add(k);
+    el.style.setProperty('--z', LOD_Z[k]);
+    b.lod = k;
+    if (b.shown) regauge();
+  };
+  if (was === undefined || !b.shown) swap();
+  else blend(swap);
 }
 
 export const redress = () => {
-  for (const id in app.boards) if (app.boards[id].shown) detail(app.boards[id], U.z);
+  if (app.mode === 'board' && board.mounted) detail(board, U.z);
 };
 
 export const cover = () => {
@@ -296,9 +286,8 @@ export const cover = () => {
 export const toU = (sx, sy) => ({ x: (sx - U.x) / U.z, y: (sy - U.y) / U.z });
 
 export function boardAt(p) {
-  for (const id in app.boards) {
-    const b = app.boards[id];
-    if (p.x >= b.P.x && p.x <= b.P.x + TW && p.y >= b.P.y && p.y <= b.P.y + TH) return b;
+  for (const b of allBoards()) {
+    if (b.P && p.x >= b.P.x && p.x <= b.P.x + TW && p.y >= b.P.y && p.y <= b.P.y + TH) return b;
   }
   return null;
 }
@@ -307,15 +296,4 @@ export const nearest = (p) =>
   allBoards().reduce((m, b) => {
     const d = Math.hypot(b.P.x + TW / 2 - p.x, b.P.y + TH / 2 - p.y);
     return !m || d < m.d ? { b, d } : m;
-  }, null).b;
-
-/* 看板飞看板时会路过别的看板：先按路上最远处的样子画好，免得一会儿色块一会儿文字 */
-export function dressPath() {
-  const r = vpRect();
-  let w = 0;
-  for (let t = 0; t <= 1; t += 0.1) w = Math.max(w, ui.camAnim.p.at(t).w);
-  for (const id in app.boards) {
-    const b = app.boards[id];
-    if (b !== board && !b.shown) detail(b, r.width / w / board.T.s);
-  }
-}
+  }, null)?.b;

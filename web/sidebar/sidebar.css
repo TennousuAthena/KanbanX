@@ -39,7 +39,7 @@
 #inbox {
   scrollbar-width: thin;
   scrollbar-color: var(--line2) transparent;
-  width: 280px;
+  width: var(--side-w);
   border-right: 1px solid var(--line);
   background: var(--panel);
   overflow-y: auto;
@@ -79,6 +79,7 @@
   margin-bottom: 6px;
   box-shadow: none;
   animation: none;
+  contain: layout style;
 }
 .ib.k-question {
   border-left: 3px solid var(--q);
@@ -97,6 +98,7 @@
   gap: 10px;
   padding: 7px 6px;
   border-radius: 10px;
+  contain: layout style;
 }
 .ag:hover {
   background: var(--hover);
@@ -176,11 +178,6 @@
   border-radius: 3px;
   flex: none;
   background: var(--c);
-}
-@media (max-width: 1100px) {
-  #inbox {
-    width: 236px;
-  }
 }
 @media (max-width: 760px) {
   #inbox {
@@ -314,20 +311,36 @@
   flex: none;
 }
 .side .plabel {
-  width: calc(122px / var(--uz));
+  width: 122px;
   flex-direction: column;
   align-items: flex-start;
-  gap: calc(10px / var(--uz));
+  gap: 10px;
 }
 .side .plabel [data-nm] {
   white-space: normal;
-  max-width: calc(96px / var(--uz));
+  max-width: 96px;
 }
 .side .plabel button {
-  margin-left: calc(18px / var(--uz));
+  margin-left: 18px;
 }
 .wall #sec-legend {
   display: none;
+}
+.ag-more {
+  width: 100%;
+  margin-top: 8px;
+  border: 1px dashed var(--line2);
+  background: transparent;
+  color: var(--ink2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  height: 32px;
+  border-radius: 9px;
+}
+.ag-more:hover {
+  border-color: var(--ink3);
+  color: var(--ink);
 }
 .ag-g {
   display: flex;
@@ -461,7 +474,7 @@
   color: inherit !important;
 }
 .side .plabel button:not(.pi) {
-  margin-left: calc(26px / var(--uz));
+  margin-left: 26px;
 }
 @media (max-width: 760px) {
   .pill {
@@ -689,6 +702,7 @@
   cursor: pointer;
   font-size: 13px;
   line-height: 1.5;
+  contain: layout style;
 }
 .kw:hover {
   background: var(--hover);

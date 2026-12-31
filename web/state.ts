@@ -24,7 +24,6 @@ export const ui: Record<string, any> = {
   round: null, // { ids, i }：正在一块块看
   hereAt: Date.now(), // 你最后一次动它
   lensSeq: 0, // 第几次开关；上一次没收尾的，到点了不许动这一次
-  wallChat: [], // 全部看板一起问的那份
   model: null,
   realModel: false, // 页面能不能用上真的模型；现在用没用
   popClosed: { key: '', t: 0 }, // 同一时间只有一个弹层
@@ -36,7 +35,12 @@ export const ui: Record<string, any> = {
   tileDrag: null, // 正在拖动的看板
   zoomShown: '',
   cameIn: false, // 刚从墙上一路放大进来，松手后要摆正
-  labels: [],
+  wallCanvasDirty: true,
+  wallHover: null,
+  wallMateDown: null,
+  wallAllAgents: false,
+  camDirty: false,
+  camNeedFollow: false,
   hurry: false,
   lens: null, // { k: run|todo|res, all 看全部看板, cur 正在处理的那件, late 稍后的, n 处理了几件, day 看哪几天 }
   tour: null, // { stops: [{ id, say }], i, b 哪块看板, who 谁在讲 }

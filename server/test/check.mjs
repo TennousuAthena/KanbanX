@@ -7,6 +7,8 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { CARD_ICONS, glanceOf } from '../../core/icons.ts';
+import { ICONS } from '../tools.mjs';
 const SERVER = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'board.mjs'),
   TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'board-check-')),
   PORT = 20000 + Math.floor(Math.random() * 20000),
@@ -308,6 +310,28 @@ try {
     '空话不收',
     /没有提供有效信息/.test(await a.call('board_update', { task: 't1', status: 'done', outcome: '已完成' })),
   );
+  /* 缩小后的图标 */
+  {
+    const page = fs.readFileSync(path.join(path.dirname(path.dirname(SERVER)), 'web/icons.html'), 'utf8'),
+      at = async (id) => (await view(b)).cards.find((c) => c.id === id).icon;
+    ok('给 agent 的图标清单和页面的一致', JSON.stringify(ICONS) === JSON.stringify(CARD_ICONS.map((x) => x[0])));
+    ok(
+      '清单里的图标都有图',
+      CARD_ICONS.every((x) => page.includes(`id="r-${x[1]}"`)),
+    );
+    await a.call('board_plan', { tasks: [{ id: 't1', icon: '日程' }] });
+    ok('agent 能选图标', (await at('t1')) === 'Calendar', await at('t1'));
+    await a.call('board_plan', { tasks: [{ id: 't1', icon: '恐龙' }] });
+    ok('清单外的图标不收，原来的留着', (await at('t1')) === 'Calendar');
+    await user(b, 'edit', { card: 't1', patch: { icon: 'Star', iconMine: true } });
+    await a.call('board_plan', { tasks: [{ id: 't1', icon: '图片' }] });
+    ok('用户换过的图标，agent 不再改', (await at('t1')) === 'Star', await at('t1'));
+    ok(
+      '待答复的问题显示问号，不被内容图标盖住',
+      glanceOf({ kind: 'question', status: 'open', title: '费用', icon: 'Wallet' }, 'question').ic === 'HelpCircle',
+    );
+    ok('没填图标按标题匹配', glanceOf({ kind: 'plan', title: '修好账单导入' }, 'plan').ic === 'Bug');
+  }
   await a.call('board_update', { task: 't1', status: 'doing', step: '读日期', note: '读了 300 张' });
   t = await a.call('board_update', { task: 't1', status: 'done', outcome: '300 张都分好了' });
   ok('第一件做完问有没有替他拿主意', /board_decide/.test(t), t);

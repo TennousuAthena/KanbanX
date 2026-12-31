@@ -19,7 +19,8 @@ export function inboxItems(s: State) {
     min = Math.floor(Date.now() / 10000),
     ix = idxOf(s);
   const hit = INBOX_CACHE.get(s);
-  if (hit && hit.rev === rev && hit.min === min && hit.rv === app.readVer && hit.lv === LANE_VER) return hit.out;
+  if (hit && hit.b === board && hit.rev === rev && hit.min === min && hit.rv === app.readVer && hit.lv === LANE_VER)
+    return hit.out;
   const out = [];
   for (const id in s.cards) {
     const c = s.cards[id];
@@ -163,7 +164,7 @@ export function inboxItems(s: State) {
     it.hold = x ? x.out.length : 0;
   }
   out.sort((a, b) => a.pr - b.pr || b.hold - a.hold || a.at - b.at);
-  INBOX_CACHE.set(s, { rev, min, rv: app.readVer, lv: LANE_VER, out });
+  INBOX_CACHE.set(s, { b: board, rev, min, rv: app.readVer, lv: LANE_VER, out });
   return out;
 }
 

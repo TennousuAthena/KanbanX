@@ -13,6 +13,7 @@
 @import '../ui/md.css';
 @import '../sidebar/sidebar.css';
 @import '../main/main.css';
+@import '../panels/panels.css';
 @import '../views/views.css';
 @import '../mates/mates.css';
 @import '../notes/notes.css';

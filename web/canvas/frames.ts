@@ -7,7 +7,7 @@ import { nh } from '../../core/layout.ts';
 import { isUnread, laneThreads, msgCount, openOnly } from '../../core/threads.ts';
 import { MOOD_OF } from '../mates/face.ts';
 import { LANE_WHY } from '../ui/notes.ts';
-import { drop, show } from '../ui/show.svelte.ts';
+import { drop, show, together } from '../ui/show.svelte.ts';
 import { avatar, ic, tag } from '../ui/views.ts';
 
 /* 工作线的标题：头像、名字、现在在做什么，指着时露出留言、暂停、收起 */
@@ -57,48 +57,50 @@ export function renderFrames() {
       delete board.frameVis[k];
       delete board.tileVis[k];
     }
-  for (const k of board.allLanes) {
-    let f = board.frameEls[k];
-    if (!f) {
-      const el = document.createElement('div');
-      el.className = 'frame';
-      el.dataset.fr = k;
-      el.innerHTML = '<div class="frame-hd"></div>';
+  together(() => {
+    for (const k of board.allLanes) {
+      let f = board.frameEls[k];
+      if (!f) {
+        const el = document.createElement('div');
+        el.className = 'frame';
+        el.dataset.fr = k;
+        el.innerHTML = '<div class="frame-hd"></div>';
+        const tile = document.createElement('button');
+        tile.className = 'tile';
+        tile.dataset.lact = 'add';
+        tile.dataset.lane = k;
+        host.append(el, tile);
+        f = board.frameEls[k] = { el, hd: el.firstChild, tile };
+      }
+      if (!f.renaming) show(f.hd, LaneHead, laneView(k));
+      const add =
+        k === 'anchor' && noGoal
+          ? ['goal', '目标']
+          : [board.laneDef[k].kind === 'plan' ? 'task' : board.laneDef[k].kind, board.laneDef[k].add];
+      show(f.tile, Inline, [ic('plus'), ic(add[0]), tag('b', add[1], 'kl')]);
+      if (f.tile._t !== add[1]) {
+        f.tile._t = add[1];
+        f.tile.title = '添加' + add[1];
+      }
+      f.el.classList.toggle('off', !!board.view.meta[k].paused);
+      const bar = !!(board.fl.flow[k][0] && board.fl.flow[k][0].k === 'bar');
+      if (f.bar !== bar) {
+        f.bar = bar;
+        f.el.classList.toggle('bar', bar);
+        f.tile.hidden = bar;
+      }
+    }
+    if (!board.frameEls['+']) {
       const tile = document.createElement('button');
-      tile.className = 'tile';
-      tile.dataset.lact = 'add';
-      tile.dataset.lane = k;
-      host.append(el, tile);
-      f = board.frameEls[k] = { el, hd: el.firstChild, tile };
+      tile.className = 'tile plus';
+      tile.dataset.lact = 'agent';
+      show(tile, Inline, [ic('plus'), ic('agent'), tag('b', 'Agent', 'kl')]);
+      tile.title = '添加 Agent';
+      tile.dataset.why = '为此看板添加一个 agent';
+      host.append(tile);
+      board.frameEls['+'] = { tile };
     }
-    if (!f.renaming) show(f.hd, LaneHead, laneView(k));
-    const add =
-      k === 'anchor' && noGoal
-        ? ['goal', '目标']
-        : [board.laneDef[k].kind === 'plan' ? 'task' : board.laneDef[k].kind, board.laneDef[k].add];
-    show(f.tile, Inline, [ic('plus'), ic(add[0]), tag('b', add[1], 'kl')]);
-    if (f.tile._t !== add[1]) {
-      f.tile._t = add[1];
-      f.tile.title = '添加' + add[1];
-    }
-    f.el.classList.toggle('off', !!board.view.meta[k].paused);
-    const bar = !!(board.fl.flow[k][0] && board.fl.flow[k][0].k === 'bar');
-    if (f.bar !== bar) {
-      f.bar = bar;
-      f.el.classList.toggle('bar', bar);
-      f.tile.hidden = bar;
-    }
-  }
-  if (!board.frameEls['+']) {
-    const tile = document.createElement('button');
-    tile.className = 'tile plus';
-    tile.dataset.lact = 'agent';
-    show(tile, Inline, [ic('plus'), ic('agent'), tag('b', 'Agent', 'kl')]);
-    tile.title = '添加 Agent';
-    tile.dataset.why = '为此看板添加一个 agent';
-    host.append(tile);
-    board.frameEls['+'] = { tile };
-  }
+  });
   // 打开的一叠：后面垫一块底，看得出哪些是一起的
   const on = new Set();
   for (const b of board.fl.bands) {

@@ -11,7 +11,7 @@ import type { State } from '../../core/types.ts';
 import { last } from '../../core/util.ts';
 import { chart, files, metrics } from '../cards/view.ts';
 import { ui } from '../state.ts';
-import { show } from '../ui/show.svelte.ts';
+import { show, together } from '../ui/show.svelte.ts';
 import { avatar } from '../ui/views.ts';
 import { each, keyed, packGrid } from './lens.ts';
 import Result from './Result.svelte';
@@ -39,6 +39,7 @@ function resultOf(b, c) {
         : { ic: 'done', t: '已认可', c: 'act' },
     t: c.title as string,
     rev: (c.rev > 1 ? c.rev : 0) as number,
+    out: (c.out || '') as string,
     look: (c.look ? mdi(c.look) : '') as string,
     metrics: c.metrics ? bare(metrics(c, true)) : null,
     chart: c.chart ? chart(c) : null,
@@ -130,55 +131,57 @@ export function lensRes(host) {
     [grid, side] = w.children,
     g = rows.length === 1 && rows[0].goal;
   const count = (a: string, k: string, z: string) => ({ a, n: n(k), z });
-  show(sum, Sum, {
-    list: [
-      count(dz + '提交 ', 'res', ' 个结果'),
-      count('完成 ', 'done', ' 项任务'),
-      count('作出 ', 'dec', ' 项决策'),
-      count('', 'run', ' 项进行中'),
-      ...(bad ? [{ cls: 'c-fail', a: '', n: bad, z: ' 项出错' }] : []),
-    ],
-    todo: wait,
-    aim: g && g.crit ? oneLine(g.crit, 60) : '',
-  });
-  show(
-    tr,
-    Trends,
-    rows.length === 1 ? inBoard(rows[0].b, () => trends(board.state).map((x) => trendOf(rows[0].b, x))) : [],
-  );
-  const list = rows
-    .flatMap((r) =>
-      inBoard(r.b, () =>
-        r.res.map((c) => ({
-          at: c.rev > 1 ? c.upd : c.at,
-          key: r.b.id + '/' + c.id,
-          src: r.b.id + '/' + c.id,
-          stale: !!c.stale,
-          cls: 'rs' + (c.stale ? ' stale' : ''),
-          C: Result,
-          m: { card: resultOf(r.b, c) },
-        })),
-      ),
-    )
-    .sort((a, b) => a.stale - b.stale || b.at - a.at);
-  if (!list.length) {
-    const nx = rows.flatMap((r) => r.run).sort((a, b) => a.t - b.t)[0];
-    list.push({
-      key: 'none',
-      cls: 'rs-no ls-x',
-      C: Result,
-      m: {
-        none: {
-          t: dz + '暂无结果',
-          d: nx
-            ? `预计最先完成的是「${what(nx.c)}」${nx.t < Infinity ? `，预计还需 ${fmtDur(nx.t)}` : ''}`
-            : '当前没有进行中的任务',
-          more: ui.lens.day === 'd0',
-        },
-      },
+  together(() => {
+    show(sum, Sum, {
+      list: [
+        count(dz + '提交 ', 'res', ' 个结果'),
+        count('完成 ', 'done', ' 项任务'),
+        count('作出 ', 'dec', ' 项决策'),
+        count('', 'run', ' 项进行中'),
+        ...(bad ? [{ cls: 'c-fail', a: '', n: bad, z: ' 项出错' }] : []),
+      ],
+      todo: wait,
+      aim: g && g.crit ? oneLine(g.crit, 60) : '',
     });
-  }
-  keyed(grid, list);
+    show(
+      tr,
+      Trends,
+      rows.length === 1 ? inBoard(rows[0].b, () => trends(board.state).map((x) => trendOf(rows[0].b, x))) : [],
+    );
+    const list = rows
+      .flatMap((r) =>
+        inBoard(r.b, () =>
+          r.res.map((c) => ({
+            at: c.rev > 1 ? c.upd : c.at,
+            key: r.b.id + '/' + c.id,
+            src: r.b.id + '/' + c.id,
+            stale: !!c.stale,
+            cls: 'rs' + (c.stale ? ' stale' : ''),
+            C: Result,
+            m: { card: resultOf(r.b, c) },
+          })),
+        ),
+      )
+      .sort((a, b) => a.stale - b.stale || b.at - a.at);
+    if (!list.length) {
+      const nx = rows.flatMap((r) => r.run).sort((a, b) => a.t - b.t)[0];
+      list.push({
+        key: 'none',
+        cls: 'rs-no ls-x',
+        C: Result,
+        m: {
+          none: {
+            t: dz + '暂无结果',
+            d: nx
+              ? `预计最先完成的是「${what(nx.c)}」${nx.t < Infinity ? `，预计还需 ${fmtDur(nx.t)}` : ''}`
+              : '当前没有进行中的任务',
+            more: ui.lens.day === 'd0',
+          },
+        },
+      });
+    }
+    keyed(grid, list);
+  });
   packGrid(grid);
   const sec = (t: string, k: string, ic: string, at, d): DoneView[] => {
     const a = rows.flatMap((r) => r[k].map((c) => [r.b, c])).sort((x, y) => at(y[1]) - at(x[1]));

@@ -1,16 +1,32 @@
 import Inline from '../web/ui/Inline.svelte';
 import { GLOSS } from '../core/answers/match.ts';
-import { app, board, inBoard, later } from '../core/context.ts';
+import {
+  app,
+  board,
+  boardArchived,
+  inBoard,
+  later,
+  panelOf,
+  panelProjects,
+  panelArchived,
+  projectArchived,
+  projectPanel,
+} from '../core/context.ts';
 import { guessIcon, icon } from '../core/icons.ts';
 import { act, asAgent, emit, setRead } from '../core/log.ts';
 import { makeBoard, stories } from '../core/make.ts';
 import { speak } from '../core/tells.ts';
 import { ago, dayAt, LOAD, MIN } from '../core/time.ts';
+import type { Board } from '../core/types.ts';
+import { uid } from '../core/util.ts';
+import { exitHistory } from '../web/canvas/timeline.ts';
 import { CH, chatOpen, openChat } from '../web/chat/chat.ts';
 import { $ } from '../web/dom.ts';
+import { closeDrawer } from '../web/drawer/drawer.ts';
 import { closeLens, openLens } from '../web/lens/lens.ts';
 import { restart, saveIndex } from '../web/main/boot.ts';
 import { wake } from '../web/main/loop.ts';
+import { enterPanel } from '../web/panels/navigation.ts';
 import { openMenu } from '../web/popover/menu.ts';
 import { worldOf } from '../web/popover/pop.ts';
 import { ui } from '../web/state.ts';
@@ -18,15 +34,16 @@ import { show } from '../web/ui/show.svelte.ts';
 import { ic } from '../web/ui/views.ts';
 import { openBrief } from '../web/views/brief.ts';
 import { renderBoard, settle } from '../web/wall/make.ts';
+import { say } from '../web/ui/toast.ts';
 import { delProj, putBoard } from '../web/wall/manage.ts';
-import { goWall, switchTo } from '../web/wall/switch.ts';
+import { switchTo } from '../web/wall/switch.ts';
 import { stepTiles, tileFit } from '../web/wall/wall.ts';
-import { kit } from './seed.ts';
+import { kit, seedExamples } from './seed.ts';
 import { after } from './sim.ts';
 
 /* =========================================================
    场景：把真实项目里会碰到的情况各做一块看板，用来检查设计，也能自己打开看。
-   内容都是编的。从左上角“模拟演示”打开，放在单独的“场景”项目里，看完可以整个删掉
+   这些场景为模拟数据，真实运行记录由 runs.ts 登记。
    ========================================================= */
 const ago_ = (d, h, m = 0) => dayAt(-d, h, m);
 
@@ -81,7 +98,7 @@ const rate = (v, d, sec = '2.1 秒') => ({
 
 export const SCENES = {
   /* 几块看板一起来：先看哪块，为什么 */
-  morning: { name: '多看板并行', icon: 'sun', why: '多个看板同时有更新时的查看顺序', wall: 1 },
+  morning: { name: '多看板并行', icon: 'sun', why: '睡眠分期、记账 App 和京都旅行', wall: 1 },
   /* 看不懂的问题：开店的人面对一堆行话，得先问明白才敢定 */
   jargon: {
     name: '专业术语较多',
@@ -2144,9 +2161,22 @@ export function addScenes() {
 }
 
 /* 打开一个场景：放进“场景”项目；再点一次就回到它 */
-export function openScene(k) {
+export function openScene(k, present?: (b: Board) => void) {
   if (SCENES[k].wall) {
-    goWall();
+    // 原有六块模拟看板按需加载，单独放在一个面板里。再次打开时沿用已有进度。
+    const ids = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'];
+    const previous = ids.find((id) => app.boards[id] && !boardArchived(app.boards[id]));
+    if (previous) {
+      const b = app.boards[previous];
+      enterPanel(panelOf(b), b, 'wall');
+    } else if (ids.some((id) => app.boards[id] || app.shelf[id])) {
+      return say('模拟项目已归档，请从面板菜单恢复');
+    } else {
+      const id = uid('panel');
+      app.panels.list.push({ id, name: '模拟项目', chat: [], mode: 'wall' });
+      for (const p of seedExamples()) app.panels.owners[p.id] = id;
+      enterPanel(id, undefined, 'wall');
+    }
     openBrief();
     return;
   }
@@ -2160,26 +2190,35 @@ export function openScene(k) {
   }
   if (ui.lens) closeLens(true);
   if (!d.then && chatOpen()) CH.ctx = [];
-  if (app.boards[id]) {
-    switchTo(app.boards[id], { fit: true, done: then });
-    return;
+  if (d.real && !present) {
+    if (ui.drawerTab === 'file') closeDrawer();
+    if (board.histAt !== null) exitHistory();
   }
+  const open = present || ((b) => switchTo(b, { fit: true, done: then }));
+  const existing = app.boards[id] || app.shelf[id]?.b;
+  if (existing && boardArchived(existing)) return say('该演示已归档，请从所属面板的「已归档」中恢复');
+  if (existing) return open(existing);
   let p = app.projects.find((x) => x.id === 'px');
+  if (p && (projectArchived(p.id) || panelArchived(projectPanel(p.id))))
+    return say('请先恢复「演示场景」所在的面板和项目');
   if (!p) {
     p = { id: 'px', name: '演示场景', color: '#6b6f78', icon: 'Clapperboard', boards: [] };
+    app.panels.owners[p.id] = app.panels.current;
     app.projects.push(p);
   }
-  const b = makeBoard({
-    id,
-    name: d.name,
-    icon: d.icon,
-    story: id,
-    seen: d.seen ? d.seen() : 0,
-    agents: d.agents.map(([id, name, c, job]) => ({ id, name, c, job })),
-  });
+  const b = d.create
+    ? d.create()
+    : makeBoard({
+        id,
+        name: d.name,
+        icon: d.icon,
+        story: id,
+        seen: d.seen ? d.seen() : 0,
+        agents: d.agents.map(([id, name, c, job]) => ({ id, name, c, job })),
+      });
   inBoard(b, () => {
     app.seeding = true;
-    d.seed();
+    if (!d.create) d.seed();
     for (const t of Object.values(board.state.threads))
       if (!(d.unread || []).includes(t.id)) setRead(t.id, t.msgs.length);
     app.seeding = false;
@@ -2196,7 +2235,7 @@ export function openScene(k) {
   b.F = { ...tileFit(b), s: 0.1 };
   stepTiles(9e3);
   saveIndex();
-  switchTo(b, { fit: true, done: then });
+  open(b);
 }
 
 export function setSpeed(v) {
@@ -2214,11 +2253,11 @@ export function sceneMenu(el) {
     all = Object.entries<any>(SCENES),
     it = [
       ...(all.some((x) => x[1].real)
-        ? [{ h: '真实 agent 运行记录' }, ...all.filter((x) => x[1].real).map(row), { s: 1 }]
+        ? [{ h: '回放真实运行记录' }, ...all.filter((x) => x[1].real).map(row), { s: 1 }]
         : []),
-      { h: '演示场景' },
+      { h: '模拟场景' },
       ...all.filter((x) => !x[1].real).map(row),
-      ...(app.projects.some((p) => p.id === 'px')
+      ...(panelProjects().some((p) => p.id === 'px')
         ? [
             {
               i: 'trash',
@@ -2229,12 +2268,12 @@ export function sceneMenu(el) {
           ]
         : []),
       { s: 1 },
-      { h: '演示速度' },
+      { h: '模拟速度' },
       { i: 'pause', t: '停止', on: !app.speed, f: () => setSpeed(0) },
       { i: 'play', t: '正常', on: app.speed === 1, f: () => setSpeed(1) },
       { i: 'FastForward-f', t: '三倍', on: app.speed === 3, f: () => setSpeed(3) },
       { s: 1 },
-      { i: 'again', t: '重新演示', d: '清除所有改动', danger: 1, f: restart },
+      { i: 'again', t: '重置示例', d: '清除示例改动，保留自建看板', danger: 1, f: () => restart() },
     ];
   if (app.mode === 'wall' || ui.lens) {
     if (ui.lens) closeLens(true);

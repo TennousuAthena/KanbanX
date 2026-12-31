@@ -151,12 +151,12 @@ export function legendView(): LegendView {
 }
 
 /* ---------- 顶部中间的几种摆法。数字随时在变，点了就换过去 ---------- */
-export type Counts = { run: number; stuck: number; todo: number; res: number; know: number };
+export type Counts = { run: number; stuck: number; todo: number; res: number; allResults?: boolean; know: number };
 export type PillsView = {
   list: { k: string; ic: string; t: string; n: number | null; cls: string; title: string; why: string }[];
   on: string;
 };
-export function pillsView({ run, stuck, todo, res, know }: Counts): PillsView {
+export function pillsView({ run, stuck, todo, res, allResults, know }: Counts): PillsView {
   const pill = (k: string, ic: string, t: string, n: number, cls: string, key: number, why = '') => ({
     k,
     ic,
@@ -174,7 +174,7 @@ export function pillsView({ run, stuck, todo, res, know }: Counts): PillsView {
       pill('run', 'activity', '进行中', run, 'go', 1),
       pill('stuck', '卡住', '阻塞', stuck, 'bad', 2),
       todoPill,
-      pill('res', 'result', '今日结果', res, 'res', 4),
+      pill('res', 'result', allResults ? '全部结果' : '今日结果', res, 'res', 4),
     ],
     on: ui.lens ? ui.lens.k : 'board',
   };

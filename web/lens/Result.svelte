@@ -29,10 +29,11 @@
       {c.t}{#if c.rev}<em>第 {c.rev} 版</em>{/if}<Icon k="go" />
     </button>
   </h3>
-  {#if c.look}<p class="td-look">{@html c.look}</p>{/if}{#if c.metrics?.k === 'metrics'}<Metrics
-      m={c.metrics}
-      id={c.id}
-    />{/if}{#if c.chart}<div class="chart"><Chart m={c.chart} id={c.id} /></div>{/if}{#if c.files || c.ask}<footer>
+  {#if c.look}<p class="td-look">{@html c.look}</p>{/if}
+  {#if c.out}<blockquote class="rs-out">{c.out}</blockquote>{/if}
+  {#if c.metrics?.k === 'metrics'}<Metrics m={c.metrics} id={c.id} />{/if}{#if c.chart}<div class="chart">
+      <Chart m={c.chart} id={c.id} />
+    </div>{/if}{#if c.files || c.ask}<footer>
       {#if c.files?.k === 'files'}<Files m={c.files} id={c.id} board={c.b} />{/if}{#if c.ask}<button
           class="btn ok"
           data-b={c.b}

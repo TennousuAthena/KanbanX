@@ -78,6 +78,14 @@
   padding: 6px 28px 28px;
   overflow: auto;
 }
+.hp-background {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+.hp-background p {
+  margin: 0;
+  line-height: 1.65;
+}
 .hp h3 {
   margin: 16px 0 5px;
   font-size: 12.5px;
@@ -709,7 +717,7 @@
   overflow: auto;
 }
 .touring :is(#bkto, #mkc),
-.lens :is(#bkto, #mkc),
+.lens :is(#bkto, #mkc, #brf),
 .history :is(#bkto, #mkc) {
   display: none;
 }
@@ -747,8 +755,8 @@
   }
   #brf {
     position: absolute;
-    right: 10px;
-    bottom: 62px;
+    right: var(--chat-inset);
+    bottom: var(--chat-clearance);
     z-index: 8;
     display: flex;
     align-items: center;

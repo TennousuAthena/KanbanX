@@ -1,97 +1,128 @@
-import { app, bind, board, live, projOf } from '../../core/context.ts';
+import { app, bind, board, boardArchived, live, panelOf, panelProjects, projOf } from '../../core/context.ts';
 import { clamp } from '../../core/util.ts';
 import { undoUI } from '../actions/undo.ts';
 import { camForCard, fitAll, fitCam, flyTo, isFit } from '../canvas/camera.ts';
-import { flashCard, regauge } from '../canvas/cards.ts';
+import { flashCard } from '../canvas/cards.ts';
 import { reveal } from '../canvas/folds.ts';
-import { exitHistory } from '../canvas/timeline.ts';
-import { CH } from '../chat/chat.ts';
+import { shutCard } from '../canvas/open.ts';
+import { exitHistory, renderTimeline } from '../canvas/timeline.ts';
+import { restoreChatDraft } from '../chat/chat.ts';
 import { $, $$ } from '../dom.ts';
-import { closeDrawer } from '../drawer/drawer.ts';
-import { autosize, commitEdit } from '../edit/form.ts';
+import { closeDrawer, renderDrawer } from '../drawer/drawer.ts';
+import { commitEdit } from '../edit/form.ts';
 import { CALM } from '../env.ts';
 import { closeLens } from '../lens/lens.ts';
 import { renderAll, wake } from '../main/loop.ts';
+import { enterPanel } from '../panels/navigation.ts';
+import { syncRoute } from '../main/route.ts';
 import { closePop } from '../popover/pop.ts';
+import { renderRel } from '../popover/rel.ts';
+import { renderThread } from '../popover/thread.ts';
+import { renderToolbar } from '../popover/toolbar.ts';
+import { isRan } from '../samples.ts';
 import { renderPanel } from '../sidebar/sidebar.ts';
 import { ui } from '../state.ts';
 import { backSide, checkAway, leftHere, markHere } from '../views/away.ts';
 import { endTour } from '../views/tour.ts';
-import { camFromU, fadeLabels, landLabels, lastCam } from './camera.ts';
+import { camFromU, lastCam } from './camera.ts';
 import { renderCrumb } from './crumb.ts';
-import { freshen } from './make.ts';
+import { ensureMounted, freshen } from './make.ts';
 import { paintShelf } from './manage.ts';
 import { closeSwitch } from './switcher.ts';
 import { tipOff } from './tip.ts';
-import { detail, dressPath, labelScale, TH, TW, U, WALL, wallCam, wallLayout, wallText } from './wall.ts';
+import { detail, snapTile, TH, TW, U, wallCam, wallLayout } from './wall.ts';
 
 /* 换当前看板：画面一点不动，只是换谁能操作 */
-export function activate(b) {
-  if (b === board) return;
+export function activate(b, quiet = false) {
+  if (!b || b === board || boardArchived(b)) return;
+  if (panelOf(b) !== app.panels.current) return enterPanel(panelOf(b), b, 'board');
   if (ui.round && ui.round.ids[ui.round.i] !== b.id) ui.round = null;
   leftHere(markHere());
+  shutCard();
   const old = board,
     dx = Math.sign(Math.round((b.PT.x - old.PT.x) / TW)),
     dy = Math.sign(Math.round((b.PT.y - old.PT.y) / TH));
   if (board.edit) commitEdit();
+  if (ui.doc && ui.doc.b !== b.id && (isRan(old) || isRan(b))) {
+    if (ui.drawerTab === 'file') closeDrawer();
+    ui.doc = null;
+  }
   closePop();
   endTour();
   if (!live()) exitHistory();
   board.sel = board.filter = null;
   ui.hover = null;
-  CH.ctx = [];
-  CH.to = null;
-  CH.q = b.hq || '';
-  {
-    const t = $('#ch-q');
-    if (t && t.value !== CH.q) {
-      t.value = CH.q;
-      autosize(t);
-    }
-  }
-  board.needSync = true;
-  for (const el of [old.dom.el, old.dom.sheet]) el.classList.remove('on');
+  restoreChatDraft(b.hq);
+  board.needSync = app.mode === 'board' && (!b.mounted || b.domStale);
+  old.dom.el.classList.remove('on');
   bind(b);
-  for (const el of [b.dom.el, b.dom.sheet]) el.classList.add('on');
-  if (!b.shown) {
+  b.dom.el.classList.add('on');
+  if (app.mode === 'board') {
+    old.shown = false;
+    old.dom.el.style.display = 'none';
+    ensureMounted(b);
     b.shown = true;
     b.dom.el.style.display = '';
-    regauge();
+    camFromU();
+    detail(b, U.z);
+  } else {
+    camFromU();
+    ui.wallCanvasDirty = true;
   }
-  camFromU();
-  detail(b, U.z);
-  renderAll();
-  undoUI();
-  renderCrumb(dx, dy);
-  if (app.mode === 'board') slideIn(dx, dy);
-  checkAway(b);
-  wake();
+  if (!quiet) {
+    renderAll();
+    undoUI();
+    renderCrumb(dx, dy);
+    if (app.mode === 'board') slideIn(dx, dy);
+    checkAway(b);
+    syncRoute();
+    wake();
+  }
 }
 
 /* 进某个看板。o.card 直接落在某张卡上；o.fit 看全貌；否则回到上次离开时的位置 */
 export function switchTo(b, o: Record<string, any> = {}) {
-  if (!b || app.inBack) return;
+  if (!b || b.emptyPanel || app.inBack || boardArchived(b)) return;
+  if (panelOf(b) !== app.panels.current) {
+    enterPanel(panelOf(b), b, 'board');
+    if (!o.card && !o.done) return;
+  }
   closeSwitch();
   tipOff();
   if (ui.lens) closeLens(true);
-  const hop = b !== board || app.mode === 'wall',
-    near = b !== board && app.mode === 'board';
+  const changedBoard = b !== board;
+  const fromWall = app.mode === 'wall';
+  const hop = changedBoard || fromWall;
   freshen();
-  if (hop) fadeLabels(false, 420);
-  if (b !== board) activate(b);
+  // 从墙面切入不同看板时避免 activate + setMode 重复渲染两遍侧栏/面包屑/面板
+  if (changedBoard) activate(b, fromWall);
   setMode('board');
+  // 从墙面进入时先离线挂载并经 #gauge 精确量高，同时把 b.T 立即对齐到真实高度，避免飞入过程缩放抖动
+  ensureMounted(b, !fromWall);
+  if (fromWall) {
+    snapTile(b);
+    camFromU();
+  }
   if (board.needSync) renderAll();
+  else if (changedBoard && fromWall) {
+    renderTimeline();
+    renderDrawer();
+    renderToolbar();
+    renderThread();
+    renderRel();
+    ui.minimapDirty = true;
+  }
   const card = o.card && board.pos[o.card] ? o.card : null;
   if (card) reveal(card);
+  syncRoute();
   flyTo(card ? camForCard(card, o.side || backSide()) : o.cam ? o.cam() : (!o.fit && lastCam(b)) || fitCam(), o.dur, {
     hop,
+    fromWall,
     done: () => {
-      if (hop) landLabels();
       if (card) flashCard(card);
       if (o.done) o.done();
     },
   });
-  if (near) dressPath();
 }
 
 export function goWall() {
@@ -100,20 +131,16 @@ export function goWall() {
   freshen();
   wallLayout();
   setMode('wall');
-  labelScale(WALL.z);
-  wallText(WALL.z);
+  syncRoute();
+  ui.wallCanvasDirty = true;
   flyTo(wallCam(), 0, {
     wall: true,
     hop: true,
-    done: () => {
-      ui.labels = [];
-    },
   });
-  fadeLabels(true, ui.camAnim.dur);
 }
 
-export function setMode(m) {
-  if (m === app.mode) return;
+export function setMode(m, quiet = false) {
+  if (m === app.mode || (board.emptyPanel && m === 'board')) return;
   if (m === 'wall') {
     ui.round = null;
     if (board.edit) commitEdit();
@@ -128,14 +155,17 @@ export function setMode(m) {
   tipOff();
   if (m === 'board') ui.brief = null;
   $('#app').classList.toggle('wall', m === 'wall');
-  board.needSync = true;
+  board.needSync = m === 'board' && (!board.mounted || board.domStale);
   app.wallDirty = true;
+  ui.wallCanvasDirty = true;
+  if (quiet) return;
   checkAway(board);
   paintShelf();
   undoUI();
   renderPanel();
   renderCrumb(0, m === 'wall' ? -1 : 1);
   slideIn(0, m === 'wall' ? -1 : 1);
+  syncRoute();
   wake();
 }
 
@@ -151,8 +181,9 @@ export function stepOut() {
 
 /* 左右换看板，上下换项目 */
 export function hop(dx, dy) {
+  if (board.emptyPanel) return;
   ui.pointer = null; // 改用键盘选了，鼠标停在哪就不算数
-  const ps = app.projects.filter((p) => p.boards.length),
+  const ps = panelProjects().filter((p) => p.boards.length),
     p = projOf(board),
     n = ps.length;
   let pi = ps.indexOf(p),

@@ -19,6 +19,7 @@ import { did, undoOn } from '../../core/undo.ts';
 import { shortT, uid } from '../../core/util.ts';
 import { $$ } from '../dom.ts';
 import { CALM } from '../env.ts';
+import { syncRoute } from '../main/route.ts';
 import { elsewhere } from '../sidebar/sidebar.ts';
 import { ui } from '../state.ts';
 import { drop, show } from '../ui/show.svelte.ts';
@@ -373,6 +374,7 @@ export function todoMove(d) {
   ui.lens.dir = d;
   ui.lens.cur = a[i].key;
   renderLens();
+  syncRoute(true);
 }
 
 export function todoLater() {
@@ -384,5 +386,6 @@ export function todoLater() {
   ui.lens.late = [...ui.lens.late.filter((x) => x !== key), key];
   ui.lens.dir = 1;
   renderLens();
+  syncRoute(true);
   say('已移至最后');
 }

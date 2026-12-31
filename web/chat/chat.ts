@@ -25,7 +25,7 @@ import { isRecall, wallRecall } from '../../core/answers/recall.ts';
 import { RX, WHOLE_Q } from '../../core/answers/text.ts';
 import { addCall } from '../../core/calls.ts';
 import { oneLine, what } from '../../core/cards.ts';
-import { allBoards, app, board, inBoard, later, live, nameOf } from '../../core/context.ts';
+import { allBoards, app, board, currentPanel, inBoard, later, live, nameOf } from '../../core/context.ts';
 import { graphOf, isAsk, openTask, SRC } from '../../core/graph.ts';
 import { bIcon } from '../../core/icons.ts';
 import { inboxItems } from '../../core/inbox.ts';
@@ -52,6 +52,7 @@ import { DIRTY } from '../main/boot.ts';
 import { openMenu, rechooseMenu } from '../popover/menu.ts';
 import { closePop } from '../popover/pop.ts';
 import { openThread } from '../popover/thread.ts';
+import { isRan } from '../samples.ts';
 import { ui } from '../state.ts';
 import { put } from '../store/store.ts';
 import { setText } from '../ui/patch.ts';
@@ -68,9 +69,20 @@ import { answerers, bar, empty, sections } from './view.ts';
 
 export const CH: Record<string, any> = { q: '', ctx: [], to: null, run: null, fresh: {} }; // 没发的字、拖进来的卡、指名问谁、正在答的、没看的条数
 
+export function restoreChatDraft(text = '') {
+  CH.ctx = [];
+  CH.to = null;
+  CH.q = text;
+  const t = $('#ch-q');
+  if (t && t.value !== text) {
+    t.value = text;
+    autosize(t);
+  }
+}
+
 export const CHAT_U = new Map(); // 哪条回答照做了什么，好让你就地撤销
 
-export const chatList = () => (app.mode === 'wall' && !ui.lens ? ui.wallChat : board.chat);
+export const chatList = () => (app.mode === 'wall' && !ui.lens ? currentPanel().chat : board.chat);
 
 export const chatOpen = () => drawerOpen() && ui.drawerTab === 'chat';
 
@@ -170,6 +182,10 @@ export function ask(text, o: Record<string, any> = {}) {
       st: a.ran || CALM ? 'say' : 'look',
       n: 0,
     });
+  if (a.wait && isRan(board)) {
+    delete a.wait;
+    a.foot = '这是历史记录，原 Agent 已离线。';
+  }
   if (a.ran && board.undo.length > n0) CHAT_U.set(m.id, last(board.undo));
   CH.to = null;
   renderChat();
@@ -211,6 +227,7 @@ function settleAns(m) {
 /* 白板答不上来的，转给干活的那个；它停着就等它继续 */
 export function waitLate(m) {
   if (app.live) return liveRelay(m);
+  if (isRan(board)) return;
   const w = m.a.wait;
   later(function go() {
     if (!w || m.a.got || !board.chat.includes(m)) return;
@@ -300,6 +317,7 @@ function chatDo(m, x) {
   }
   if (x.k === 'walk') return startTour(m.a.walk, m.by);
   if (x.k === 'relay') {
+    if (isRan(board)) return say('原 Agent 已离线，无法转交');
     const a = board.agentIds.includes(x.a) ? x.a : (c && agentOf(c)) || board.agentIds[0];
     x.did = 1;
     m.a.wait = { to: a, q: x.v, id: x.id };
@@ -433,7 +451,7 @@ export function renderChat(force?) {
     old = $('.ch-l', P),
     bot = !old || old.scrollHeight - old.scrollTop - old.clientHeight < 60;
   show(P, Chat, {
-    key: wall ? '*' : board.id,
+    key: wall ? '*' + app.panels.current : board.id,
     empty: list.length ? null : empty(wall),
     secs: sections(list),
     bar: bar(list, chatCtx(), wall),
@@ -457,7 +475,8 @@ export function chatDown(id) {
   if (el) L.scrollTo({ top: el.offsetTop - 14, behavior: CALM ? 'auto' : 'smooth' });
 }
 
-function chatBadge() {
+export function chatBadge() {
+  if (app.inBack) return;
   const n = CH.fresh[board.id] || 0,
     el = $('#ch-n');
   if (el) setText(el, n || '');
@@ -756,7 +775,7 @@ function thinkWall(q) {
   if (!/现在|整体|情况|怎么样|概况|进度/.test(q))
     return {
       who: 'board',
-      lead: '已检索所有看板，未找到相关内容。',
+      lead: '当前面板中未找到相关内容。',
       p: ['请更换关键词，或进入对应看板后提问。'],
       next: ['我近期处理了哪些内容？', '哪些项目有待处理事项？'],
       read: [],

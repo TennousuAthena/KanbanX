@@ -49,3 +49,25 @@ export function faceId(shape, mood = 'face') {
   );
   return id;
 }
+
+/* 墙面 Canvas 用的缓存 Path2D 脸部轮廓（零 DOM 零每帧采样） */
+const FACE_CV: Record<string, { body: Path2D; eyes: { path: Path2D; coef: number[] }[]; joy: boolean }> = {};
+
+export function faceCanvas(shape: string, mood = 'face') {
+  const id = `${shape}-${mood}`;
+  if (FACE_CV[id]) return FACE_CV[id];
+  const bodyRadii = BODY[shape] || BODY[Bloub.SHAPES[0].id];
+  const expr = MOOD[mood] || MOOD.face;
+  const f = stillOf(new Bloub.BotEngine(100, 'idle', bodyRadii, expr), 0);
+  const joy = mood === 'joy';
+  const entry = {
+    body: new Path2D(f.bodyPath),
+    eyes: f.eyes.map((y) => ({
+      path: new Path2D(joy ? 'M-14 6Q0 -15 14 6' : y.d),
+      coef: y.coefficients,
+    })),
+    joy,
+  };
+  FACE_CV[id] = entry;
+  return entry;
+}

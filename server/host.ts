@@ -19,6 +19,7 @@ import { cloneState, emptyState, isTask } from '../core/state.ts';
 import { agentSummary, cardDump } from '../core/summary.ts';
 import { polOf, speak, TELL } from '../core/tells.ts';
 import { toOf } from '../core/threads.ts';
+import { cardIcon } from '../core/icons.ts';
 import { clone, last, same, shortT, uid } from '../core/util.ts';
 import { parseWhen } from '../core/when.ts';
 
@@ -176,6 +177,11 @@ function shortOf(short, title) {
   const h = t.split(/[，,：:；;（(、。]/)[0];
   return wide(h) <= 12 && h.length > 1 ? h : shortT(s || t, 10);
 }
+/* agent 选的图标；用户自己换过的不动 */
+const iconOf = (x, c?) => {
+  const n = c && c.iconMine ? '' : cardIcon(x && x.icon);
+  return n ? { icon: n } : {};
+};
 const FAIL = (t) => ({ error: true, text: t });
 
 /* ---------- 把关：给人看的字 ---------- */
@@ -807,6 +813,7 @@ TOOL.board_plan = (a, x) => {
         p.title = title;
         p.short = shortOf(t.short, title);
       }
+      Object.assign(p, iconOf(t, c));
       if (steps.length && stepsTxt(c.steps) !== steps.map((s) => str(s, 60)).join('、'))
         p.steps = mkSteps(steps, c.steps);
       if (t.note) p.sub = str(t.note, 400);
@@ -820,6 +827,7 @@ TOOL.board_plan = (a, x) => {
         agent: a,
         title,
         short: shortOf(t.short, title),
+        ...iconOf(t),
         ...(arr(t.steps).length ? { steps: mkSteps(t.steps) } : {}),
         ...(t.note ? { sub: str(t.note, 400) } : {}),
         ...(t.detail ? { detail: str(t.detail, 6000) } : {}),
@@ -893,6 +901,7 @@ TOOL.board_update = (a, x) => {
         agent: a,
         title: t,
         short: shortOf(x.short, t),
+        ...iconOf(x),
         ...(arr(x.steps).length ? { steps: mkSteps(x.steps) } : {}),
         ...(aimOf(x.for) ? { aim: aimOf(x.for) } : {}),
       });
@@ -930,6 +939,7 @@ TOOL.board_update = (a, x) => {
       p.short = shortOf(x.short, t);
     } else sug.push(['title', t]);
   } else if (x.short && mineEdit('title')) p.short = shortOf(x.short, c.title);
+  Object.assign(p, iconOf(x, c));
   if (arr(x.steps).length && !fresh) p.steps = mkSteps(x.steps, c.steps);
   if (x.detail) p.detail = str(x.detail, 6000);
   if (x.for && aimOf(x.for)) p.aim = aimOf(x.for);
@@ -1210,6 +1220,7 @@ TOOL.board_result = (a, x) => {
     body = {
       title,
       short: shortOf(x.short, title),
+      ...iconOf(x),
       look,
       summary: str(x.summary, 1200) === str(x.takeaway, 400) ? '' : you(x.summary),
       ...(more1 ? { detail: more1 } : {}),
@@ -1239,6 +1250,7 @@ TOOL.board_result = (a, x) => {
     id = old.id;
     for (const f of ['checked', 'doubt'])
       if (old[f] && !body[f] && old.look !== look) body[f] = old[f].startsWith('上一版') ? old[f] : '上一版：' + old[f]; // 核对说的是哪一版，别混
+    if (old.iconMine) delete body.icon;
     asAgent.update(a, id, { ...body, stale: false, review: 'pending', rev: (old.rev || 1) + 1 });
   } else {
     id = nextId('r');
@@ -1450,6 +1462,7 @@ TOOL.board_decide = (a, x) => {
       owner: 'user',
       title,
       short: shortOf(x.short, title),
+      ...iconOf(x),
       why: cause(why) || '由你在对话中提出',
       origin: '由你在对话中提出',
       ...(rule ? {} : { status: 'active', decidedAt: Date.now() }),
@@ -1478,7 +1491,13 @@ TOOL.board_decide = (a, x) => {
     return FAIL(`${nm(rep)}由用户决定，不可自行取代。如需更改，请用 board_ask 提问，并在 background 中说明理由`);
   if (old && !byAgent(old) && old.kind === 'decision')
     return { text: `用户已作出决定：${nm(old)}。请据此执行，无需重复记录`, hints: [], id: old.id };
-  const body = { title, short: shortOf(x.short, title), why, ...(x.detail ? { detail: str(x.detail, 6000) } : {}) };
+  const body = {
+    title,
+    short: shortOf(x.short, title),
+    ...iconOf(x, old),
+    why,
+    ...(x.detail ? { detail: str(x.detail, 6000) } : {}),
+  };
   let id;
   if (old && agentOf(old) === a) {
     id = old.id;
@@ -1828,7 +1847,8 @@ HOST.found = (id, a, x0) =>
             kind: 'constraint',
             lane: 'anchor',
             title: plainRule(youAll(c.title, 120)),
-            short: shortOf('', plainRule(str(c.title, 120))),
+            short: shortOf(c.short, plainRule(str(c.title, 120))),
+            ...iconOf(c),
             why: cause(c.why),
             origin: '由你在对话中提出',
           },

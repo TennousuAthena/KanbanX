@@ -10,7 +10,7 @@ import { shortT } from '../../core/util.ts';
 import { $ } from '../dom.ts';
 import { liveDoc } from '../live/live.ts';
 import { noteDoc } from '../notes/play.ts';
-import { samples } from '../samples.ts';
+import { runOf, samples } from '../samples.ts';
 import { ui } from '../state.ts';
 import { show } from '../ui/show.svelte.ts';
 import { say } from '../ui/toast.ts';
@@ -56,9 +56,10 @@ function reportOf(c) {
   return L.join('\n');
 }
 
-const docOf = (c, f) => {
-  const own = samples.runs[board.id.replace(/^x_r_/, '')],
-    d = (own && own.docs[f]) || samples.docs[f];
+export const docOf = (c, f) => {
+  const own = runOf(board);
+  if (own) return own.docs[f] ?? ''; // 记录没有附带原件时，不用同名示例或自动生成的报告代替
+  const d = samples.docs[f];
   return typeof d === 'function' ? d(c) : d || (/\.md$/i.test(f) ? reportOf(c) : '');
 };
 
@@ -73,7 +74,8 @@ export const inDoc = (fn) => (ui.doc && app.boards[ui.doc.b] ? inBoard(app.board
 
 /* 文件怎么看：PDF、图片、排好版的 Markdown、表格、网页、代码；打不开的写明原因 */
 export type Body =
-  | { k: 'pdf' | 'img' | 'html' | 'svg' | 'md'; v: string }
+  | { k: 'pdf' | 'img' | 'svg' | 'md'; v: string }
+  | { k: 'html'; v: string; archived: boolean }
   | { k: 'code'; v: string; lang: string }
   | { k: 'none'; t: string; path: string }
   | { k: 'table'; head: string[]; rows: string[][]; right: boolean[]; total: number };
@@ -100,7 +102,15 @@ function bodyOf(f: string, t: string, L): Body {
   if (!t) return { k: 'none', t: '演示中未包含此文件的内容', path: '' };
   if (ext === 'md') return { k: 'md', v: md(t) };
   if (ext === 'svg') return { k: 'svg', v: t };
-  if (/^html?$/.test(ext)) return { k: 'html', v: t };
+  if (/^html?$/.test(ext)) {
+    if (L || !runOf(board)) return { k: 'html', v: t, archived: false };
+    // 归档只含页面和内联样式。保留原件，预览时不加载未收录的脚本或连接外部服务。
+    const policy = document.createElement('meta');
+    policy.httpEquiv = 'Content-Security-Policy';
+    policy.content = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'";
+    const html = t.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<form\b/gi, '<form inert');
+    return { k: 'html', v: html.replace(/<head\b[^>]*>/i, '$&' + policy.outerHTML), archived: true };
+  }
   if (/^[ct]sv$/.test(ext)) return table(t, ext === 'tsv' ? '\t' : ',');
   return { k: 'code', v: t, lang: ext };
 }
@@ -131,9 +141,10 @@ export function renderFile() {
     const p = $('#pane-file'),
       m = fileView();
     show(p, File, m);
-    if (m && p._doc !== m.id + m.f) {
+    const key = m && [board.id, m.id, m.f].join('/');
+    if (key && p._doc !== key) {
       p.scrollTop = 0;
-      p._doc = m.id + m.f;
+      p._doc = key;
     }
   });
 }

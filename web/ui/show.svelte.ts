@@ -5,15 +5,37 @@
    ========================================================= */
 import { type Component, flushSync, mount, unmount } from 'svelte';
 
+const hasOwn = Object.prototype.hasOwnProperty;
+const isPlain = (o: object) => {
+  const p = Object.getPrototypeOf(o);
+  return p === Object.prototype || p === null;
+};
+function eq(a: any, b: any): boolean {
+  if (Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a)) {
+    if (!Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!eq(a[i], b[i])) return false;
+    return true;
+  }
+  if (Array.isArray(b) || !isPlain(a) || !isPlain(b)) return false;
+  let n = 0;
+  for (const k in a) {
+    if (!hasOwn.call(a, k)) continue;
+    n++;
+    if (!hasOwn.call(b, k) || !eq(a[k], b[k])) return false;
+  }
+  for (const k in b) if (hasOwn.call(b, k)) n--;
+  return n === 0;
+}
+
 class Slot<M> {
   C: Component<{ m: M }>;
   m = $state.raw() as M;
-  key: string;
   app: Record<string, unknown> = {};
-  constructor(C: Component<{ m: M }>, m: M, key: string) {
+  constructor(C: Component<{ m: M }>, m: M) {
     this.C = C;
     this.m = m;
-    this.key = key;
   }
 }
 const SLOTS = new WeakMap<Element, Slot<any>>();
@@ -34,17 +56,15 @@ const settle = () => {
 
 /* 返回内容有没有真的变 */
 export function show<M>(el: Element, C: Component<{ m: M }>, m: M): boolean {
-  const key = JSON.stringify(m),
-    old = SLOTS.get(el);
+  const old = SLOTS.get(el);
   if (old && old.C === C) {
-    if (old.key === key) return false;
-    old.key = key;
+    if (eq(old.m, m)) return false;
     old.m = m;
     settle();
     return true;
   }
   clear(el);
-  const s = new Slot(C, m, key);
+  const s = new Slot(C, m);
   s.app = mount(C, {
     target: el,
     props: {

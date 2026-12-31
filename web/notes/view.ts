@@ -5,7 +5,6 @@ import { icon } from '../../core/icons.ts';
 import { md, mdPlain } from '../../core/md.ts';
 import { extOf, fmtLen, fmtSize, isPic, N_TONES, notePics, toneCls } from '../../core/notes.ts';
 import { mediaBox, noteW, ratioOf } from '../../core/sizes.ts';
-import { firstSay } from '../../core/tells.ts';
 import { esc, fileName, shortT } from '../../core/util.ts';
 import type { Fold } from '../cards/text.ts';
 import { bar, impact, kept, links, tells, waits } from '../cards/view.ts';
@@ -166,7 +165,7 @@ export function noteView(c) {
       .filter(Boolean)
       .join(' '),
     media: media(c, A),
-    lead: lead ? shortT(firstSay(lead)[0], 72) : '',
+    lead: shortT(lead, 420),
     kept: k,
     text: s ? noteText(c) : null,
     ...more,

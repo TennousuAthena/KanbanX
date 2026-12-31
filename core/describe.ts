@@ -63,7 +63,10 @@ export function describe(e) {
           LIST_GET[f] ? `${FIELD_ZH[f]} ${listDiff(e.before && e.before[f], e.patch[f], LIST_GET[f])}` : FIELD_ZH[f],
         )
         .join('、');
-      return [me ? 'card.edited' : 'board.update', `${nm(e.id)}：${d || ('tone' in e.patch ? '颜色' : '类型')}`];
+      return [
+        me ? 'card.edited' : 'board.update',
+        `${nm(e.id)}：${d || ('tone' in e.patch ? '颜色' : 'icon' in e.patch ? '图标' : '类型')}`,
+      ];
     }
     case 'update': {
       const p = e.patch;

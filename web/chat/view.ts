@@ -172,7 +172,7 @@ export function empty(wall: boolean): EmptyView {
     who: ids
       .slice(0, 5)
       .map(([b, a]) => inBoard(b, () => avatar(a, false, '', MOOD_OF[agentState(board.state, a).state]))),
-    t: wall ? '向所有看板提问' : '就当前看板提问',
+    t: wall ? '就当前面板提问' : '就当前看板提问',
     now: mdi(wall ? wallNow() : sayNow()),
     tour: !wall && Object.keys(board.state.cards).length > 0,
     real: !!ui.model && !ui.realModel,
@@ -206,7 +206,7 @@ export function bar(list, ctx: string[], wall: boolean): BarView {
     jump: jump ? { key: jump.k, who: avatar(jump.a, true) } : null,
     ideas: ideas ? (wall ? WALL_IDEAS : askIdeas(c)).map(([t, ic]) => ({ t, ic })) : [],
     chips: wall ? [] : chips(ctx),
-    on: wall ? { ic: 'wall', t: '全部看板' } : { ic: bIcon(board), t: '当前看板' },
+    on: wall ? { ic: 'Layers', t: '当前面板' } : { ic: bIcon(board), t: '当前看板' },
     to: CH.to && board.agentIds.includes(CH.to) ? avatar(CH.to, true) : null,
     wall,
     model: ui.model ? (ui.realModel ? 'real' : 'sim') : app.live ? null : 'only',

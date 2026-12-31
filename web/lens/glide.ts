@@ -105,8 +105,16 @@ export function lensEnter(dir, from, o: Record<string, any> = {}) {
   const L = $('#lens'),
     my = ui.lensSeq;
   if (CALM) return;
+  const allU = unitsOf(L);
+  if (allU.length > 16) {
+    // 卡片过多时只动画容器整体，避免同时创建上百个 WAAPI 图层
+    const body = $('.ls-b', L);
+    if (o.cover) L.animate([{ backgroundColor: 'transparent' }, {}], { duration: 140, easing: 'ease-out' });
+    if (body) drift(body, dir, false, 0);
+    return;
+  }
   let n = 0;
-  const U = unitsOf(L).map((el) => {
+  const U = allU.map((el) => {
     const r = n < RIDE_MAX && el.dataset.src && from(el.dataset.src);
     if (r) n++;
     return [el, r, r && cardIn(el).getBoundingClientRect()];
@@ -137,8 +145,13 @@ export function lensEnter(dir, from, o: Record<string, any> = {}) {
 /* 换之前留一份旧画面用来淡出，顺手记下每张卡刚才在哪 */
 export function lensShot() {
   const L = $('#lens'),
-    at = {};
-  $$('[data-src]', L).forEach((el) => {
+    srcEls = $$('[data-src]', L);
+  if (srcEls.length > 20) {
+    wasGone();
+    return { at: {}, g: null };
+  }
+  const at = {};
+  srcEls.forEach((el) => {
     const r = cardIn(el).getBoundingClientRect(),
       k = el.dataset.src;
     if (!el.inert && r.width && r.bottom > 0 && r.top < innerHeight && !at[k]) at[k] = r;
@@ -154,6 +167,7 @@ export function lensShot() {
 }
 
 export function lensLeave({ g }, dir) {
+  if (!g) return;
   const b = $('.ls-b', g);
   g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, easing: 'ease-in', fill: 'forwards' });
   if (b) drift(b, dir, true);

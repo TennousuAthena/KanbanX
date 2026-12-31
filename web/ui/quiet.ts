@@ -1,6 +1,6 @@
 import { downOf } from '../../core/calls.ts';
 import { oneLine } from '../../core/cards.ts';
-import { app, board, inBoard } from '../../core/context.ts';
+import { app, board, boardArchived, inBoard, panelOf } from '../../core/context.ts';
 import { last } from '../../core/util.ts';
 import { openLens } from '../lens/lens.ts';
 import { ui } from '../state.ts';
@@ -20,7 +20,13 @@ const busyNow = () =>
 export const holdIt = (o) => {
   const b = o.b || board,
     far = app.inBack > 0 || b !== board || app.mode === 'wall'; // BG：正在替后台的看板干活，那它就不是你眼前这块
-  return busyNow() || (far && inBoard(b, () => !!downOf(board.state))) || (ui.quiet && far && !o.urgent);
+  return (
+    boardArchived(b) ||
+    panelOf(b) !== app.panels.current ||
+    busyNow() ||
+    (far && inBoard(b, () => !!downOf(board.state))) ||
+    (ui.quiet && far && !o.urgent)
+  );
 };
 
 export function flushHeld() {

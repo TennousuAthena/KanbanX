@@ -9,12 +9,33 @@ import { DAY, mmdd } from './time.ts';
 
 /* ---------- 盘一盘：你可能忘了的，和没经过你的 ---------- */
 const SPAN = { old: 14 * DAY, park: 7 * DAY };
+let CK_VER = 0;
+const CHECK_CACHE = new WeakMap<
+  any,
+  Map<number, { rev: number; bk: number; ck: string; cv: number; seen: number; mark: number; v: any }>
+>();
 
 export function checkItems(all?) {
-  const C = Object.values(board.state.cards),
+  const st = board.state,
+    rev = st._rev || 0,
     now = Date.now(),
+    bk = Math.floor(now / 30000),
+    ck = board.ckq ? board.ckq.d + ':' + (board.ckq.old || 0) + ':' + (board.ckq.spot || 0) : '',
+    seen = board.seen || 0,
+    mark = board.mark ? board.mark.t : 0,
+    key = all ? 1 : 0;
+  let m = CHECK_CACHE.get(st);
+  if (m) {
+    const c = m.get(key);
+    if (c && c.rev === rev && c.bk === bk && c.ck === ck && c.cv === CK_VER && c.seen === seen && c.mark === mark)
+      return c.v;
+  } else {
+    m = new Map();
+    CHECK_CACHE.set(st, m);
+  }
+  const C = Object.values(st.cards),
     out = [],
-    g = graphOf(board.state),
+    g = graphOf(st),
     add = (k, id, w, at, t) =>
       out.push({
         k,
@@ -25,7 +46,7 @@ export function checkItems(all?) {
         ic: { ruled: 'auto', gap: 'aim', old: 'history', parked: 'park', spot: 'spot', gone: 'seen', fin: 'done' }[k],
         label: CK_ZH[k],
         pr: w,
-        who: id && board.state.cards[id] ? [agentOf(board.state.cards[id]) || board.state.cards[id].by] : [],
+        who: id && st.cards[id] ? [agentOf(st.cards[id]) || st.cards[id].by] : [],
       });
   if (all && board !== ALLB) {
     const r = relOf(board);
@@ -93,7 +114,9 @@ export function checkItems(all?) {
     )
       add('fin', goal.id, 0.8, t, board.name);
   }
-  return out.sort((a, b) => a.w - b.w || a.at - b.at);
+  const v = out.sort((a, b) => a.w - b.w || a.at - b.at);
+  m.set(key, { rev, bk, ck, cv: CK_VER, seen, mark, v });
+  return v;
 }
 
 /* 旧的一天最多问两件，抽查一天一件：盘一次两分钟，不能越盘越多 */
@@ -104,6 +127,7 @@ const ckLeft = (k, max) => Math.max(0, max - (board.ckq && board.ckq.d === ckDay
 export const ckUse = (k, n) => {
   if (!board.ckq || board.ckq.d !== ckDay()) board.ckq = { d: ckDay() };
   board.ckq[k] = Math.max(0, (board.ckq[k] || 0) + n);
+  CK_VER++;
   page.saveSoon();
 };
 

@@ -21,13 +21,15 @@ import { openFile } from '../drawer/file.ts';
 import { commitEdit } from '../edit/form.ts';
 import { CALM } from '../env.ts';
 import { cardAct } from '../main/actions.ts';
+import { syncRoute } from '../main/route.ts';
 import { closePop } from '../popover/pop.ts';
 import { openRel } from '../popover/rel.ts';
 import { openThread } from '../popover/thread.ts';
+import { hasRecordedResults } from '../samples.ts';
 import { paintPills } from '../sidebar/pills.ts';
 import { ui } from '../state.ts';
 import { putBefore } from '../ui/patch.ts';
-import { clear, drop, show } from '../ui/show.svelte.ts';
+import { clear, drop, show, together } from '../ui/show.svelte.ts';
 import { tipHide } from '../ui/tips.ts';
 import { say } from '../ui/toast.ts';
 import { renderAway } from '../views/away.ts';
@@ -106,7 +108,7 @@ export function openLens(k: string, o: Record<string, any> = {}) {
     o = { ...o, tab: 'know' };
   }
   if (k === 'tale' && !board.view.cards[o.id]) return;
-  if (ui.lens && ui.lens.k === k && !o.cur && !o.day && !o.id && !o.tab) {
+  if (!o.keep && ui.lens && ui.lens.k === k && !o.cur && !o.day && !o.id && !o.tab && !('all' in o)) {
     closeLens();
     return;
   }
@@ -125,9 +127,12 @@ export function openLens(k: string, o: Record<string, any> = {}) {
     tab = o.tab || 'act';
   if (was && was.k === k && k !== 'tale') {
     // 已经在这个视图里：只换里面那一件，不整个重来
+    const nextAll = 'all' in o ? !!o.all : was.all,
+      onlyCur = tab === was.tab && (!o.day || o.day === was.day) && nextAll === was.all;
     const turn = () => {
-      Object.assign(ui.lens, { tab, cur: o.cur || null, day: o.day || ui.lens.day });
+      Object.assign(ui.lens, { tab, cur: o.cur || null, day: o.day || ui.lens.day, all: nextAll });
       renderLens();
+      syncRoute(onlyCur);
     };
     if (tab !== was.tab) lensSwap(TAB_AT.indexOf(tab) > TAB_AT.indexOf(was.tab) ? 1 : -1, turn);
     else {
@@ -144,11 +149,11 @@ export function openLens(k: string, o: Record<string, any> = {}) {
     dir = o.side || (was ? Math.sign(lensAt(k) - lensAt(was.k)) || 1 : 1);
   ui.lens = {
     k,
-    all: was ? was.all : false,
+    all: 'all' in o ? !!o.all : was ? was.all : false,
     cur: o.cur || null,
     late: was ? was.late : [],
     n: 0,
-    day: o.day || 'd0',
+    day: o.day || (k === 'res' && hasRecordedResults() ? 'all' : 'd0'),
     tab,
     id: o.id || null,
     path: [],
@@ -171,6 +176,7 @@ export function openLens(k: string, o: Record<string, any> = {}) {
     lensEnter(dir, (x) => shot.at[x]);
   } else lensEnter(dir, boardRect, { cover: 1 });
   paintPills();
+  syncRoute();
   L.focus({ preventScroll: true });
 }
 
@@ -190,6 +196,7 @@ export function closeLens(quick?) {
   if (document.activeElement && L.contains(document.activeElement)) (document.activeElement as any).blur();
   ui.lens = null;
   $('#app').classList.remove('lens');
+  syncRoute(!!quick);
   paintPills();
   renderAway();
   scheduleRender();
@@ -205,8 +212,14 @@ export function closeLens(quick?) {
     setTimeout(end, 150);
     return;
   }
+  const allU = unitsOf(L);
+  if (allU.length > 16) {
+    L.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' });
+    setTimeout(end, 150);
+    return;
+  }
   let n = 0;
-  const U = unitsOf(L).map((el) => {
+  const U = allU.map((el) => {
     const f = n < RIDE_MAX && el.dataset.src && boardRect(el.dataset.src);
     if (f) n++;
     return [el, f, f && cardIn(el).getBoundingClientRect()];
@@ -265,84 +278,90 @@ export function renderLens() {
   });
   const todo = ui.lens.k === 'todo',
     pick = (k, list): SegView => ({ k, list });
-  show($('.ls-hd', L), LensHead, {
-    back: ui.lens.path.length > 0,
-    ic,
-    t:
-      ui.lens.k === 'res'
-        ? { d0: '今日结果', d1: '昨日结果', d7: '近 7 天的结果', all: '全部结果', away: '上次查看后的结果' }[
-            ui.lens.day
-          ]
-        : t,
-    why,
-    segs: [
-      ...(todo
-        ? [
-            pick(
-              'tab',
-              [
-                ['act', '待决策', sum(() => inboxItems(board.state).length)],
-                ['know', '知会', sum(() => knowOf(board.state).length)],
-                ['check', '复核', sum(() => checkItems(wall || ui.lens.all).length)],
-              ].map(([v, t, n]) => ({ v, t, n: n || '', on: ui.lens.tab === v })),
-            ),
-          ]
-        : []),
-      ...(ui.lens.k === 'res'
-        ? [
-            pick(
-              'day',
-              dayTabs().map(([v, t]) => ({ v, t, on: ui.lens.day === v })),
-            ),
-          ]
-        : []),
-      ...(wall || tale
-        ? []
-        : [
-            pick('scope', [
-              { v: 0, ic: bIcon(board), t: board.name, n: here, on: !ui.lens.all },
-              { v: 1, ic: 'wall', t: '全部', n: all, on: ui.lens.all },
+  together(() => {
+    show($('.ls-hd', L), LensHead, {
+      back: ui.lens.path.length > 0,
+      ic,
+      t:
+        ui.lens.k === 'res'
+          ? { d0: '今日结果', d1: '昨日结果', d7: '近 7 天的结果', all: '全部结果', away: '上次查看后的结果' }[
+              ui.lens.day
+            ]
+          : t,
+      why,
+      segs: [
+        ...(todo
+          ? [
+              pick(
+                'tab',
+                [
+                  ['act', '待决策', sum(() => inboxItems(board.state).length)],
+                  ['know', '知会', sum(() => knowOf(board.state).length)],
+                  ['check', '复核', sum(() => checkItems(wall || ui.lens.all).length)],
+                ].map(([v, t, n]) => ({ v, t, n: n || '', on: ui.lens.tab === v })),
+              ),
+            ]
+          : []),
+        ...(ui.lens.k === 'res'
+          ? [
+              pick(
+                'day',
+                dayTabs().map(([v, t]) => ({ v, t, on: ui.lens.day === v })),
+              ),
+            ]
+          : []),
+        ...(wall || tale
+          ? []
+          : [
+              pick('scope', [
+                { v: 0, ic: bIcon(board), t: board.name, n: here, on: !ui.lens.all },
+                { v: 1, ic: 'wall', t: '全部', n: all, on: ui.lens.all },
+              ]),
             ]),
-          ]),
-    ],
-  } as HeadView);
-  $$('.ls-hd .seg2', L).forEach((s, i, A) => {
-    if (A.length === segs.length) thumb($('.on', s), segs[i]);
-  });
-  L.classList.toggle('know', know);
-  let host = $('.ls-b', L);
-  const mode = ui.lens.k + (know ? '/know' : chk ? '/check' : '');
-  if (host._m !== mode) {
-    if (host._m) {
-      const n = host.cloneNode(false);
-      host.after(n);
-      drop(host);
-      host = n;
+      ],
+    } as HeadView);
+    $$('.ls-hd .seg2', L).forEach((s, i, A) => {
+      if (A.length === segs.length) thumb($('.on', s), segs[i]);
+    });
+    L.classList.toggle('know', know);
+    let host = $('.ls-b', L);
+    const mode = ui.lens.k + (know ? '/know' : chk ? '/check' : '');
+    if (host._m !== mode) {
+      if (host._m) {
+        const n = host.cloneNode(false);
+        host.after(n);
+        drop(host);
+        host = n;
+      }
+      host._m = mode;
     }
-    host._m = mode;
-  }
-  (know ? lensKnow : { run: lensRun, stuck: lensStuck, todo: lensTodo, res: lensRes, tale: lensTale }[ui.lens.k])(host);
+    (know ? lensKnow : { run: lensRun, stuck: lensStuck, todo: lensTodo, res: lensRes, tale: lensTale }[ui.lens.k])(
+      host,
+    );
+  });
 }
 
 /* 按键更新一组元素：内容没变的不动，动画和输入框都不会被打断 */
 export function keyed(host, list) {
   const old = Object.fromEntries([...host.children].map((e) => [e.dataset.key, e]));
   let at = null;
-  for (const { key, cls, src, C, m } of list) {
-    let el = old[key];
-    delete old[key];
-    if (!el) {
-      el = document.createElement('div');
-      el.dataset.key = key;
+  together(() => {
+    for (const { key, cls, src, C, m } of list) {
+      let el = old[key];
+      delete old[key];
+      if (!el) {
+        el = document.createElement('div');
+        el.dataset.key = key;
+      }
+      if (el.className !== cls) el.className = cls;
+      if (src && el.dataset.src !== src) el.dataset.src = src;
+      const f = document.activeElement;
+      if (!(el.contains(f) && /^(INPUT|TEXTAREA)$/.test(f.tagName))) show(el, C, m);
+      const next = at ? at.nextSibling : host.firstChild;
+      if (next !== el) putBefore(host, el, next);
+      at = el;
     }
-    if (el.className !== cls) el.className = cls;
-    if (src && el.dataset.src !== src) el.dataset.src = src;
-    const f = document.activeElement;
-    if (!(el.contains(f) && /^(INPUT|TEXTAREA)$/.test(f.tagName))) show(el, C, m);
-    const next = at ? at.nextSibling : host.firstChild;
-    if (next !== el) putBefore(host, el, next);
-    at = el;
-  }
+  });
   for (const k in old) {
     drop(old[k]);
   }
@@ -378,11 +397,12 @@ export const RANK = { wait: 0, fail: 1, stuck: 1.5, run: 2, ext: 2.5, blocked: 3
 
 /* 高矮不一的卡片往上填满，不留空洞 */
 export function packGrid(g) {
-  for (const el of g.children) {
-    const n = Math.ceil((el.offsetHeight + 16) / 4);
-    if (el._n !== n) {
-      el._n = n;
-      el.style.gridRowEnd = 'span ' + n;
+  const kids = [...g.children] as any[];
+  const hs = kids.map((el) => Math.ceil((el.offsetHeight + 16) / 4));
+  for (let i = 0; i < kids.length; i++) {
+    if (kids[i]._n !== hs[i]) {
+      kids[i]._n = hs[i];
+      kids[i].style.gridRowEnd = 'span ' + hs[i];
     }
   }
 }
@@ -401,6 +421,7 @@ export function lensClick(e) {
         ui.lens.cur = null;
         $('#lens').scrollTop = 0;
         renderLens();
+        syncRoute();
       });
     return true;
   }
@@ -459,6 +480,7 @@ export function lensClick(e) {
     ui.lens.id = ui.lens.path.pop();
     ui.lens.wide = null;
     renderLens();
+    syncRoute();
     return true;
   }
   if ((b = q('[data-tale]'))) {
@@ -468,6 +490,7 @@ export function lensClick(e) {
       ui.lens.wide = null;
       $('#lens').scrollTop = 0;
       renderLens();
+      syncRoute();
     }
     return true;
   }
@@ -508,6 +531,7 @@ export function lensClick(e) {
         ui.lens.day = v;
         $('#lens').scrollTop = 0;
         renderLens();
+        syncRoute();
       });
     return true;
   }
@@ -517,6 +541,7 @@ export function lensClick(e) {
         ui.lens.all = v;
         ui.lens.cur = null;
         renderLens();
+        syncRoute();
       };
     if (v === ui.lens.all) return true;
     if (ui.lens.k === 'todo') {
@@ -530,6 +555,7 @@ export function lensClick(e) {
     ui.lens.dir = a.findIndex((x) => x.key === b.dataset.to) > a.findIndex((x) => x.key === ui.lens.cur) ? 1 : -1;
     ui.lens.cur = b.dataset.to;
     renderLens();
+    syncRoute(true);
     return true;
   }
   if ((b = q('[data-mv]'))) {
@@ -647,6 +673,7 @@ export function lensKey(e) {
       ui.lens.id = ui.lens.path.pop();
       ui.lens.wide = null;
       renderLens();
+      syncRoute();
     });
   if (ui.lens.k === 'todo' && ui.lens.tab !== 'know') {
     if (/^[1-9]$/.test(k))

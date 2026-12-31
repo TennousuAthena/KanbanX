@@ -1,6 +1,7 @@
 import { app, board, inBoard } from '../../core/context.ts';
 import { layout } from '../../core/layout.ts';
-import { isRan, tickSim } from '../../demo/sim.ts';
+import { tickSim } from '../../demo/sim.ts';
+import { recordedView } from '../samples.ts';
 import { CAM, contentBox, stepCam } from '../canvas/camera.ts';
 import { view } from '../canvas/cards.ts';
 import { stepDrag } from '../canvas/drag.ts';
@@ -11,7 +12,7 @@ import { applyVis, stepVis } from '../canvas/motion.ts';
 import { renderTimeline } from '../canvas/timeline.ts';
 import { renderDrawer } from '../drawer/drawer.ts';
 import { commitEdit } from '../edit/form.ts';
-import { stepMates } from '../mates/mates.ts';
+import { hasMateHop, hasMateRun, stepMates } from '../mates/mates.ts';
 import { placePop } from '../popover/pop.ts';
 import { renderRel } from '../popover/rel.ts';
 import { renderThread } from '../popover/thread.ts';
@@ -21,8 +22,9 @@ import { renderPanel } from '../sidebar/sidebar.ts';
 import { ui } from '../state.ts';
 import { HT, tipHide } from '../ui/tips.ts';
 import { markSeen } from '../views/away.ts';
-import { applyCam, camFromU, landLabels, paintCam, uFromCam } from '../wall/camera.ts';
-import { renderBoard } from '../wall/make.ts';
+import { applyCam, camFromU, flushCamFollow, paintCam, uFromCam } from '../wall/camera.ts';
+import { paintWallCanvas, wallHasAnim } from '../wall/canvas.ts';
+import { layoutBoardLite, renderBoard } from '../wall/make.ts';
 import { refreshWall } from '../wall/paint.ts';
 import { seatPlus, stepTiles } from '../wall/wall.ts';
 
@@ -34,11 +36,13 @@ export function relayout() {
   renderFrames();
   board.edgesDirty = true;
   ui.minimapDirty = true;
+  ui.wallCanvasDirty = true;
 }
 
 /* ---------- 主循环 ---------- */
 export function renderAll() {
-  renderBoard();
+  if (app.mode === 'wall' && !board.edit) layoutBoardLite(board);
+  else renderBoard();
   if (app.inBack) return;
   renderPanel();
   renderTimeline();
@@ -47,17 +51,7 @@ export function renderAll() {
   renderThread();
   renderRel();
   ui.minimapDirty = true;
-}
-
-/* 后台看板：看得见的才重画，慢慢滑到位 */
-function paintBack(dt, now) {
-  if (board.needSync) renderBoard();
-  board.moving = stepVis(dt, now);
-  if (board.moving || board.edgesDirty) {
-    applyVis();
-    renderEdges();
-    board.edgesDirty = false;
-  }
+  ui.wallCanvasDirty = true;
 }
 
 let MMAT = 0;
@@ -66,94 +60,158 @@ export let RAF = 0;
 
 export let STARTED_LOOP = false;
 
+let SIM_TIMER: Timer = 0;
+
+let SLEEPING = false; // 仅在彻底空闲休眠时为 true；定时器唤醒不应丢弃已流逝的 simDt
+
+let LAST_SPEED = -1;
+
 let AWAKE = 0; // 至少醒到什么时候：刚发生的事，要等下一轮才知道有没有后续
 
 export function wake() {
   if (!STARTED_LOOP) return;
   const n = performance.now();
-  AWAKE = n + 300;
+  AWAKE = n + 260;
+  if (SIM_TIMER) {
+    clearTimeout(SIM_TIMER);
+    SIM_TIMER = 0;
+  }
   if (!RAF) {
-    ui.lastFrame = n;
+    if (SLEEPING) {
+      ui.lastFrame = n;
+      SLEEPING = false;
+    }
     RAF = requestAnimationFrame(frame);
   }
 }
 
-function matesBusy(now) {
-  if (now < AWAKE || (app.speed > 0 && !app.live)) return true; // 模拟在走，就不能睡
+function hasArmedReplies() {
   for (const id in app.boards) {
     const A = app.boards[id] === board ? board.armed : app.boards[id].armed;
     for (const k in A) if (A[k].r) return true;
-  } // 演示暂停了，评论也照样要回
-  for (const id in app.boards) {
-    const b = app.boards[id];
-    if (!b.shown) continue;
-    for (const a in b.mates) {
-      const m = b.mates[a];
-      if (m.hop || (m.react && m.react.until > now) || (m.st === 'run' && app.speed > 0)) return true;
-    }
   }
   return false;
+}
+
+function simActive() {
+  return !recordedView() && ((app.started && !app.live && app.speed > 0) || hasArmedReplies());
+}
+
+function scheduleSleep(delay: number) {
+  if (SIM_TIMER || RAF || document.hidden) return;
+  SIM_TIMER = setTimeout(() => {
+    SIM_TIMER = 0;
+    if (document.hidden) {
+      SLEEPING = true;
+      return;
+    }
+    if (!RAF) RAF = requestAnimationFrame(frame);
+  }, delay);
 }
 
 export function frame(now) {
   RAF = 0;
   STARTED_LOOP = true;
-  const dt = Math.min(80, now - ui.lastFrame);
+  SLEEPING = false;
+  const rawDt = Math.max(0, now - ui.lastFrame);
+  const dt = Math.min(80, rawDt);
+  const simDt = Math.min(500, rawDt);
   ui.lastFrame = now;
-  tickSim(dt, now);
-  const still = app.mode === 'board' && isRan(board);
-  let budget = 1,
-    backBusy = false;
+
+  if (LAST_SPEED !== app.speed) {
+    LAST_SPEED = app.speed;
+    ui.wallCanvasDirty = true;
+  }
+
+  // 后台和当前模拟照常以真实时间流速推进（墙面/后台看板只做纯 JS 布局，不碰 DOM）
+  tickSim(simDt, now);
+  const still = recordedView();
+  let budget = 8;
+  let backBusy = false;
   for (const id in app.boards) {
     const b = app.boards[id];
     if (b === board) continue;
-    b.acc += dt;
+    b.acc += simDt;
     if (b.acc > 150) {
       const d = b.acc;
       b.acc = 0;
       if (!still) inBoard(b, () => tickSim(d, now));
     }
-    if (b.shown && (b.moving || (b.needSync && budget-- > 0 && !(ui.camAnim && ui.camAnim.hop)))) {
-      inBoard(b, () => paintBack(dt, now));
-      if (b.moving || b.needSync) backBusy = true;
+    if (b.needSync) {
+      if (budget-- > 0) layoutBoardLite(b);
+      else backBusy = true;
     }
   }
+
   stepDrag(dt, now);
+
+  // 合并高频滚轮/平移/捏合输入，每帧至多一次 paintCam
+  const wasCamDirty = ui.camDirty;
+  if (ui.camDirty && !ui.camAnim) {
+    ui.camDirty = false;
+    const follow = ui.camNeedFollow;
+    ui.camNeedFollow = false;
+    paintCam();
+    if (follow) flushCamFollow();
+  }
   if (ui.camAnim) stepCam(now);
-  else if (ui.labels.length) landLabels();
+
   const tilesMv = stepTiles(dt);
   if (tilesMv) {
     if (app.mode === 'wall') camFromU();
     else uFromCam();
     paintCam();
   }
+
   if (board.edit && CAM.z < 0.45 && !ui.camAnim) commitEdit();
-  if (board.needSync && !ui.press && !(ui.camAnim && ui.camAnim.hop)) renderAll();
-  if (board.needLayout && !board.needSync) relayout();
-  const hid = board.edit ? board.edit.id : board.pop && board.pop.anchor.card,
-    h0 = hid && board.vis[hid] ? { x: board.vis[hid].x, y: board.vis[hid].y } : null;
-  const visMv = stepVis(dt, now);
-  if (visMv || board.edgesDirty) {
-    if (
-      h0 &&
-      board.vis[hid] &&
-      !ui.camAnim &&
-      !board.drag &&
-      (board.vis[hid].x !== h0.x || board.vis[hid].y !== h0.y)
-    ) {
-      CAM.x -= (board.vis[hid].x - h0.x) * CAM.z;
-      CAM.y -= (board.vis[hid].y - h0.y) * CAM.z;
-      applyCam(true);
-    }
-    applyVis();
-    renderEdges();
-    board.edgesDirty = false;
-    ui.minimapDirty = true;
+
+  if (app.mode === 'wall' && !board.edit) {
+    if (board.needSync || board.needLayout) layoutBoardLite(board);
+  } else {
+    if (board.needSync && !ui.press && !(ui.camAnim && ui.camAnim.hop)) renderAll();
+    if (board.needLayout && !board.needSync) relayout();
   }
+
+  let visMv = false;
+  if (app.mode === 'board' && board.mounted) {
+    const hid = board.edit ? board.edit.id : board.pop && board.pop.anchor.card,
+      h0 = hid && board.vis[hid] ? { x: board.vis[hid].x, y: board.vis[hid].y } : null;
+    visMv = stepVis(dt, now);
+    if (visMv || board.edgesDirty) {
+      if (
+        h0 &&
+        board.vis[hid] &&
+        !ui.camAnim &&
+        !board.drag &&
+        (board.vis[hid].x !== h0.x || board.vis[hid].y !== h0.y)
+      ) {
+        CAM.x -= (board.vis[hid].x - h0.x) * CAM.z;
+        CAM.y -= (board.vis[hid].y - h0.y) * CAM.z;
+        applyCam(true);
+      }
+      applyVis();
+      renderEdges();
+      board.edgesDirty = false;
+      ui.minimapDirty = true;
+      ui.wallCanvasDirty = true;
+    }
+  } else {
+    board.edgesDirty = false;
+  }
+
   refreshWall(now);
   markSeen(now);
   tickCalls(now);
   stepMates(now);
+
+  const camMoving = !!(ui.camAnim || wasCamDirty || tilesMv || (ui.tileDrag && ui.tileDrag.moved));
+  if (ui.wallCanvasDirty) {
+    ui.wallCanvasDirty = false;
+    paintWallCanvas(now, true, camMoving);
+  } else if (wallHasAnim) {
+    paintWallCanvas(now, false, false);
+  }
+
   if (HT.el && !HT.el.isConnected) tipHide();
   if (board.pop) placePop();
   placeToolbar();
@@ -162,10 +220,16 @@ export function frame(now) {
     MMAT = now;
     drawMinimap();
   }
-  // 智能休眠：无动画、无拖拽、无待处理重画且模拟暂停时停止 60fps 空转
-  if (
+
+  // 智能调度：
+  // - 墙面全览有运行进度/小人跳动时保持 60fps（仅重绘 <0.8ms 的动态覆盖层，静态底图零重绘）
+  // - 看板态 CSS 动画由 GPU 合成，低频定时器保留完整 simDt 推进模拟与小人眼神
+  // - 全部静止且暂停演示时彻底休眠（0% CPU）
+  const needRaf =
     !ui.ready ||
+    now < AWAKE ||
     ui.camAnim ||
+    ui.camDirty ||
     backBusy ||
     tilesMv ||
     visMv ||
@@ -175,10 +239,18 @@ export function frame(now) {
     board.needLayout ||
     board.edgesDirty ||
     app.wallDirty ||
-    ui.minimapDirty ||
-    ui.labels.length ||
-    matesBusy(now)
-  ) {
-    if (!RAF) RAF = requestAnimationFrame(frame); // 这一帧里可能已经有人唤醒过了，只排一次
+    ui.wallCanvasDirty ||
+    wallHasAnim ||
+    (ui.minimapDirty && app.mode === 'board' && !ui.lens) ||
+    hasMateHop(now);
+
+  if (needRaf) {
+    if (!RAF) RAF = requestAnimationFrame(frame);
+  } else if (hasMateRun()) {
+    scheduleSleep(55);
+  } else if (simActive()) {
+    scheduleSleep(110);
+  } else {
+    SLEEPING = true;
   }
 }

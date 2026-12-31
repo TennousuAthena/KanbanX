@@ -145,26 +145,38 @@ export const DAYS = [
   ['all', '全部'],
 ];
 
+const IN_DAY_CACHE = new WeakMap<State, Map<string, { rev: number; d0: number; aw: number; v: any }>>();
+
 export function inDay(k: string, s: State) {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  const t0 = d.getTime(),
-    [a, b] = {
+  const t0 = today0(),
+    rev = s._rev || 0,
+    aw = app.away ? app.away.t : 0;
+  let m = IN_DAY_CACHE.get(s);
+  if (m) {
+    const c = m.get(k);
+    if (c && c.rev === rev && c.d0 === t0 && c.aw === aw) return c.v;
+  } else {
+    m = new Map();
+    IN_DAY_CACHE.set(s, m);
+  }
+  const [a, b] = {
       d0: [t0, Infinity],
       d1: [t0 - DAY, t0],
       d7: [t0 - 6 * DAY, Infinity],
       all: [0, Infinity],
-      away: [app.away ? app.away.t : t0, Infinity],
+      away: [aw || t0, Infinity],
     }[k],
     ok = (t) => t >= a && t < b,
     C = Object.values(s.cards),
     by = (f) => (x, y) => f(y) - f(x);
   const got = (c) => (c.rev > 1 ? c.upd : c.at);
-  return {
+  const v = {
     res: C.filter((c) => c.kind === 'result' && ok(got(c))).sort(by(got)),
     done: C.filter((c) => c.kind === 'activity' && c.status === 'done' && ok(c.finished || c.upd)).sort(
       by((c) => c.finished || c.upd),
     ),
     dec: C.filter((c) => c.kind === 'decision' && ok(c.decidedAt || c.at)).sort(by((c) => c.decidedAt || c.at)),
   };
+  m.set(k, { rev, d0: t0, aw, v });
+  return v;
 }

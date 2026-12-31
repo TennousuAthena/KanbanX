@@ -1,11 +1,23 @@
 import Online from './Online.svelte';
 import Upload from './Upload.svelte';
 import Inline from '../ui/Inline.svelte';
-import { allBoards, app, board, inBoard, LISTENERS, nameOf, shelved } from '../../core/context.ts';
+import {
+  allBoards,
+  app,
+  board,
+  boardArchived,
+  everyBoard,
+  inBoard,
+  LISTENERS,
+  nameOf,
+  panelOf,
+  storedBoards,
+} from '../../core/context.ts';
 import { icon } from '../../core/icons.ts';
 import { emit, project, setRead } from '../../core/log.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { makeBoard } from '../../core/make.ts';
+import { MAIN_PANEL } from '../../core/panels.ts';
 import { cloneState, emptyState } from '../../core/state.ts';
 import { agoZh, HOUR } from '../../core/time.ts';
 import { shortT, uid } from '../../core/util.ts';
@@ -14,6 +26,8 @@ import { CH, chatOpen, chatPing, keepChat, renderChat } from '../chat/chat.ts';
 import { $ } from '../dom.ts';
 import { inDoc, renderFile } from '../drawer/file.ts';
 import { boot, start } from '../main/boot.ts';
+import { applyHashRoute, initRoute, syncRoute } from '../main/route.ts';
+import { enterPanel } from '../panels/navigation.ts';
 import { closePop } from '../popover/pop.ts';
 import { ui } from '../state.ts';
 import { drop, show } from '../ui/show.svelte.ts';
@@ -21,8 +35,8 @@ import { say } from '../ui/toast.ts';
 import { avatar, type AvatarView, ic } from '../ui/views.ts';
 import { openBrief } from '../views/brief.ts';
 import { closeHelp } from '../views/help.ts';
-import { renderBoard, settle } from '../wall/make.ts';
-import { paintShelf, setAgents, takeBoard } from '../wall/manage.ts';
+import { renderBoard, settle, unmountBoard } from '../wall/make.ts';
+import { dismissPlaceholder, paintShelf, setAgents } from '../wall/manage.ts';
 import { redrawNames } from '../wall/rename.ts';
 import { switchTo } from '../wall/switch.ts';
 import { closeSwitch } from '../wall/switcher.ts';
@@ -72,7 +86,7 @@ export function watchLive() {
   /* ---------- 你做的事：送过去 ---------- */
   if (app.live)
     LISTENERS.push((e) => {
-      if (LV.hear || !app.started || isGhost(board)) return;
+      if (LV.hear || !app.started || board.emptyPanel || isGhost(board)) return;
       if (e.by !== 'user' && e.by !== 'board') return;
       LV.q.push({ b: board.id, e, at: e.i });
       setTimeout(lvPush, 0);
@@ -265,7 +279,7 @@ const lvShape = () => ({
       icon: p.icon || null,
       boards: p.boards.filter((id) => id !== 'ghost'),
     })),
-  boards: [...allBoards(), ...shelved()]
+  boards: storedBoards()
     .filter((b) => !isGhost(b))
     .map((b) => ({
       id: b.id,
@@ -288,6 +302,7 @@ const lvKnow = () => {
 async function lvIndex(ix) {
   const looks = (a) => JSON.stringify(a.map((x) => [x.id, x.name, x.c, x.job || '', x.shape]));
   LV.on = LV.on || {};
+  let fresh = null;
   for (const m of ix.boards) {
     const b = boardAny(m.id);
     if (!b) {
@@ -298,7 +313,7 @@ async function lvIndex(ix) {
           renderBoard();
           settle();
         });
-        LV.fresh = nb;
+        fresh = nb;
       }
       continue;
     }
@@ -316,53 +331,61 @@ async function lvIndex(ix) {
       redrawNames();
     }
   }
-  const old = app.projects.map((p) => p.id).join(),
-    away = new Set(ix.shelf.map((r) => r[0]));
-  for (const p of ix.projects) {
-    let q = app.projects.find((x) => x.id === p.id);
-    if (!q) {
-      q = { id: p.id, name: p.name, color: p.color, icon: p.icon, boards: [] };
-      app.projects.push(q);
-    }
-    q.name = p.name;
-    q.color = p.color;
-    q.icon = p.icon;
-    for (const id of p.boards) if (app.shelf[id]) delete app.shelf[id];
-    q.boards = p.boards.filter((id) => boardAny(id) || app.boards[id]);
-    for (const id of q.boards) if (!app.boards[id]) app.boards[id] = boardAny(id);
-  }
+  // 先留住原实例。项目中的编号可能刚移到归档，或刚从归档恢复。
+  const known = new Map(
+    [...Object.values(app.boards), ...Object.values(app.shelf).map((x) => x.b)].map((b) => [b.id, b]),
+  );
   const keep = new Set(ix.boards.map((b) => b.id));
-  for (const b of allBoards())
-    if (!isGhost(b) && (!keep.has(b.id) || away.has(b.id)) && allBoards().length > 1) {
-      takeBoard(b);
-      const r = ix.shelf.find((x) => x[0] === b.id);
-      if (r) app.shelf[b.id] = { b, p: r[1], i: r[2], t: r[3] };
+  const away = new Map<string, any[]>(ix.shelf.map((r) => [r[0], r]));
+  const was = JSON.stringify(app.projects);
+  LV.hear = true;
+  try {
+    for (const [id, b] of known) {
+      if (isGhost(b)) continue;
+      const r = away.get(id);
+      if (r || !keep.has(id)) {
+        unmountBoard(b);
+        b.dom.hd.remove();
+        delete app.boards[id];
+        if (r && keep.has(id)) app.shelf[id] = { b, p: r[1], i: r[2], t: r[3] };
+        else delete app.shelf[id];
+      } else if (app.shelf[id]) {
+        delete app.shelf[id];
+        app.boards[id] = b;
+        b.dom.hd.hidden = b.hdDirty = true;
+        $('#sheets').append(b.dom.hd);
+      }
     }
-  app.projects = app.projects.filter((p) => p.id === 'ghost' || ix.projects.some((x) => x.id === p.id));
-  const g = app.boards.ghost,
-    nb = LV.fresh;
-  LV.fresh = null;
-  if (nb) {
-    for (const el of [nb.dom.el, nb.dom.sheet])
-      if (!el.isConnected) $(el === nb.dom.el ? '#world' : '#sheets').append(el);
-    wallLayout();
-    if (g) {
-      switchTo(nb, { fit: true });
-      const i = app.projects.findIndex((p) => p.id === 'ghost');
-      setTimeout(() => {
-        if (app.boards.ghost && board !== app.boards.ghost) {
-          takeBoard(app.boards.ghost);
-          if (i >= 0) app.projects = app.projects.filter((p) => p.id !== 'ghost');
-          wallLayout();
-        }
-      }, 900);
-    } else say(`新看板「${nb.name}」已创建`);
+    const old = new Map(app.projects.map((p) => [p.id, p]));
+    app.projects = ix.projects.map((p) =>
+      Object.assign(old.get(p.id) || {}, {
+        id: p.id,
+        name: p.name,
+        color: p.color,
+        icon: p.icon,
+        boards: p.boards.filter((id) => app.boards[id]),
+      }),
+    );
+    if (old.has('ghost')) app.projects.unshift(old.get('ghost'));
+    if (was !== JSON.stringify(app.projects)) wallLayout();
+    const ghost = app.boards.ghost;
+    if (ghost && allBoards(MAIN_PANEL).some((b) => b !== ghost)) {
+      if (board === ghost && fresh && !boardArchived(fresh) && panelOf(fresh) === MAIN_PANEL) {
+        switchTo(fresh, { fit: true });
+        setTimeout(dismissPlaceholder, 900);
+      } else dismissPlaceholder();
+    } else if (fresh && !boardArchived(fresh) && panelOf(fresh) === app.panels.current) {
+      say('新看板「' + fresh.name + '」已创建');
+    }
+    const visible = allBoards();
+    if (board.emptyPanel ? visible.length : !visible.includes(board)) enterPanel(app.panels.current, undefined, 'wall');
+    paintShelf();
+    app.wallDirty = ui.wallCanvasDirty = true;
+    app.wallAt = 0;
+    lvKnow();
+  } finally {
+    LV.hear = false;
   }
-  if (old !== app.projects.map((p) => p.id).join()) wallLayout();
-  paintShelf();
-  app.wallDirty = true;
-  app.wallAt = 0;
-  lvKnow();
   lvBadge();
 }
 
@@ -381,11 +404,11 @@ export function lvSave() {
   clearTimeout(LV.t);
   LV.t = setTimeout(() => {
     const me = {
-        active: board.id,
+        active: board.emptyPanel ? '' : board.id,
         here: ui.hereAt,
-        wchat: ui.wallChat,
+        panels: app.panels,
         boards: Object.fromEntries(
-          [...allBoards(), ...shelved()]
+          storedBoards()
             .filter((b) => !isGhost(b))
             .map((b) => [
               b.id,
@@ -416,11 +439,11 @@ export function lvSave() {
 /* 关页面、切走的时候，来不及等的也要送到 */
 export function lvBye() {
   const me = {
-    active: board.id,
+    active: board.emptyPanel ? '' : board.id,
     here: ui.hereAt,
-    wchat: ui.wallChat,
+    panels: app.panels,
     boards: Object.fromEntries(
-      [...allBoards(), ...shelved()]
+      storedBoards()
         .filter((b) => !isGhost(b))
         .map((b) => [
           b.id,
@@ -453,7 +476,7 @@ export function lvBye() {
 function lvBadge() {
   const b = $('#btn-scene');
   if (!b || !app.live) return;
-  const n = allBoards().reduce((s, x) => s + x.agents.filter((a) => lvOn(a.id, x)).length, 0);
+  const n = everyBoard().reduce((s, x) => s + x.agents.filter((a) => lvOn(a.id, x)).length, 0);
   b.className = 'tag-sim hk-tag' + (LV.down ? ' off' : n ? ' on' : '');
   show(b, Inline, [ic(LV.down ? 'unlink' : 'agent'), LV.down ? '连接中断' : n ? `${n} 个在线` : '无 agent 在线']);
   b.dataset.tip = LV.down ? '看板服务已断开' : '在线状态';
@@ -483,7 +506,7 @@ export function openLive() {
   closePop();
   closeSwitch();
   ui.help = 'live';
-  const on = allBoards()
+  const on = everyBoard()
     .flatMap((b) => b.agents.map((a) => ({ b, a, x: (LV.on[b.id] || {})[a.id] || {} })))
     .sort((p, q) => +!!q.x.on - +!!p.x.on || (q.x.at || 0) - (p.x.at || 0));
   show($('#help'), Online, {
@@ -515,8 +538,6 @@ export async function bootLive() {
     } catch (e) {
       $('#intro h1').textContent = '看板服务未启动';
       $('#intro .lead').textContent = '正在等待连接，也可在终端运行：' + app.live.run + ' open';
-      $('#intro .ges').hidden = true;
-      $('.intro-act').hidden = true;
       await new Promise((r) => setTimeout(r, 1500));
     }
   }
@@ -524,14 +545,7 @@ export async function bootLive() {
   LV.on = d.on || {};
   const me = d.me || {},
     mine = me.boards || {},
-    has = d.index.boards.length > 0,
-    ix = has
-      ? d.index
-      : {
-          projects: [{ id: 'ghost', name: '开始', color: '#6b6f78', boards: ['ghost'] }],
-          boards: [{ id: 'ghost', name: '开始', agents: [{ id: 'x', name: '助手', c: '#0f9d8a' }] }],
-          shelf: [],
-        };
+    ix = d.index;
   LV.first = {
     projects: ix.projects.map((p) => ({
       id: p.id,
@@ -548,6 +562,7 @@ export async function bootLive() {
     })),
     shelf: ix.shelf,
     active: me.active,
+    panels: me.panels,
     wchat: me.wchat || [],
     here: me.here || 0,
   };
@@ -556,29 +571,29 @@ export async function bootLive() {
 
 export function liveGo(old) {
   $('#intro').hidden = true;
-  const want = location.hash.slice(1),
-    t = old.here || 0,
+  const t = old.here || 0,
     gone = t ? Date.now() - t : 0;
   ui.hereAt = Date.now();
   start();
   lvKnow();
   lvListen();
   lvBadge();
-  addEventListener('hashchange', () => {
-    const b = app.boards[location.hash.slice(1)];
-    if (b && b !== board) switchTo(b, { fit: true });
-  });
-  if (app.boards[want]) switchTo(app.boards[want], { fit: true });
-  else if (allBoards().length < 2) switchTo(board, { fit: true });
-  else if (gone > 3 * HOUR) {
-    app.wallDirty = true;
-    app.wallAt = 0;
-    paintShelf();
-    openBrief(gone);
-  } else {
-    app.wallDirty = true;
-    app.wallAt = 0;
-    paintShelf();
+  initRoute(start);
+  if (!applyHashRoute(true)) {
+    if (board.emptyPanel) syncRoute(true);
+    else if (allBoards().length < 2) switchTo(board, { fit: true });
+    else if (gone > 3 * HOUR) {
+      app.wallDirty = true;
+      app.wallAt = 0;
+      paintShelf();
+      syncRoute(true);
+      openBrief(gone);
+    } else {
+      app.wallDirty = true;
+      app.wallAt = 0;
+      paintShelf();
+      syncRoute(true);
+    }
   }
 }
 

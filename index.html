@@ -10,13 +10,15 @@
 <div id="app">
   <header id="topbar">
     <div class="tb-left">
-      <button class="logo" id="btn-wall" title="全部看板"><svg class="ico" aria-hidden="true"><use href="#r-Widget-f"/></svg></button>
+      <button class="logo" id="btn-wall" title="全部看板" aria-label="全部看板"><svg class="ico" aria-hidden="true"><use href="#r-Widget-f"/></svg></button>
+      <button id="btn-panels" popovertarget="panels" aria-label="切换面板" aria-expanded="false" aria-controls="panels" aria-haspopup="dialog" data-tip="切换面板" data-why="新建、切换和管理面板">
+        <svg class="ico panel-icon" aria-hidden="true"><use href="#r-Layers"/></svg><span id="panel-name"></span><svg class="ico panel-chevron" aria-hidden="true"><use href="#r-ChevronDown"/></svg>
+      </button>
       <div id="btn-switch" role="button" tabindex="0" title="切换看板、搜索卡片 ⌘K"><span id="cr-in"></span><b id="cr-n" hidden></b><svg class="ico chev" aria-hidden="true"><use href="#r-ChevronDown"/></svg></div>
-      <span class="sim"><button class="tag-sim" id="btn-scene" title="模拟演示" data-why="内容与 agent 均为脚本模拟。点击可切换场景、调整速度"><svg class="ico" aria-hidden="true"><use href="#r-Clapperboard"/></svg>模拟演示</button><button id="btn-sim" title="停止演示"><svg class="ico med" aria-hidden="true"><use href="#r-Pause-f"/></svg></button></span>
+      <span class="sim"><button class="tag-sim" id="btn-scene" title="演示菜单" data-why="回放运行记录或切换模拟场景"><svg class="ico" aria-hidden="true"><use href="#r-Clapperboard"/></svg>演示菜单</button><button id="btn-sim" title="停止演示"><svg class="ico med" aria-hidden="true"><use href="#r-Pause-f"/></svg></button></span>
     </div>
     <div id="pills"></div>
     <div class="tb-right">
-      <button class="tbi talk" id="btn-chat" data-dr="chat" title="对话 /" data-why="就看板内容提问"><svg class="ico" aria-hidden="true"><use href="#r-Dialog"/></svg><span class="tx0">对话</span><b id="ch-n"></b></button>
       <button class="tbi" data-dr="cmts" title="评论"><svg class="ico" aria-hidden="true"><use href="#r-CommentDots"/></svg><span class="tx">评论</span><b id="cmt-n"></b></button>
       <button class="tbi" data-dr="agent" title="摘要"><svg class="ico" aria-hidden="true"><use href="#r-BookOpen"/></svg><span class="tx">摘要</span></button>
       <button class="tbi" data-dr="calls" title="记录"><svg class="ico" aria-hidden="true"><use href="#r-History"/></svg><span class="tx">记录</span></button>
@@ -24,6 +26,7 @@
       <button class="tbi" id="btn-help" title="帮助 ?"><svg class="ico" aria-hidden="true"><use href="#r-HelpSquare"/></svg></button>
       <button class="tbi" id="btn-theme" title="切换主题"></button>
     </div>
+    <button id="top-tab"><svg class="ico" aria-hidden="true"><use href="#r-PinTack"/></svg></button>
   </header>
 
   <aside id="inbox">
@@ -58,10 +61,12 @@
   </aside>
 
   <main id="viewport">
-    <div id="sheets"><button id="new-proj" title="新项目"><svg class="ico" aria-hidden="true"><use href="#r-Add"/></svg><svg class="ico" aria-hidden="true"><use href="#r-Folder"/></svg></button></div>
+    <canvas id="wall-canvas" aria-hidden="true"></canvas>
+    <div id="sheets"><button id="new-proj" hidden title="新项目"><svg class="ico" aria-hidden="true"><use href="#r-Add"/></svg><svg class="ico" aria-hidden="true"><use href="#r-Folder"/></svg></button></div>
     <div id="gauge" aria-hidden="true"></div>
     <div id="world"></div>
     <div id="mates"></div>
+    <button id="side-tab" aria-controls="inbox"><svg class="ico" aria-hidden="true"><use href="#r-ChevronLeft"/></svg></button>
     <div id="history-banner" hidden><span id="hb-text"></span><button class="btn" id="hb-back"><svg class="ico" aria-hidden="true"><use href="#r-ArrowRight"/></svg>现在</button></div>
     <div id="toasts"></div>
     <div id="palette">
@@ -93,7 +98,15 @@
     <div id="say" hidden></div>
     <div id="tip" hidden></div>
     <div id="away" hidden></div>
-    <button id="shelf" title="已归档的看板" data-why="不再显示，可随时恢复" hidden></button>
+    <section id="empty-panel" hidden>
+      <svg class="ico" aria-hidden="true"><use href="#r-Kanban"/></svg>
+      <h2>暂无看板</h2>
+      <div>
+        <button id="empty-new" class="btn on">新建看板</button>
+        <button id="empty-archives" class="btn">查看归档</button>
+      </div>
+    </section>
+    <button id="shelf" title="已归档的项目与看板" data-why="不再显示，可随时恢复" hidden></button>
     <button id="brf" hidden></button>
     <button id="bkto" title="返回看板 B" hidden></button>
     <div id="mkc" hidden></div>
@@ -119,6 +132,10 @@
     <div class="dr-pane" id="pane-calls"></div>
     <div class="dr-pane" id="pane-file"></div>
   </aside>
+
+  <button id="btn-chat" aria-label="对话" aria-controls="pane-chat" aria-keyshortcuts="/" aria-describedby="ch-n" title="对话 /" data-why="就看板内容提问">
+    <svg class="ico" aria-hidden="true"><use href="#r-Dialog"/></svg><b id="ch-n"></b>
+  </button>
 </div>
 
 <svg id="faces" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
@@ -127,21 +144,12 @@
 <div id="dragger" hidden></div>
 <div id="chto" hidden></div>
 <div id="help" hidden></div>
+<div id="panels" popover="auto" role="dialog" aria-labelledby="panels-heading"></div>
 
-<div id="intro">
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title">
   <div class="intro-card">
-    <h1>项目白板 <span class="tag-sim">模拟演示</span></h1>
-    <p class="lead">每个项目对应一个白板。agent 在其中更新进度、提交结果、提出问题，你可以在此决策、编辑和提问。再次打开时，将显示期间的更新与建议优先处理的事项。</p>
-    <div class="ges">
-      <div><svg class="ico" aria-hidden="true"><use href="#r-Widget"/></svg><b>左上角</b><span>切换看板</span></div>
-      <div><svg class="ico" aria-hidden="true"><use href="#r-SearchZoomOut"/></svg><b>缩小</b><span>查看全部看板</span></div>
-      <div><svg class="ico" aria-hidden="true"><use href="#r-Cursor"/></svg><b>双击</b><span>放大，再次双击返回</span></div>
-      <div><svg class="ico" aria-hidden="true"><use href="#r-Dialog"/></svg><b>按 /</b><span>打开对话</span></div>
-      <div><svg class="ico" aria-hidden="true"><use href="#r-Hand"/></svg><b>拖动</b><span>转交任务，便签随意摆放</span></div>
-      <div><svg class="ico" aria-hidden="true"><use href="#r-Mouse"/></svg><b>右键</b><span>新建便签、更多操作</span></div>
-    </div>
-    <p class="intro-new" id="intro-new" hidden><svg class="ico" aria-hidden="true"><use href="#r-Restart"/></svg><span><b>示例内容已更新</b>载入后，此前在示例看板中的操作将清除，自建看板会保留。</span></p>
-    <div class="intro-act"><button class="btn" id="intro-resume" hidden><svg class="ico" aria-hidden="true"><use href="#r-History"/></svg>继续上次</button><button class="btn on" id="intro-go"><svg class="ico med" aria-hidden="true"><use href="#r-Play-f"/></svg>开始</button><button class="btn" id="intro-back"><svg class="ico" aria-hidden="true"><use href="#r-History"/></svg>十天后的更新</button><button class="btn" id="intro-real"><svg class="ico" aria-hidden="true"><use href="#r-Users"/></svg>真实记录</button></div>
+    <h1 id="intro-title">项目白板</h1>
+    <p class="lead">正在载入看板…</p>
   </div>
 </div>
 <!-- icons -->

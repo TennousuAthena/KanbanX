@@ -12,14 +12,16 @@ import {
   removeCard,
   resumeTask,
   retryTask,
+  userEdit,
   userLink,
   userUnlink,
 } from '../../core/actions.ts';
 import { callDue, callsOf, callWhen, endCall } from '../../core/calls.ts';
 import { what } from '../../core/cards.ts';
-import { app, board, nameOf } from '../../core/context.ts';
+import { allBoards, app, board, nameOf } from '../../core/context.ts';
 import { rep } from '../../core/folds.ts';
 import { causeOf, fruitOf, openTask, relLine } from '../../core/graph.ts';
+import { CARD_ICONS, glanceOf } from '../../core/icons.ts';
 import { kindInfo } from '../../core/labels.ts';
 import { agentOf } from '../../core/lookup.ts';
 import { notePics } from '../../core/notes.ts';
@@ -45,6 +47,7 @@ import { avatar, type AvatarView } from '../ui/views.ts';
 import { seeThen } from '../views/check.ts';
 import { sendMenu } from '../wall/manage.ts';
 import { callMenu } from './calls.ts';
+import { pickIcon } from './icon.ts';
 import { openPop } from './pop.ts';
 import { openRel } from './rel.ts';
 import { openThread } from './thread.ts';
@@ -79,6 +82,17 @@ export function openMenu(anchor, items: MenuItem[], key: string, more: Pick<Menu
   return openPop({ key: 'm:' + key, cls: 'menu', side: anchor.card ? 'side' : 'below', anchor, items, C: Menu, m });
 }
 
+/* 卡片缩到很小时显示的图标。自己选过的，agent 不再改 */
+function iconMenu(id, anchor) {
+  const c = board.state.cards[id];
+  pickIcon(
+    anchor,
+    glanceOf(c, kindInfo(c)[0]).ic,
+    (n) => userEdit(id, { icon: n, iconMine: true }, '更换图标'),
+    CARD_ICONS.map((x) => x[1]),
+  );
+}
+
 export function cardMenu(id, anchor) {
   const c = board.state.cards[id],
     a = agentOf(c),
@@ -104,6 +118,7 @@ export function cardMenu(id, anchor) {
     { i: 'comment', t: '评论', k: 'C', f: () => openThread({ card: id }) },
     { i: 'rel', t: '关联', k: 'L', f: () => openRel(id) },
     { i: 'rel', t: '上下游', k: 'R', f: () => openLens('tale', { id }) },
+    { i: 'look2', t: '更换图标…', d: '用于全部看板', f: () => iconMenu(id, anchor) },
     { s: 1 },
   );
   if (c.parked) it.push({ i: 'undo', t: '恢复', f: () => parkTask(id, false) });
@@ -157,8 +172,7 @@ export function cardMenu(id, anchor) {
       { i: 'decision', t: '转为决策', f: () => convertNote(id, 'decision') },
       { i: 'constraint', t: '转为约束', f: () => convertNote(id, 'constraint') },
     );
-  if (k !== 'question' && Object.keys(app.boards).length > 1)
-    it.push({ i: 'send', t: '移动到…', f: () => sendMenu(id, anchor) });
+  if (k !== 'question' && allBoards().length > 1) it.push({ i: 'send', t: '移动到…', f: () => sendMenu(id, anchor) });
   if (!['question', 'result', 'goal', 'note'].includes(k))
     it.push({ i: 'copy', t: '复制', k: '⌘D', f: () => copyCard(id) });
   it.push(

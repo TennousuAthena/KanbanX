@@ -5,9 +5,7 @@
   "mcpServers": {
     "board": {
       "command": "node",
-      "args": [
-        "${CLAUDE_PLUGIN_ROOT}/server/board.mjs"
-      ]
+      "args": ["${CLAUDE_PLUGIN_ROOT}/server/board.mjs"]
     }
   },
   "hooks": {

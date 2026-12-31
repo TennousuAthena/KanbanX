@@ -4,7 +4,6 @@
   overflow: hidden;
   cursor: grab;
   touch-action: none;
-  background-image: radial-gradient(circle, var(--dot) 1.1px, transparent 1.3px);
   user-select: none;
   -webkit-user-select: none;
   container: vp/inline-size;
@@ -12,10 +11,20 @@
 #viewport.panning {
   cursor: grabbing;
 }
+#viewport:has(+ #drawer.open) {
+  --chat-clearance: 14px;
+}
+#wall-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
 #world {
   position: absolute;
   left: 0;
   top: 0;
+  z-index: 1;
   transform-origin: 0 0;
   will-change: transform;
 }
@@ -39,6 +48,7 @@
   border: 1px solid var(--frame-line);
   background: var(--frame);
   border-radius: 20px;
+  contain: layout style;
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
@@ -70,6 +80,18 @@
 }
 #world .zm .card .title {
   font-size: max(15px, calc(11px / var(--z)));
+}
+#world .zm .card.snug .title {
+  font-size: calc(9px / var(--z));
+}
+#world .zm .card.snug :is(.donel, .look, .wr, .tl-h, .field.long .v) {
+  font-size: calc(8px / var(--z));
+}
+#world .zm .card.tight .donel span {
+  -webkit-line-clamp: 1;
+}
+#world .zm .card.tight1 .donel {
+  display: none;
 }
 .zf .frame-t {
   font-size: calc(12.5px / var(--z));
@@ -131,6 +153,11 @@
 #zoombar button:hover {
   background: var(--hover);
 }
+@media (max-width: 340px) {
+  #zoombar {
+    gap: 0;
+  }
+}
 #zoom-val {
   min-width: 52px !important;
   font-variant-numeric: tabular-nums;
@@ -138,7 +165,7 @@
 }
 #minimap {
   position: absolute;
-  right: 14px;
+  right: var(--chat-clearance);
   bottom: 14px;
   width: 220px;
   height: 136px;
@@ -405,7 +432,7 @@
 }
 #timeline {
   left: 272px;
-  right: 248px;
+  right: calc(var(--chat-clearance) + 220px + 14px);
   transform: none;
   width: auto;
   min-width: 0;
@@ -420,7 +447,7 @@
 }
 @media (max-width: 1100px) {
   #timeline {
-    right: 14px;
+    right: var(--chat-clearance);
   }
 }
 @media (max-width: 760px) {
@@ -430,7 +457,6 @@
   }
   #timeline {
     left: 14px;
-    right: 14px;
     bottom: 60px;
     max-width: none;
   }
@@ -449,21 +475,6 @@
 }
 .tile.plus:hover {
   background: var(--card);
-}
-.zw .frame {
-  border-width: calc(2.6px * var(--k));
-  border-radius: calc(22px * var(--k));
-}
-.zw :is(.tile, .edges, .frame-s, .frame-tools) {
-  display: none;
-}
-.zw .frame-t {
-  font-size: calc(26px * var(--k));
-  font-weight: 600;
-  color: var(--ink2);
-}
-.tiny .zw :is(.frame-hd, .now > .far-title) {
-  display: none !important;
 }
 .wall :is(.tile, .edges) {
   display: none;
@@ -618,15 +629,12 @@
 .zf .frame-hd .av.bot {
   --s: calc(20px / var(--z));
 }
-.zw .frame-hd .av.bot {
-  --s: calc(33px * var(--k));
-}
 .frame-n {
   font-size: 13px;
   color: var(--ink3);
   font-weight: 400;
 }
-:is(.zm, .zf, .zw) .frame-n {
+:is(.zm, .zf) .frame-n {
   display: none !important;
 }
 #gauge {
@@ -901,49 +909,16 @@
   line-height: 1.1;
   color: var(--ink2);
 }
+#world .zf .sk.row .sk-t {
+  font-size: calc(9.5px / var(--z));
+  line-height: 1.1;
+}
 .zf .sk.row {
   min-height: 44px;
 }
 .zf .gr {
   border-color: transparent;
   background: var(--done-bg);
-}
-.zw .fd > button {
-  border: 0;
-  border-radius: calc(11px * var(--k));
-  background: color-mix(in srgb, var(--done) 26%, var(--card));
-  box-shadow: calc(7px * var(--k)) calc(7px * var(--k)) 0 calc(-1px * var(--k))
-    color-mix(in srgb, var(--done) 13%, var(--card));
-}
-.zw .sk {
-  min-height: var(--nh, 100px);
-  display: grid;
-  place-content: center;
-  padding: 0;
-}
-.zw .sk > span:not(.sk-h),
-.zw .sk .ico {
-  display: none !important;
-}
-.zw .sk .sk-h b {
-  font-size: calc(30px * var(--k));
-  line-height: 1;
-  font-weight: 600;
-  color: var(--ink2);
-}
-.tiny .zw .sk .sk-h b {
-  font-size: calc(46px * var(--k));
-}
-.zw .sk.row,
-.zw .gr,
-.zw .br i {
-  display: none;
-}
-.zw .band {
-  display: none;
-}
-.dots .zw .sk .sk-h {
-  display: none;
 }
 .elabel rect {
   fill: var(--card);
@@ -980,13 +955,6 @@
   margin-left: -8px;
   border-radius: 9px;
   background: color-mix(in srgb, var(--card) 55%, var(--panel));
-}
-.zw .frame-hd {
-  top: calc(-2.6px * var(--k));
-  left: calc(24px - 2.6px * var(--k));
-  height: 62px;
-  gap: calc(9px * var(--k));
-  background: none;
 }
 .tile .kl {
   font-weight: 500;
@@ -1045,7 +1013,7 @@
     display: none;
   }
   #timeline {
-    right: 14px;
+    right: var(--chat-clearance);
   }
 }
 @container vp (max-width:560px) {
@@ -1055,13 +1023,17 @@
 }
 #world .zf .card:not(.editing) > .far-sub {
   display: -webkit-box !important;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: var(--fl, none);
   -webkit-box-orient: vertical;
   overflow: hidden;
-  margin: calc(4px / var(--z)) 0 0;
-  font-size: calc(9.5px / var(--z));
+  margin: calc(3px / var(--z)) 0 0;
+  font-size: calc(10px / var(--z));
   line-height: 1.35;
   color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.far-sub p {
+  margin: 0;
 }
 #world .zf .card:not(.editing) > .far-n {
   display: inline-block !important;
@@ -1075,7 +1047,7 @@
   line-height: 1.4;
   white-space: nowrap;
 }
-#world .zf .card.tight > .far-sub,
+#world .zf .card.bare > .far-sub,
 #world .zm .card.tight .field.long.detail {
   display: none !important;
 }
@@ -1320,7 +1292,7 @@
   pointer-events: none !important;
 }
 .hosted #minimap {
-  bottom: 70px;
+  bottom: calc(14px + var(--host-bar));
 }
 @container vp (max-width:960px) {
   .hosted #timeline {
@@ -1329,7 +1301,7 @@
 }
 @media (max-width: 760px) {
   .hosted #timeline {
-    right: 14px;
+    right: var(--chat-clearance);
   }
 }
 @container vp (min-width:900px) {
@@ -1365,9 +1337,6 @@
 }
 #world .zf .card.k-note:not(.editing) {
   padding: 0;
-  background: none;
-}
-#world .zw .card.k-note {
   background: none;
 }
 .moving {

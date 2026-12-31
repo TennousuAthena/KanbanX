@@ -13,9 +13,15 @@
   let { m }: { m: CardView } = $props();
 </script>
 
-<!-- 缩小以后看到的：大字标题、一句话、一个大图标 -->
-<div class="far-title"><Icon k={m.ic} />{m.far.t}</div>
-{#if m.far.lead}<p class="far-sub">{m.far.lead}</p>{/if}{#if m.far.out}<span class="far-n">阻塞 {m.far.out}</span>{/if}
+<!-- 缩小以后看到的：大字标题（放不下全文时用简称）、排得下的正文、一个大图标 -->
+<div class="far-title">
+  <Icon k={m.ic} /><span class="ft-l">{m.far.t}</span>{#if m.far.s}<span class="ft-s">{m.far.s}</span>{/if}
+</div>
+{#if m.far.lines.length}<div class="far-sub">
+    {#each m.far.lines as x}<p>
+        {#if x.ic}<Icon k={x.ic} />{/if}{x.t}
+      </p>{/each}
+  </div>{/if}{#if m.far.out}<span class="far-n">阻塞 {m.far.out}</span>{/if}
 <div class="far-ic"><Icon k={m.ic} solid={m.ic !== 'plan' && m.ic !== 'activity'} /></div>
 <Bar m={m.bar} id={m.id} />
 <div class="card-hd">

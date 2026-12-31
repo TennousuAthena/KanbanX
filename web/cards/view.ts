@@ -607,20 +607,74 @@ export function keyed(L: Block[]): KeyedBlock[] {
 }
 
 /* ---------- 卡片的头尾 ---------- */
-/* 离得远时小字看不清：字多的卡在标题下面留第一句 */
-function farLead(c) {
-  const t =
-      c.kind === 'question'
-        ? c.context
-        : c.kind === 'result'
-          ? c.look
-          : c.kind === 'activity'
-            ? c.status === 'done'
-              ? c.doneLine
-              : ''
-            : c.why || c.sub || (c.kind === 'goal' ? c.body : ''),
-    p = mdPlain(t || '');
-  return p.length > 44 ? shortT(firstSay(p)[0], 42) : '';
+/* 缩小以后卡片还是原来那么高，标题下面空着的地方就把卡里的字按原来的次序排进去，放得下多少由 canvas/cards.ts 量。
+   按钮、提示和等了多久不写 */
+export type FarLine = { t: string; ic?: string };
+const STEP_IC = { done: 'check', run: 'play', fail: 'x' };
+const stepLine = (s: StepView): FarLine => ({ t: s.t, ic: STEP_IC[s.s] || 'plan' });
+function farOf(c, m: Block): FarLine[] {
+  switch (m.k) {
+    case 'sub':
+    case 'field':
+      return [{ t: c[m.f] }];
+    case 'mind':
+      return [{ t: c.mind, ic: 'mind' }];
+    case 'look':
+      return [{ t: c.look }];
+    case 'checked':
+      return [{ t: c.checked, ic: 'check2' }];
+    case 'doubt':
+      return [{ t: c.doubt, ic: 'doubt' }];
+    case 'names':
+      return [{ t: `${m.label}：${m.list.join('、')}` }];
+    case 'crits':
+      return critsOf(c).map((t, i) => ({ t, ic: (m.list[i] && m.list[i].ic) || 'plan' }));
+    case 'opts':
+      return m.list.map((o) => ({ t: o.t, ic: o.rec ? 'star' : 'plan' }));
+    case 'need':
+      return m.items.map((x) => ({ t: x.t, ic: x.ok ? 'check' : 'plan' }));
+    case 'metrics':
+      return m.list.map((x) => ({ t: `${x.k} ${x.v}${x.d ? `（${x.d}）` : ''}` }));
+    case 'steps':
+    case 'steplist':
+      return m.list.map(stepLine);
+    case 'phases':
+      return m.list.map((p) => ({ t: `${p.t} ${p.done}/${p.n}`, ic: STEP_IC[p.st] || 'plan' }));
+    case 'progress':
+      return [{ t: `已完成 ${m.pct}%` }];
+    case 'fail':
+      return [{ t: m.t }, { t: m.code }];
+    case 'status':
+      return m.alt ? [] : [{ t: m.t }];
+    case 'done':
+    case 'quiet':
+    case 'metric':
+    case 'out':
+    case 'ext':
+    case 'own':
+    case 'resolved':
+      return [{ t: m.t }];
+    case 'meta':
+      return m.t ? [{ t: m.t, ic: m.ic }] : [];
+    case 'files':
+      return m.list.map((f) => ({ t: f.name, ic: 'file' }));
+  }
+  return [];
+}
+const FAR_MAX = 420; // 最高的卡在远景里也就放得下这么多字
+function far(c, blocks: Block[], out: number) {
+  const t = mdPlain(c.title || c.text || ''),
+    s = c.short && c.short !== t && !/…$/.test(c.short) ? c.short : '',
+    lines: FarLine[] = [];
+  let left = FAR_MAX;
+  for (const m of blocks)
+    for (const x of farOf(c, m)) {
+      const p = mdPlain(x.t || '');
+      if (!p || left <= 0) continue;
+      lines.push({ t: shortT(p, left), ic: x.ic });
+      left -= p.length;
+    }
+  return { t, s, lines, out };
 }
 
 /* 你离开以后变过的：写明上次看到的是什么样。还有：到时候要叫你的 */
@@ -780,7 +834,8 @@ export function cardView(c) {
     on = live(),
     owner = c.owner || c.by,
     task = isTask(c),
-    src = graphOf(board.view).by[c.id];
+    src = graphOf(board.view).by[c.id],
+    blocks = body(c, on, off);
   const ok =
     c.kind === 'assumption' && c.status === 'confirmed'
       ? '已确认'
@@ -792,7 +847,7 @@ export function cardView(c) {
     ic: ic as string,
     label: label as string,
     ok,
-    far: { t: c.short || c.title || c.text, lead: farLead(c), out: src ? src.out.length : 0 },
+    far: far(c, blocks, src ? src.out.length : 0),
     bar: bar(c),
     who: avatar(task ? agentOf(c) || owner : owner, true),
     rev:
@@ -805,7 +860,7 @@ export function cardView(c) {
     at: fmtShort(c.at) as string,
     atFull: fmtWhen(c.at) as string,
     kept: kept(c),
-    body: keyed(body(c, on, off)),
+    body: keyed(blocks),
     impact: impact(c),
     tells: tells(c),
     waits: waits(c),

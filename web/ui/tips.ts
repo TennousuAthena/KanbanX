@@ -22,7 +22,7 @@ function tipShow() {
   const el = HT.el,
     box = $('#ht');
   if (!el || !el.isConnected) return;
-  const [, t, k] = el.dataset.tip.match(/^(.*?)(?:\s+([⌘⇧⌥⌫↵←→]+[\w+−]?|[A-Z]|Esc|\?))?$/);
+  const [, t, k] = el.dataset.tip.match(/^(.*?)(?:\s+([⌘⇧⌥⌫↵←→]+[\w+−]?|[A-Z?/]|Esc))?$/);
   const why = el.dataset.why || whyOf(t) || TERM[t] || '';
   show(box, Tip, { t, k: k || '', why: why !== t ? why : '' });
   box.hidden = false;

@@ -37,8 +37,14 @@
       {#if b.path}<code>{b.path}</code>{/if}
     </div>{:else if b.k === 'md'}<div class="md" {@attach html(b.v)}></div>{:else if b.k === 'svg'}<div class="rd-svg">
       {@html b.v}
-    </div>{:else if b.k === 'html'}<iframe class="rd-if" sandbox="allow-scripts" srcdoc={b.v} title={m.f}
-    ></iframe>{:else if b.k === 'table'}<div class="md">
+    </div>{:else if b.k === 'html'}
+    {#if b.archived}
+      <p class="rd-preview">静态预览，未连接报名服务。</p>
+      <iframe class="rd-if" sandbox="" srcdoc={b.v} title={m.f}></iframe>
+    {:else}
+      <iframe class="rd-if" sandbox="allow-scripts" srcdoc={b.v} title={m.f}></iframe>
+    {/if}
+  {:else if b.k === 'table'}<div class="md">
       <div class="mt-w">
         <table>
           <thead>

@@ -1,17 +1,20 @@
 import { shapesFor } from './looks.ts';
 import type { Board, Project } from './types.ts';
+import { initialPanels, MAIN_PANEL, type Panels } from './panels.ts';
 
 /* =========================================================
    正在操作的看板，和整个应用只有一份的状态。
    同一时间只对着一块看板（board），别的在后台照常干活；换看板就是换指针，不搬数据
    ========================================================= */
 interface App {
+  panels: Panels;
   boards: Record<string, Board>;
   projects: Project[];
   shelf: Record<string, any>;
   [k: string]: any;
 }
 export const app: App = {
+  panels: initialPanels(),
   live: null, // 由看板服务打开时才有：内容是真的 agent 放上来的，不再模拟。页面启动时填上
   inBack: 0, // 大于 0 表示正在替后台看板干活
   mode: 'board', // wall 看全部，board 在看板里
@@ -130,7 +133,6 @@ export const nowView = () => (live() ? Date.now() : board.log[board.histAt].t);
 /* ---------- 每个看板一整套状态：同一时间只对着一块，换看板就是换指针 ---------- */
 export function bind(b: Board) {
   board = b;
-  app.readVer++;
 }
 
 /* 临时换到某个看板里做一件事，做完换回来 */
@@ -155,14 +157,56 @@ export const later = (fn: () => void, ms: number) => {
   }, ms);
 };
 
-export const projOf = (b): Project => app.projects.find((p) => p.boards.includes(b.id));
+const PROJ_CACHE = new WeakMap<Board, { p: Project; i: number }>();
 
-export const allBoards = (): Board[] => app.projects.flatMap((p) => p.boards.map((id) => app.boards[id]));
+export const projOf = (b): Project => {
+  const c = PROJ_CACHE.get(b);
+  if (c && c.p.boards[c.i] === b.id) return c.p;
+  for (const p of app.projects) {
+    const i = p.boards.indexOf(b.id);
+    if (i >= 0) {
+      PROJ_CACHE.set(b, { p, i });
+      return p;
+    }
+  }
+  return undefined as any;
+};
+
+/* 后台和存盘保留所有项目。墙面、检索、待处理和对话只汇总当前面板。 */
+export const currentPanel = () => app.panels.list.find((p) => p.id === app.panels.current)!;
+export const projectPanel = (id: string) => app.panels.owners[id] || MAIN_PANEL;
+export const panelOf = (b: Board): string => b.emptyPanel || projectPanel(projOf(b)?.id ?? app.shelf[b.id]?.p);
+export const panelArchived = (id: string) => !!app.panels.list.find((p) => p.id === id)?.archivedAt;
+export const projectArchived = (id: string) => !!app.panels.archivedProjects?.[id];
+export const boardArchived = (b: Board) =>
+  !!app.shelf[b.id] || projectArchived(projOf(b)?.id) || panelArchived(panelOf(b));
+export const ownedProjects = (id = app.panels.current) => app.projects.filter((p) => projectPanel(p.id) === id);
+export const panelProjects = (id = app.panels.current) =>
+  panelArchived(id) ? [] : ownedProjects(id).filter((p) => !projectArchived(p.id));
+export const archivedProjects = () => ownedProjects().filter((p) => projectArchived(p.id));
+
+const boardsIn = (projects: Project[]): Board[] => {
+  const out: Board[] = [];
+  for (const p of projects)
+    for (let i = 0; i < p.boards.length; i++) {
+      const b = app.boards[p.boards[i]];
+      if (b) out.push(b);
+    }
+  return out;
+};
+
+export const allBoards = (id = app.panels.current) => boardsIn(panelProjects(id));
+export const everyBoard = () => boardsIn(app.projects);
+export const storedBoards = () => [...everyBoard(), ...Object.values(app.shelf).map((x) => x.b)];
 
 export function watchWall() {
   LISTENERS.push(() => {
     app.wallDirty = true;
+    board.wallDirty = true;
+    board.hdDirty = true;
   });
 }
 
-export const shelved = () => Object.values(app.shelf).map((x) => x.b);
+export const panelShelf = () =>
+  Object.values(app.shelf).filter((x) => projectPanel(x.p) === app.panels.current && !projectArchived(x.p));
+export const shelved = () => panelShelf().map((x) => x.b);

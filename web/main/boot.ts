@@ -1,44 +1,64 @@
-import Inline from '../ui/Inline.svelte';
-import { allBoards, app, bind, board, inBoard, LISTENERS, unbind } from '../../core/context.ts';
+import Intro from './Intro.svelte';
+import {
+  allBoards,
+  app,
+  bind,
+  board,
+  boardArchived,
+  currentPanel,
+  everyBoard,
+  inBoard,
+  LISTENERS,
+  panelOf,
+  projOf,
+  storedBoards,
+  unbind,
+} from '../../core/context.ts';
 import { icon } from '../../core/icons.ts';
+import { initialPanels } from '../../core/panels.ts';
 import { project } from '../../core/log.ts';
 import { makeBoard } from '../../core/make.ts';
 import { cloneState } from '../../core/state.ts';
 import { DAY, HOUR } from '../../core/time.ts';
-import { openScene, SCENES, setSpeed } from '../../demo/scenes.ts';
-import { seedAll } from '../../demo/seed.ts';
-import { undoUI, WREDO, WUNDO } from '../actions/undo.ts';
-import { CAM, camForBox, fitCam } from '../canvas/camera.ts';
+import { introView } from '../../demo/background.ts';
+import { collaborationKey, reportKey, runId, seedRuns } from '../../demo/runs.ts';
+import { openScene, setSpeed } from '../../demo/scenes.ts';
+import { seedExamples } from '../../demo/seed.ts';
+import { undoUI } from '../actions/undo.ts';
+import { CAM } from '../canvas/camera.ts';
 import { renderChat, waitLate } from '../chat/chat.ts';
 import { $ } from '../dom.ts';
+import { openFile } from '../drawer/file.ts';
 import { openLens } from '../lens/lens.ts';
 import { bootLive, liveGo, LV, lvBye, lvSave } from '../live/live.ts';
 import { mediaSweep } from '../notes/store.ts';
+import { enterPanel, panelTarget } from '../panels/navigation.ts';
 import { closePop } from '../popover/pop.ts';
+import { isRan, runOf, samples } from '../samples.ts';
 import { renderPanel } from '../sidebar/sidebar.ts';
 import { ui } from '../state.ts';
 import { get, HOSTED, LS, openBank, pushOut, pushSoon, put, savedKeys, unsave } from '../store/store.ts';
 import { HELD } from '../ui/quiet.ts';
 import { clear, drop, show } from '../ui/show.svelte.ts';
-import { ic } from '../ui/views.ts';
 import { markHere } from '../views/away.ts';
 import { openBrief } from '../views/brief.ts';
 import { applyCam, camFromU, paintCam } from '../wall/camera.ts';
 import { renderCrumb } from '../wall/crumb.ts';
-import { renderBoard, settle } from '../wall/make.ts';
+import { ensureMounted, layoutBoardLite, renderBoard, settle, unmountBoard } from '../wall/make.ts';
 import { paintShelf } from '../wall/manage.ts';
 import { paintSheets } from '../wall/paint.ts';
 import { activate, setMode, switchTo } from '../wall/switch.ts';
 import { stepTiles, U, wallCam, wallLayout } from '../wall/wall.ts';
 import { bindUI } from './bind.ts';
 import { frame, renderAll } from './loop.ts';
+import { applyHashRoute, hasInitialRouteHash, initRoute, syncRoute } from './route.ts';
 import { setTheme } from './theme.ts';
 
 /* =========================================================
    第 10 部分：自动保存，以及启动
    ========================================================= */
 /* 每个看板单独存一份，只存改过的；刷新页面，你的改动还在 */
-const DEMO_NOW = 15; // 示例内容改过就加一：存档里的示例比它旧，开场会提示换新的
+const DEMO_NOW = 16; // 示例内容改过就加一：存档里的示例比它旧，开场会提示换新的
 
 let DEMO_AT = 0;
 
@@ -48,38 +68,40 @@ const OLD_KEY = 'agent-board/2';
 
 export const DIRTY = new Set<string>();
 
+const boardData = (b) => ({ log: b.log, read: b.read, chat: b.chat });
+
 export function saveBoard(b) {
-  if (app.started && !app.live)
-    put(
-      KEY + ':' + b.id,
-      b === board ? { log: board.log, read: board.read, chat: b.chat } : { log: b.log, read: b.read, chat: b.chat },
-    );
+  if (app.started && !app.live && !b.emptyPanel) put(KEY + ':' + b.id, boardData(b));
+}
+
+function boardIndex(boards = storedBoards()) {
+  return {
+    demo: DEMO_AT,
+    mode: app.mode,
+    projects: app.projects,
+    active: board.emptyPanel ? '' : board.id,
+    here: ui.hereAt,
+    panels: app.panels,
+    shelf: Object.values(app.shelf).map((x) => [x.b.id, x.p, x.i, x.t]),
+    boards: boards.map((b) => ({
+      id: b.id,
+      name: b.name,
+      icon: b.icon,
+      agents: b.agents,
+      story: b.story,
+      cam: b.cam,
+      open: b.open,
+      shut: b.shut,
+      seen: b.seen,
+      mark: b.mark,
+      ckq: b.ckq,
+    })),
+  };
 }
 
 export function saveIndex() {
   if (app.live) return lvSave();
-  if (app.started)
-    put(KEY, {
-      demo: DEMO_AT,
-      projects: app.projects,
-      active: board.id,
-      here: ui.hereAt,
-      wchat: ui.wallChat,
-      shelf: Object.values(app.shelf).map((x) => [x.b.id, x.p, x.i, x.t]),
-      boards: [...allBoards(), ...Object.values(app.shelf).map((x) => x.b)].map((b) => ({
-        id: b.id,
-        name: b.name,
-        icon: b.icon,
-        agents: b.agents,
-        story: b.story,
-        cam: b.cam,
-        open: b.open,
-        shut: b.shut,
-        seen: b.seen,
-        mark: b.mark,
-        ckq: b.ckq,
-      })),
-    });
+  if (app.started) put(KEY, boardIndex());
 }
 
 function saveAll() {
@@ -124,21 +146,17 @@ export function watchSaves() {
     });
 }
 
-function clearSaved() {
-  savedKeys()
-    .filter((k) => k.startsWith(KEY))
-    .forEach(unsave);
-}
+const exampleId = (id: string) => /^(b[1-6]|x_.+)$/.test(id);
 
 /* 上次的看板；没有的话，看看有没有第二版只有一个看板时存下的改动 */
 function loadSaved() {
   if (app.live) return LV.first;
   const d = get(KEY);
-  if (d && Array.isArray(d.projects) && d.boards && d.boards.length) {
+  if (d && Array.isArray(d.projects) && Array.isArray(d.boards)) {
     // 有一块读坏了，别的照样留着
     const L = d.boards.map((b) => [b, get(KEY + ':' + b.id)]).filter(([, l]) => l && Array.isArray(l.log)),
       ok = new Set(L.map(([b]) => b.id));
-    if (L.length)
+    if (L.length || (!d.boards.length && d.panels?.list?.length))
       return {
         ...d,
         projects: d.projects.map((p) => ({ ...p, boards: p.boards.filter((id) => ok.has(id)) })),
@@ -153,8 +171,8 @@ function loadSaved() {
 function build(d) {
   for (const id in app.boards) {
     const b = app.boards[id];
-    drop(b.dom.el);
-    drop(b.dom.sheet);
+    unmountBoard(b);
+    drop(b.dom.hd);
   }
   clear($('#mates'));
   app.boards = {};
@@ -163,25 +181,27 @@ function build(d) {
   HELD.length = 0;
   app.projects = [];
   unbind();
-  WUNDO.length = WREDO.length = 0;
-  DEMO_AT = d && d.projects ? d.demo || 0 : DEMO_NOW;
-  ui.wallChat = (d && d.wchat) || [];
+  DEMO_AT = d?.projects || d?.old ? d.demo || 0 : DEMO_NOW;
+
   if (d && d.projects) {
     app.projects = d.projects;
     d.boards.forEach((b, i) => makeBoard({ ...b, ...(d.logs[i] || {}) }));
   } else {
-    seedAll();
+    if (d?.old)
+      seedExamples(); // 单看板旧存档使用原有的工作线和角色
+    else seedRuns();
     ((d && d.mine) || []).forEach((m) => {
       let p = app.projects.find((x) => x.id === m.p.id);
       if (!p) app.projects.push((p = { ...m.p, boards: [] }));
       makeBoard({ ...m.b, ...m.l });
-      p.boards.push(m.b.id);
+      if (!d.shelf?.some(([id]) => id === m.b.id)) p.boards.push(m.b.id);
     });
     if (d && d.old) {
       const b = app.boards.b1;
       inBoard(b, () => {
         board.log = d.old.log;
         board.read = d.old.read || {};
+        app.readVer++;
         board.state = board.view = cloneState(project(board.log.length - 1));
         board.needSync = true;
       });
@@ -190,25 +210,22 @@ function build(d) {
   for (const [id, p, i, t] of (d && d.shelf) || []) {
     const b = app.boards[id];
     if (!b) continue;
-    b.dom.el.remove();
-    b.dom.sheet.remove();
+    unmountBoard(b);
+    b.dom.hd.remove();
     delete app.boards[id];
     app.shelf[id] = { b, p, i, t };
   } // 收起来的：读进来，但不摆上墙
-  const first = app.boards[d && d.active] || allBoards()[0];
+  app.panels = initialPanels(d?.panels, app.projects, d?.wchat);
+  // 本机尚未接入项目时，主面板仍可独立打开。占位看板不写入服务。
+  if (app.live && !app.projects.length && !storedBoards().length) {
+    app.projects.unshift({ id: 'ghost', name: '开始', color: '#6b6f78', boards: ['ghost'] });
+    makeBoard({ id: 'ghost', name: '开始', agents: [{ id: 'x', name: '助手', c: '#0f9d8a' }] });
+  }
+  const first = panelTarget(app.panels.current, app.boards[d?.active]);
   bind(first);
-  for (const el of [board.dom.el, board.dom.sheet]) el.classList.add('on');
-  // 懒渲染：启动时只同步渲染并测量当前看板，其余看板在墙面/切换时按需绘制
-  inBoard(first, () => {
-    renderBoard();
-    settle();
-  });
-  for (const b of allBoards())
-    if (b !== first) {
-      b.needSync = true;
-      b.shown = false;
-      b.dom.el.style.display = 'none';
-    }
+  first.dom.el.classList.add('on');
+  // 启动默认处于墙面视图：所有看板全部走纯 JS 布局，零 DOM 卡片挂载
+  for (const b of everyBoard()) layoutBoardLite(b);
   ui.viewRect = null;
   wallLayout();
   for (const b of allBoards()) {
@@ -221,63 +238,78 @@ function build(d) {
   paintCam();
   app.wallDirty = true;
   app.wallAt = 0;
+  ui.wallCanvasDirty = true;
   undoUI();
   renderPanel();
   renderCrumb();
   paintSheets();
+  paintShelf();
 }
 
-/* 从墙上推近到第一个看板正在做的地方：问题马上会冒出来 */
+/* 开场的各个入口共用这一段，恢复保存和交互。 */
 export const start = () => {
   app.started = true;
   $('#intro').hidden = true;
-  for (const L of [ui.wallChat, ...allBoards().map((b) => b.chat)])
+  $('#app').inert = false;
+  for (const L of [...app.panels.list.map((p) => p.chat), ...everyBoard().map((b) => b.chat)])
     for (const m of L)
       if (m.a && m.st !== 'done') {
         m.st = 'done';
         delete m._t;
         if (m.a.text === '') m.a.text = '*回答未完成，请重新提问。*';
       }
-  for (const b of allBoards())
+  for (const b of everyBoard())
     inBoard(b, () =>
       b.chat
         .filter((m) => m.a && m.a.wait && !m.a.got)
         .slice(-3)
         .forEach(waitLate),
     );
-  for (const b of allBoards()) DIRTY.add(b.id);
+  for (const b of everyBoard()) DIRTY.add(b.id);
 }; // 没动过的看板也要先存一份，不然刷新后是空的
+
+const firstRun = () => {
+  const report = app.boards[runId(reportKey)];
+  return report && !boardArchived(report) ? report : everyBoard().find((b) => isRan(b) && !boardArchived(b));
+};
 
 function enterFirst() {
   start();
-  const b = app.boards.b1;
-  if (!b) {
-    switchTo(board);
-    return;
-  }
-  switchTo(b, {
-    dur: 1700,
-    cam: () => {
-      const x = board.pos.da2,
-        y = board.pos.da5;
-      return x && y
-        ? camForBox(
-            { x: x.x - 10, y: board.laneBox.data.y, w: y.x + y.w + 330 - x.x, h: board.laneBox.data.h + 40 },
-            1,
-            24,
-          )
-        : fitCam();
-    },
+  if (!samples.runs[reportKey]) return enterPanel(panelOf(board), board, 'wall');
+  openScene('r_' + reportKey, (b) => {
+    const docs = runOf(b).docs;
+    for (const c of Object.values(b.view.cards)) {
+      if (c.kind !== 'result' || !c.files) continue;
+      const i = c.files.findIndex((f) => docs[f]);
+      if (i !== -1) {
+        switchTo(b, { card: c.id, done: () => openFile(c.id, i, b) });
+        return;
+      }
+    }
+    switchTo(b, { fit: true });
   });
 }
 
-export function restart(mine?) {
+export function restart(saved?) {
+  if (app.started) {
+    const boards = storedBoards();
+    saved = { ...boardIndex(boards), logs: boards.map(boardData) };
+  }
   app.started = false;
-  clearSaved();
   closePop();
   setMode('wall');
-  build(Array.isArray(mine) ? { mine } : null);
+  const mine = saved?.projects && ownBoards(saved);
+  const shelf = mine && saved.shelf?.filter(([id]) => mine.some((x) => x.b.id === id));
+  build(mine ? { mine, shelf, panels: saved.panels, wchat: saved.wchat, active: runId(reportKey) } : null);
   enterFirst();
+  // 先保存新看板，再删已移除的示例。自建看板及归档文件全程保留。
+  for (const x of Object.values(app.shelf)) saveBoard(x.b);
+  saveAll();
+  for (const k of savedKeys()) {
+    if (!k.startsWith(KEY + ':')) continue;
+    const id = k.slice(KEY.length + 1);
+    if (exampleId(id) && !app.boards[id]) unsave(k);
+  }
   mediaSweep();
 }
 
@@ -295,7 +327,7 @@ function ownBoards(d) {
           boards: [],
         },
     }))
-    .filter((x) => !/^(b[1-6]|x_.+)$/.test(x.b.id));
+    .filter((x) => !exampleId(x.b.id));
 }
 
 export function boot() {
@@ -321,6 +353,7 @@ export function boot() {
   const old = loadSaved();
   build(old);
   bindUI();
+  initRoute(start);
   requestAnimationFrame((t) => {
     ui.lastFrame = t;
     requestAnimationFrame(frame);
@@ -334,44 +367,40 @@ export function boot() {
   }
   setTimeout(() => mediaSweep(DAY), 20e3);
   handOver(old);
-  $('#intro-resume').hidden = !old;
-  const stale = !!old && !!old.projects && (old.demo || 0) < DEMO_NOW; // 存的是旧示例
-  if (old) {
-    show($('#intro-go'), Inline, [ic('again'), stale ? '载入新示例' : '重新开始']);
-    $('#intro-go').classList.toggle('on', stale);
-    $('#intro-resume').classList.toggle('on', !stale);
-    $('#intro-new').hidden = !stale;
-    $('#intro').classList.toggle('stale', stale);
-  }
+  if (hasInitialRouteHash()) applyHashRoute(true);
+  const stale = !!old && (old.demo || 0) < DEMO_NOW,
+    path = old?.mode === 'wall' ? ['全部看板'] : [projOf(board)?.name, board.name],
+    panel = app.panels.list.length > 1 && currentPanel().name,
+    resume = old ? [panel, ...path].filter(Boolean).join(' · ') || '上次查看' : '';
+  $('#app').inert = !app.started;
+  show($('.intro-card'), Intro, introView(resume, stale));
   $('#intro-go').onclick = () => {
-    if (stale) restart(ownBoards(old));
-    else if (old) restart();
+    if (stale) restart(old);
     else enterFirst();
   };
-  $('#intro-back').onclick = () => {
+  $('#intro-real')?.addEventListener('click', () => {
     start();
-    openScene('back');
-  };
-  {
-    const k = Object.keys(SCENES).find((k) => SCENES[k].real);
-    $('#intro-real').hidden = !k;
-    $('#intro-real').onclick = () => {
-      start();
-      openScene(k);
-    };
-  }
-  $('#intro-resume').onclick = () => {
+    openScene('r_' + collaborationKey);
+  });
+  $('#intro-wall')?.addEventListener('click', () => {
+    start();
+    const b = firstRun() || board;
+    enterPanel(panelOf(b), b, 'wall');
+  });
+  $('#intro-resume')?.addEventListener('click', () => {
     const t = old.here || Math.max(0, ...allBoards().map((b) => Math.max(b.seen || 0, b.mark ? b.mark.t : 0))),
       gone = Date.now() - t;
     ui.hereAt = Date.now();
     start();
-    if (t && gone > 3 * HOUR) {
+    const away = t && gone > 3 * HOUR;
+    if (away || old.mode === 'wall' || board.emptyPanel) {
       app.wallDirty = true;
       app.wallAt = 0;
       paintShelf();
-      openBrief(gone);
+      syncRoute(true);
+      if (away && !board.emptyPanel) openBrief(gone);
     } else switchTo(board);
-  }; // 隔了半天才来：先说从哪开始
+  }); // 隔了半天才来：先说从哪开始
   try {
     if (window.claude && claude.use)
       claude.use('sample').then(
@@ -409,7 +438,7 @@ function handOver(old) {
     };
   });
   H.ready((d) => {
-    if (!d || !d.on || !old || app.started || !app.boards[d.b]) return;
+    if (!d || !d.on || !old || app.started || !app.boards[d.b] || boardArchived(app.boards[d.b])) return;
     ui.hereAt = Date.now();
     start();
     setSpeed(d.sp ?? 1);
@@ -422,6 +451,7 @@ function handOver(old) {
     const b = app.boards[d.b];
     if (board !== b) activate(b);
     setMode('board');
+    ensureMounted(b);
     Object.assign(CAM, d.cam);
     ui.camAnim = null;
     applyCam();

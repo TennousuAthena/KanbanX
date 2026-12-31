@@ -22,6 +22,7 @@ export function makeBoard({
   seen,
   mark,
   ckq,
+  temporary = false,
 }: Record<string, any>) {
   const looks = shapesFor(agents);
   agents = agents.map((a) => ({ ...a, shape: looks[a.id] })); // 造型定下来就不再变
@@ -38,7 +39,7 @@ export function makeBoard({
     F: {},
     T: { x: 0, y: 0, s: 0.6 },
     box: { x: 0, y: -60, w: 1900, h: 1100 },
-    lod: '',
+    lod: undefined, // 还没定远近，第一次露面时才定
     shown: true,
     acc: 0,
     moving: false,
@@ -94,7 +95,7 @@ export function makeBoard({
     lastTick: 0,
   };
   page.dressBoard(b);
-  app.boards[id] = b;
+  if (!temporary) app.boards[id] = b;
   inBoard(b, () => {
     board.state = board.view = emptyState();
     if (log) {

@@ -201,3 +201,106 @@ export const guessIcon = (name, d) => (GUESS.find(([r]) => r.test(name)) || [0, 
 export const bIcon = (b) => b.icon || guessIcon(b.name, 'Kanban');
 
 export const pIcon = (p) => p.icon || guessIcon(p.name, 'Folder');
+
+/* ---------- 卡片缩到很小时用的图标 ---------- */
+/* agent 从这份清单里按中文名选，用户在右键菜单里选；卡片上存的是 Reicon 的名字 */
+export const CARD_ICONS: [string, string][] = [
+  ['数据', 'Database'],
+  ['图表', 'Chart2'],
+  ['统计', 'Pie'],
+  ['查找', 'Search'],
+  ['实验', 'Flask'],
+  ['测试', 'TestTube'],
+  ['核对', 'Verified'],
+  ['修复', 'Bug'],
+  ['代码', 'CodeSquare'],
+  ['服务', 'Server'],
+  ['页面', 'Window'],
+  ['模型', 'Cpu'],
+  ['连接', 'Link'],
+  ['重复', 'Copy'],
+  ['删除', 'Trash2'],
+  ['整理', 'Folder'],
+  ['归档', 'Archive2'],
+  ['上传', 'Upload2'],
+  ['文档', 'DocumentText'],
+  ['写作', 'PenNib'],
+  ['演示', 'PresentationPlay'],
+  ['资料', 'BookOpen'],
+  ['清单', 'Checklist'],
+  ['设计', 'Palette2'],
+  ['图片', 'Image'],
+  ['视频', 'Video'],
+  ['录音', 'Microphone'],
+  ['音乐', 'MusicNote'],
+  ['安全', 'ShieldCheck'],
+  ['权限', 'Key'],
+  ['人员', 'Users'],
+  ['沟通', 'CommentDots'],
+  ['费用', 'Wallet'],
+  ['购物', 'ShoppingBag'],
+  ['票务', 'Ticket'],
+  ['时间', 'ClockCircle'],
+  ['日程', 'Calendar'],
+  ['地点', 'MapPoint'],
+  ['路线', 'Map'],
+  ['出行', 'Airplane'],
+  ['发布', 'Rocket'],
+  ['网络', 'Globe'],
+  ['语言', 'LanguageCircle'],
+  ['健康', 'HeartPulse'],
+  ['家居', 'Home2'],
+  ['课程', 'GraduationCap'],
+  ['灵感', 'Sparkles'],
+  ['重点', 'Star'],
+];
+
+/* agent 写的是中文名或 Reicon 的名字都认；不在清单里的不要 */
+export function cardIcon(v): string {
+  const k = String(v || '')
+    .trim()
+    .toLowerCase();
+  return (CARD_ICONS.find(([zh, n]) => zh === k || n.toLowerCase() === k) || [])[1] || '';
+}
+
+/* 没选图标的卡：按做的是什么事匹配，再看说的是什么东西 */
+const CARD_GUESS: [RegExp, string][] = [
+  [/修|缺陷|报错|故障|bug/i, 'Bug'],
+  [/重复|去重|重叠/, 'Copy'],
+  [/公式|术语|英文|缩写|专业词/, 'LanguageCircle'],
+  [/口径|清洗/, 'Database'],
+  [/测试|联调|回归|验收|压测/, 'TestTube'],
+  [/核对|检查|校对|复核|对账|验证|核查/, 'Verified'],
+  [/口令|密码|登录|权限|密钥|授权/, 'Key'],
+  [/隐私|手机号|安全|备份|合规|内网/, 'ShieldCheck'],
+  [/幻灯|讲稿|演示/, 'PresentationPlay'],
+  [/对比|比较|销量|指标|效果|评测/, 'Chart2'],
+  [/数据/, 'Database'],
+  [/接口|对接/, 'Link'],
+  [/后端|服务器/, 'Server'],
+  [/页面|网页|界面|按钮|入口|名单页|报名页|首页(?!改版)|单独一页/, 'Window'],
+  [/报告|月报|周报|汇报|文档|说明/, 'DocumentText'],
+  [/撰|写|文案|成稿|标题|用词/, 'PenNib'],
+  [/金额|退款|费用|支出|预算|花费|成本/, 'Wallet'],
+  [/名单|名额|报名|摊主/, 'Users'],
+  [/日期|时间|时长|分钟|小时|截止|月底/, 'ClockCircle'],
+  [/查找|查阅|排查|调研|搜索|查明/, 'Search'],
+  [/清理|删除|移除/, 'Trash2'],
+  [/整理|归类|分类/, 'Folder'],
+];
+
+/* 一张卡缩到很小时怎么认：一个图标，一个词。需要处理的（提问、出错、暂停、等待）用状态图标，不能被内容图标盖住 */
+export function glanceOf(c, kindIcon: string): { ic: string; t: string } {
+  const title = String(c.title || c.text || ''),
+    short = c.short && !/…$/.test(c.short) ? String(c.short) : '',
+    hold =
+      (c.kind === 'question' && c.status === 'open') || ['failed', 'paused', 'waiting', 'blocked'].includes(c.status),
+    guess = (s: string) => (CARD_GUESS.find(([r]) => r.test(s)) || GUESS.find(([r]) => r.test(s)) || [])[1];
+  return {
+    ic:
+      IC[kindIcon] && (hold || c.ext || c.parked)
+        ? IC[kindIcon]
+        : c.icon || (['goal', 'note'].includes(c.kind) ? '' : guess(short) || guess(title)) || IC[kindIcon] || kindIcon,
+    t: c.kind === 'goal' ? title : short || title, // 目标的简称就是看板名，上面已经写着
+  };
+}

@@ -7,7 +7,7 @@ import { clamp } from '../../core/util.ts';
 import { $, $$, vpRect } from '../dom.ts';
 import { CALM } from '../env.ts';
 import { ui } from '../state.ts';
-import { drop, show } from '../ui/show.svelte.ts';
+import { drop, show, together } from '../ui/show.svelte.ts';
 import { type Bit, ic } from '../ui/views.ts';
 import { Bloub } from '../vendor/bloub.js';
 import { U } from '../wall/wall.ts';
@@ -141,41 +141,83 @@ const TAG: Record<string, Bit[]> = {
 let MPX = 0;
 
 let MBEAT = 0;
+let LAST_PTR_X = -1;
+let LAST_PTR_Y = -1;
+
+export function hasMateHop(now: number): boolean {
+  if (app.mode !== 'board' || !board.mates) return false;
+  for (const a in board.mates) {
+    const m = board.mates[a];
+    if (m.hop || now - m.land < 220 || (m.react && m.react.until > now)) return true;
+  }
+  return false;
+}
+
+export function hasMateRun(): boolean {
+  if (app.mode !== 'board' || !board.mates || !app.speed) return false;
+  for (const a in board.mates) if (board.mates[a].st === 'run') return true;
+  return false;
+}
 
 export function stepMates(now) {
+  const host = $('#mates');
+  if (!host) return;
+  const worldEl = $('#world');
+  if (app.mode === 'wall' || !board.mounted || (worldEl && worldEl.style.display === 'none')) {
+    if (host.style.display !== 'none') host.style.display = 'none';
+    return;
+  }
+  if (host.style.display !== '') host.style.display = '';
+
   const uz = U.z,
     r = vpRect(),
     px = clamp(6 + 44 * Math.max(uz * board.T.s, Math.min(uz, 0.37)), 13, 46),
     far = uz < 0.15,
     fly = !!(ui.camAnim && ui.camAnim.hop),
     beat = !CALM && !fly && now >= MBEAT,
-    t0 = now / 1000;
+    t0 = now / 1000,
+    ptrMoved = !!(ui.pointer && (ui.pointer.x !== LAST_PTR_X || ui.pointer.y !== LAST_PTR_Y));
+  if (ui.pointer) {
+    LAST_PTR_X = ui.pointer.x;
+    LAST_PTR_Y = ui.pointer.y;
+  }
   if (fly) MBEAT = now + 120;
-  else if (beat) MBEAT = now + (px < 26 ? 100 : 55); // 远处的画得稀一点；镜头在飞时只挪位置，落稳了再画
+  else if (beat) MBEAT = now + (px < 26 ? 90 : 55);
   if (Math.abs(px - MPX) > 0.2) {
     MPX = px;
-    $('#mates').style.setProperty('--m', px.toFixed(1) + 'px');
+    host.style.setProperty('--m', px.toFixed(1) + 'px');
   }
-  $('#mates').classList.toggle('wee', px < 26);
+  host.classList.toggle('wee', px < 26);
+
+  // 确保非当前看板不留 DOM 小人
   for (const id in app.boards) {
-    const b = app.boards[id],
-      G = b;
-    if (far || !b.shown) {
-      if (!b.mOff) {
-        b.mOff = true;
-        for (const a in b.mates) b.mates[a].el.hidden = true;
-      }
-      continue;
+    const o = app.boards[id];
+    if (o !== board && !o.mOff && o.mates) {
+      o.mOff = true;
+      for (const a in o.mates) o.mates[a].el.hidden = true;
     }
-    b.mOff = false;
-    const key = G.log.length + '/' + G.histAt;
-    if (b.mateKey !== key) {
-      b.mateKey = key;
-      inBoard(b, () => readMates(b));
+  }
+
+  const b = board,
+    G = b;
+  if (far || !b.shown) {
+    if (!b.mOff) {
+      b.mOff = true;
+      for (const a in b.mates) b.mates[a].el.hidden = true;
     }
-    const sc = uz * b.T.s,
-      seat = {},
-      over = px * 0.38 + (Math.min(px * 0.38, 11 * sc) - px * 0.38) * clamp((sc - 0.38) / 0.06, 0, 1); // 压住卡片多少：近处只占底边的留白，不挡字和按钮
+    return;
+  }
+  b.mOff = false;
+  const key = G.log.length + '/' + G.histAt;
+  if (b.mateKey !== key) {
+    b.mateKey = key;
+    inBoard(b, () => readMates(b));
+  }
+  const sc = uz * b.T.s,
+    seat = {},
+    over = px * 0.38 + (Math.min(px * 0.38, 11 * sc) - px * 0.38) * clamp((sc - 0.38) / 0.06, 0, 1);
+
+  together(() => {
     for (const a in b.mates) {
       const m = b.mates[a],
         v0 = G.histAt === null && G.visit[a],
@@ -183,8 +225,7 @@ export function stepMates(now) {
         at0 = seen || m.card,
         p0 = at0 && G.pos[at0],
         ref = (p0 && p0.in) || at0,
-        card = ref && G.vis[ref] && G.pos[ref] ? ref : null; // 它的卡被收着，就坐在那一叠旁边
-      // 坐在卡片右下角；没活干就坐在行尾的“＋”旁边等活
+        card = ref && G.vis[ref] && G.pos[ref] ? ref : null;
       const v = card && G.vis[card],
         q = G.tiles[a],
         at = card || '+';
@@ -211,7 +252,6 @@ export function stepMates(now) {
       }
       let lift = 0;
       if (m.hop) {
-        // 换任务：跳过去
         const k = clamp((now - m.hop.t) / m.hop.dur, 0, 1),
           e = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2;
         m.x = m.hop.x + (tx - m.hop.x) * e;
@@ -258,21 +298,23 @@ export function stepMates(now) {
         m.tag.className = 'm-s s-' + st;
       }
       const mood = glad ? glad.mood : st === 'seen' ? 'surprised' : MOOD_OF[st];
-      if (!(beat || m.now || !m.d || (CALM && m.mood !== mood))) continue;
+      const t = t0 + m.ph;
+      const still =
+        m.d && m.mood === mood && t >= m.morph && !(st === 'run' && app.speed) && !(st === 'wait' && ptrMoved) && !glad;
+      if (still || !(beat || m.now || !m.d || (CALM && m.mood !== mood))) continue;
       m.now = false;
-      const t = t0 + m.ph,
-        p = (t * 0.42) % 1;
+      const p = (t * 0.42) % 1;
       const look =
         st === 'run' && app.speed
-          ? lookAt(-0.95 + 0.85 * p, -0.75 + (0.45 * (Math.floor(t * 0.42) % 3)) / 2) // 一行一行看卡片
+          ? lookAt(-0.95 + 0.85 * p, -0.75 + (0.45 * (Math.floor(t * 0.42) % 3)) / 2)
           : st === 'wait' && ui.pointer
-            ? lookAt(clamp((ui.pointer.x - cx) / 260, -1, 1), clamp((ui.pointer.y - cy) / 200, -1, 1)) // 等你：望着你的鼠标
+            ? lookAt(clamp((ui.pointer.x - cx) / 260, -1, 1), clamp((ui.pointer.y - cy) / 200, -1, 1))
             : st === 'seen'
               ? lookAt(-0.7, -0.6)
               : null;
       drawMate(m, t, mood, look);
     }
-  }
+  });
 }
 
 /* 你做了什么、它做成了什么，当场给个反应 */

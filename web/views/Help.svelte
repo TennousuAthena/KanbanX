@@ -7,7 +7,7 @@
   import { KEYS } from './help.ts';
   import Icon from '../ui/Icon.svelte';
 
-  let { m }: { m: boolean } = $props();
+  let { m }: { m: { notes: boolean; background: { title: string; text: string } | null } } = $props();
   type Row = [ic: string, t: string, d: string, c?: string];
   const CARDS: Row[] = [...LEGEND.map(([k, t, c]): Row => [k, t, WHY[t], c]), ['failed', '出错', WHY.出错, '--warn']];
   const DRAGS: Row[] = [
@@ -56,15 +56,19 @@
 <div class="hp">
   <header>
     <h2>帮助</h2>
-    <button class={['sw-t', m && 'on']} data-notes="1" role="switch" aria-checked={m}>显示注释<i></i></button><button
-      class="tbi"
-      data-hp="x"
-      title="关闭 Esc"
-    >
+    <button class={['sw-t', m.notes && 'on']} data-notes="1" role="switch" aria-checked={m.notes}>
+      显示注释<i></i>
+    </button><button class="tbi" data-hp="x" title="关闭 Esc">
       <Icon k="x" />
     </button>
   </header>
   <div class="hp-b">
+    {#if m.background}
+      <section class="hp-background">
+        <h3>演示背景 · {m.background.title}</h3>
+        <p>{m.background.text}</p>
+      </section>
+    {/if}
     <section>{@render rows('卡片', CARDS)}{@render rows('拖动操作', DRAGS)}</section>
     <section>
       {@render rows('跟进与提醒', KEEPS)}{@render rows(

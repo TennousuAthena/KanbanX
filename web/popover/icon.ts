@@ -6,6 +6,6 @@ const PICK =
     ' ',
   );
 
-export function pickIcon(anchor, cur, set) {
-  openPop({ key: 'icons', cls: 'icons', side: 'below', anchor, pick: set, C: Icons, m: { list: PICK, cur } });
+export function pickIcon(anchor, cur, set, list = PICK) {
+  openPop({ key: 'icons', cls: 'icons', side: 'below', anchor, pick: set, C: Icons, m: { list, cur } });
 }

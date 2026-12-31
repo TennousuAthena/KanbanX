@@ -28,10 +28,20 @@ import { openThread } from '../popover/thread.ts';
 import { openStance } from '../sidebar/keep.ts';
 import { ui } from '../state.ts';
 import { say } from '../ui/toast.ts';
-import { addAgent, addBoard, addProj, delBoard } from '../wall/manage.ts';
+import {
+  addAgent,
+  addBoard,
+  addProj,
+  archiveProject,
+  delBoard,
+  restoreProject,
+  shelve,
+  unshelve,
+} from '../wall/manage.ts';
 import { renameBoard } from '../wall/rename.ts';
+import { moveProject } from '../panels/menu.ts';
 import { goWall, switchTo } from '../wall/switch.ts';
-import { renderSwitch } from '../wall/switcher.ts';
+import { closeSwitch, renderSwitch } from '../wall/switcher.ts';
 
 export function cardAct(b) {
   const { act: k, id, v } = b.dataset;
@@ -125,6 +135,14 @@ export function switchAct(b) {
   if (k === 'wall') goWall();
   if (k === 'st') openStance();
   if (k === 'proj') addProj();
+  if (k === 'move') moveProject(p);
+  if (k === 'archive-project') archiveProject(p);
+  if (k === 'archive-board') shelve(t);
+  if (k === 'restore-project') restoreProject(b.dataset.id);
+  if (k === 'restore-board') {
+    closeSwitch();
+    unshelve(b.dataset.id);
+  }
   if (k === 'tpl') {
     ui.switcher.tpl = ui.switcher.tpl === p.id ? null : p.id;
     renderSwitch();

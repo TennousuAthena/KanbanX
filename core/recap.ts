@@ -185,22 +185,25 @@ export function diffSince(k) {
 export function relOf(b) {
   const key = b.log && b !== board ? b.log.length : board.log.length,
     min = Math.floor(Date.now() / 30000),
+    here = b === board && !app.inBack && app.mode === 'board',
     c = b.rl;
-  if (c && c.key === key && c.min === min && c.m === b.mark) return c;
+  if (c && c.key === key && c.min === min && c.m === b.mark && c.here === here) return c;
   return (b.rl = inBoard(b, () => {
     const m = b.mark,
       t = m ? m.t : b.seen || 0,
       gone = t ? Date.now() - t : 0,
       dn = downOf(board.state),
       k = m ? Math.min(m.k, board.log.length - 1) : t ? board.log.reduce((a, e, i) => (e.t <= t ? i : a), 0) : -1,
-      here = b === board && !app.inBack && app.mode === 'board';
+      updates = t && !here && gone > 5 * MIN ? diffSince(k) : null;
     return {
       key,
       min,
       m,
       t,
+      here,
       gone: here ? 0 : gone,
-      n: t && !here && gone > 5 * MIN ? diffSince(k).n : 0,
+      n: updates?.n ?? 0,
+      updatedCards: updates ? new Set(Object.keys(updates.by)) : null,
       k,
       st: stanceOf(board.state),
       down: dn || null,

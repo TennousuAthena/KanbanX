@@ -22,7 +22,10 @@ export function renderStart() {
       !board.edit &&
       !board.fresh &&
       !Object.keys(board.state.cards).length;
-  if (el.hidden !== on) return;
+  if (el.hidden !== on && (!on || el.dataset.board === board.id)) return;
+  const previous = app.boards[el.dataset.board];
+  if (previous && !el.hidden && $('#st-q')) previous.goalDraft = $('#st-q').value;
+  el.dataset.board = board.id;
   el.hidden = !on;
   if (!on) return;
   if (app.live && isGhost(board)) {
@@ -34,13 +37,16 @@ export function renderStart() {
     Start,
     board.agentIds.slice(0, 3).map((a) => avatar(a, false, '', 'attentive')),
   );
-  if (innerWidth > 760) $('#st-q').focus({ preventScroll: true });
+  $('#st-q').value = board.goalDraft || '';
+  if (innerWidth > 760 && !$('#panels').matches(':popover-open')) $('#st-q').focus({ preventScroll: true });
 }
 
 export function startWith(t) {
   t = String(t || '').trim();
   if (!t || Object.keys(board.state.cards).length) return;
   if (document.activeElement) (document.activeElement as any).blur();
+  board.goalDraft = '';
+  if ($('#st-q')) $('#st-q').value = '';
   const go = () =>
     emit({
       type: 'place',

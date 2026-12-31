@@ -1,4 +1,4 @@
-import { allBoards, app, board } from '../../core/context.ts';
+import { allBoards, app, board, currentPanel } from '../../core/context.ts';
 import { redoBoard, undoBoard, undoOn } from '../../core/undo.ts';
 import { last } from '../../core/util.ts';
 import { $ } from '../dom.ts';
@@ -9,12 +9,12 @@ export function undoUI() {
   if (app.inBack) return;
   if (app.mode === 'wall') {
     $('#z-undo').disabled =
-      !WUNDO.length &&
+      !history().undo.length &&
       !allBoards().some((b) => {
         const u = last(b.undo);
         return u && u.wall;
       });
-    $('#z-redo').disabled = !WREDO.length;
+    $('#z-redo').disabled = !history().redo.length;
     return;
   }
   $('#z-undo').disabled = !board.undo.length;
@@ -29,7 +29,7 @@ export function undoLast() {
     undoBoard();
     return;
   }
-  const w = last(WUNDO),
+  const w = last(history().undo),
     b = allBoards()
       .map((b) => ({ b, u: last(b.undo) }))
       .filter((x) => x.u && x.u.wall)
@@ -44,36 +44,44 @@ export function redoLast() {
 }
 
 /* ---------- 新建、删除、搬动看板；这些操作单独一条撤销记录 ---------- */
-export const WUNDO = [];
+const histories = new WeakMap<object, { undo: any[]; redo: any[] }>();
 
-export const WREDO = [];
+function history() {
+  const panel = currentPanel();
+  if (!histories.has(panel)) histories.set(panel, { undo: [], redo: [] });
+  return histories.get(panel)!;
+}
+
+export function clearWallHistory() {
+  histories.delete(currentPanel());
+}
 
 export function wDid(label, back, again) {
-  WUNDO.push({ label, back, again, t: performance.now() });
-  if (WUNDO.length > 40) WUNDO.shift();
-  WREDO.length = 0;
+  history().undo.push({ label, back, again, t: performance.now() });
+  if (history().undo.length > 40) history().undo.shift();
+  history().redo.length = 0;
   undoUI();
   saveIndex();
 }
 
 export function wUndo() {
-  const u = WUNDO.pop();
+  const u = history().undo.pop();
   if (!u) {
     say('无可撤销');
     return;
   }
   u.back();
-  WREDO.push(u);
+  history().redo.push(u);
   undoUI();
   saveIndex();
   say('已撤销：' + u.label);
 }
 
 function wRedo() {
-  const u = WREDO.pop();
+  const u = history().redo.pop();
   if (!u) return;
   u.again();
-  WUNDO.push(u);
+  history().undo.push(u);
   undoUI();
   saveIndex();
   say('已重做：' + u.label);

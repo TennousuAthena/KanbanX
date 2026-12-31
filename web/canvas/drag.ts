@@ -2,7 +2,7 @@ import Dragged from './Dragged.svelte';
 import Tray from './Tray.svelte';
 import { giveTo, goTo, moveCard, parkTask, removeCard, userLink } from '../../core/actions.ts';
 import { oneLine, what } from '../../core/cards.ts';
-import { app, board, later, live, nameOf } from '../../core/context.ts';
+import { allBoards, app, board, later, live, nameOf } from '../../core/context.ts';
 import { graphOf, isAsk, openTask, reaches, relFor, relLine } from '../../core/graph.ts';
 import { kindInfo } from '../../core/labels.ts';
 import { ANCHOR, GAP, LX, nh, TOP } from '../../core/layout.ts';
@@ -80,7 +80,7 @@ export function startDrag() {
   const G = $('#dragger'),
     T = $('#tray'),
     r = el.getBoundingClientRect(),
-    many = Object.keys(app.boards).length > 1;
+    many = allBoards().length > 1;
   clear(G);
   show(G, Dragged, { c: inkVar(c), ic: kindInfo(c)[0], t: shortT(c.title || oneLine(c.text, 24), 18) });
   G.hidden = false;

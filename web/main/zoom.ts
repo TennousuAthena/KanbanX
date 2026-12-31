@@ -5,7 +5,7 @@ import { isTyping, vpRect } from '../dom.ts';
 import { anchorRect } from '../popover/pop.ts';
 import { ui } from '../state.ts';
 import { goWall, switchTo } from '../wall/switch.ts';
-import { boardAt, labelScale, nearest, toU, WALL, wallCam } from '../wall/wall.ts';
+import { boardAt, nearest, toU, wallCam } from '../wall/wall.ts';
 
 let ZT = 0;
 
@@ -33,7 +33,7 @@ export function zoomStep(d, held?) {
   if (app.mode === 'wall') {
     if (held) return;
     if (d > 0) switchTo((ui.pointer && boardAt(toU(ui.pointer.x, ui.pointer.y))) || board, { fit: true });
-    else flyTo(wallCam(), 320, { wall: true, done: () => labelScale(WALL.z) });
+    else flyTo(wallCam(), 320, { wall: true });
     return;
   }
   const a = ui.camAnim && !ui.camAnim.wall ? ui.camAnim.t : CAM,

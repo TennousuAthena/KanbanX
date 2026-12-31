@@ -22,6 +22,7 @@ import { aimNow, canDrag, endDrag, placeDrag, startDrag } from '../canvas/drag.t
 import { hoverRel, setLines } from '../canvas/edges.ts';
 import { scheduleRender } from '../canvas/flags.ts';
 import { toggleFold } from '../canvas/folds.ts';
+import { leaveCard, openCard, shutCard } from '../canvas/open.ts';
 import { MM } from '../canvas/minimap.ts';
 import { enterHistory, exitHistory, stopPlay, togglePlay } from '../canvas/timeline.ts';
 import { critMenu } from '../cards/crits.ts';
@@ -36,6 +37,7 @@ import { newCard } from '../edit/new.ts';
 import { openPolicy, paintPolicy } from '../lens/know.ts';
 import { closeLens, LENS_KEYS, lensClick, lensKey, openLens, renderLens } from '../lens/lens.ts';
 import { lvOpen, openLive } from '../live/live.ts';
+import { adjacentPanel, bindPanels, openArchives } from '../panels/menu.ts';
 import { setLook } from '../mates/look.ts';
 import { copyNote, flushNudge, gripEnd, NUDGE, nudgeNote, offerOff, placeFree, RZ } from '../notes/free.ts';
 import { bindFree, newNoteAt, noteSpot, toneTo } from '../notes/place.ts';
@@ -56,17 +58,29 @@ import { briefDo, roundOn, stillHere } from '../views/brief.ts';
 import { seeThen } from '../views/check.ts';
 import { closeHelp, openHelp } from '../views/help.ts';
 import { endTour, peek, stepTour } from '../views/tour.ts';
-import { applyCam } from '../wall/camera.ts';
+import { applyCam, scheduleCam } from '../wall/camera.ts';
+import { wallMateAt } from '../wall/canvas.ts';
 import { dragSheet, dropSheet } from '../wall/drag.ts';
-import { addProj, boardOf, delBoard, laneMenu, projMenu, sheetMenu, tplMenu, unshelve } from '../wall/manage.ts';
+import {
+  addProj,
+  boardOf,
+  delBoard,
+  laneMenu,
+  projMenu,
+  sheetMenu,
+  startEmptyPanel,
+  tplMenu,
+  unshelve,
+} from '../wall/manage.ts';
 import { refreshWall } from '../wall/paint.ts';
 import { pickFor, renameBoard, renameLane, renameProj } from '../wall/rename.ts';
 import { startWith } from '../wall/start.ts';
 import { activate, goWall, hop, stepOut, switchTo } from '../wall/switch.ts';
 import { closeSwitch, goHit, moveSwitch, openSwitch, renderSwitch } from '../wall/switcher.ts';
 import { enterAt, tipAt, tipOff } from '../wall/tip.ts';
-import { labelScale, U, WALL, wallCam, wallLayout } from '../wall/wall.ts';
+import { boardAt, toU, U, WALL, wallCam, wallLayout } from '../wall/wall.ts';
 import { cardAct, laneAct, switchAct } from './actions.ts';
+import { bindBars, toggleSide, toggleTop } from './bars.ts';
 import { RAF, STARTED_LOOP, wake } from './loop.ts';
 import { setTheme } from './theme.ts';
 import { zoomInAt, zoomKey, zoomStep } from './zoom.ts';
@@ -74,12 +88,14 @@ import { zoomInAt, zoomKey, zoomStep } from './zoom.ts';
 /* ---------- 绑定 ---------- */
 export function bindUI() {
   bindTips();
+  bindPanels();
+  bindBars();
   const V_ = vp(),
     IGN = 'button, input, textarea, a, [data-act], [data-edge], [data-file], [contenteditable=true]';
   const chrome = (t) =>
     t.closest &&
     t.closest(
-      '#zoombar, #timeline, #minimap, #toasts, #history-banner, #ctb, #pop, #say, #palette, #lens, #start, #away, #tour, #nrz, #nsg',
+      '#zoombar, #timeline, #minimap, #toasts, #history-banner, #ctb, #pop, #say, #palette, #lens, #start, #empty-panel, #away, #tour, #nrz, #nsg',
     );
   let PAN = null,
     GZ = null,
@@ -103,18 +119,24 @@ export function bindUI() {
       r = vpRect();
     return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top };
   };
+  let BOX = null;
   new ResizeObserver(() => {
-    const fit =
-      ui.viewRect && app.started && app.mode === 'board' && !ui.camAnim && !board.edit && !board.pop && isFit(); // 窗口变大小、右栏开合：原来看的是全貌，就还是全貌
+    const was = BOX,
+      fit = ui.viewRect && app.started && app.mode === 'board' && !ui.camAnim && !board.edit && !board.pop && isFit(); // 窗口变大小、右栏开合：原来看的是全貌，就还是全貌
     ui.viewRect = null;
+    BOX = vpRect();
     wallLayout();
     ui.minimapDirty = true;
     if (ui.lens) renderLens();
     if (app.mode === 'wall') {
-      labelScale(WALL.z);
       flyTo(wallCam(), 260, { wall: true });
     } else if (fit) {
       Object.assign(CAM, fitCam());
+      applyCam(true);
+    } else if (was && !ui.camAnim && (was.left !== BOX.left || was.top !== BOX.top)) {
+      // 左栏、顶栏收放时，画布的左上角在动；卡片留在屏幕上原来的地方
+      CAM.x += was.left - BOX.left;
+      CAM.y += was.top - BOX.top;
       applyCam(true);
     }
   }).observe(V_);
@@ -126,7 +148,7 @@ export function bindUI() {
     SNAP = setTimeout(() => {
       if (ui.camAnim || ui.tileDrag) return;
       if (app.mode === 'wall') {
-        if (U.z < WALL.z * 1.15) flyTo(wallCam(), 420, { wall: true, done: () => labelScale(WALL.z) });
+        if (U.z < WALL.z * 1.15) flyTo(wallCam(), 420, { wall: true });
       } else if (ui.cameIn) {
         const f = fitCam();
         if (CAM.z < f.z * 1.3) flyTo(f, 420);
@@ -148,7 +170,7 @@ export function bindUI() {
       e.preventDefault();
       if (app.started && !(e.target as any).closest('#viewport')) {
         const p = mid();
-        zoomAt(p.x, p.y, CAM.z * pinchBy(e));
+        zoomAt(p.x, p.y, CAM.z * pinchBy(e), true);
         snap();
       }
     },
@@ -164,13 +186,13 @@ export function bindUI() {
       const r = vpRect();
       tipOff();
       if (e.ctrlKey || e.metaKey) {
-        if (GZ === null) zoomAt(e.clientX - r.left, e.clientY - r.top, CAM.z * pinchBy(e));
+        if (GZ === null) zoomAt(e.clientX - r.left, e.clientY - r.top, CAM.z * pinchBy(e), true);
         snap();
       } else {
         ui.camAnim = null;
         CAM.x -= e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
         CAM.y -= e.shiftKey && !e.deltaX ? 0 : e.deltaY;
-        applyCam();
+        scheduleCam();
       }
     },
     { passive: false },
@@ -191,7 +213,7 @@ export function bindUI() {
     if (!app.started) return;
     const p = gAt(e),
       b = board;
-    zoomAt(p.x, p.y, GZ * e.scale);
+    zoomAt(p.x, p.y, GZ * e.scale, true);
     if (board !== b) GZ = CAM.z / e.scale;
   }); // 缩放途中换了看板，基准也跟着换
   document.addEventListener('gestureend', (e) => {
@@ -222,9 +244,28 @@ export function bindUI() {
       }
     }
     if ((e.button !== 0 && e.button !== 1) || (e.ctrlKey && e.button === 0) || chrome(t)) return;
-    const cardEl = t.closest('.card'),
+    // 双击卡片的第二下：第一下已经让镜头动了，手底下可能换成了别的，仍算点在原来那张上
+    if (
+      e.button === 0 &&
+      TAP.k[0] === 'c' &&
+      e.timeStamp - TAP.t < 500 &&
+      Math.hypot(e.clientX - TAP.x, e.clientY - TAP.y) < 26 &&
+      t.closest('.card')?.dataset.id !== TAP.k.slice(1)
+    ) {
+      e.preventDefault();
+      AGAIN = TAP.k.slice(1);
+      return;
+    }
+    const vr = vpRect(),
+      sx = e.clientX - vr.left,
+      sy = e.clientY - vr.top,
+      cardEl = t.closest('.card'),
       id = cardEl && cardEl.dataset.id,
-      sh = t.closest('.sheet'),
+      hitHd = t.closest('.sheet-hd'),
+      hitPl = t.closest('.plabel, #new-proj'),
+      hitMate = app.mode === 'wall' && !hitHd && !hitPl ? wallMateAt(sx, sy) : null,
+      hitBoard =
+        (hitHd && app.boards[hitHd.dataset.b]) || (!hitPl && !t.closest('.board.on') ? boardAt(toU(sx, sy)) : null),
       nm = t.closest('[data-nm]');
     if (board.drag && board.drag.moved) {
       endDrag(false);
@@ -261,9 +302,20 @@ export function bindUI() {
       !(nt && !t.closest('input:not([type=checkbox]), textarea, audio, [contenteditable=true]'))
     )
       return;
-    if (app.mode === 'wall' && sh && !nm && !SPACE && e.button === 0) {
-      const b = app.boards[sh.dataset.b];
-      ui.tileDrag = { b, sx: e.clientX, sy: e.clientY, px: b.P.x, py: b.P.y, moved: false, over: null };
+    if (hitMate && !SPACE && e.button === 0) {
+      ui.wallMateDown = hitMate;
+      return;
+    }
+    if (app.mode === 'wall' && hitBoard && !nm && !t.closest('.sheet-hd button') && !SPACE && e.button === 0) {
+      ui.tileDrag = {
+        b: hitBoard,
+        sx: e.clientX,
+        sy: e.clientY,
+        px: hitBoard.P.x,
+        py: hitBoard.P.y,
+        moved: false,
+        over: null,
+      };
       return;
     }
     if (cardEl && !SPACE && e.button === 0 && board.vis[id]) {
@@ -307,7 +359,7 @@ export function bindUI() {
       moved: false,
       lt: lt && lt.dataset.lt,
       nm: nm && nm.dataset.nm,
-      sh: sh && sh.dataset.b,
+      sh: hitBoard ? hitBoard.id : null,
     };
     ui.camAnim = null;
     V_.classList.add('panning');
@@ -345,12 +397,16 @@ export function bindUI() {
       CAM.y += p.y - PINCH.y;
       PINCH.x = p.x;
       PINCH.y = p.y;
-      zoomAt(p.x, p.y, (PINCH.z * p.d) / PINCH.d);
+      zoomAt(p.x, p.y, (PINCH.z * p.d) / PINCH.d, true);
       if (board !== PINCH.b) {
         PINCH.z = (CAM.z * PINCH.d) / p.d;
         PINCH.b = board;
       }
       return;
+    }
+    if (ui.wallMateDown) {
+      if (Math.hypot(e.clientX - ui.wallMateDown.cx, e.clientY - ui.wallMateDown.cy) > 20) ui.wallMateDown = null;
+      else return;
     }
     if (ui.tileDrag) {
       if (!ui.tileDrag.moved) {
@@ -358,7 +414,8 @@ export function bindUI() {
         ui.tileDrag.moved = true;
         tipOff();
         V_.setPointerCapture(e.pointerId);
-        for (const el of [ui.tileDrag.b.dom.el, ui.tileDrag.b.dom.sheet]) el.classList.add('drag');
+        ui.tileDrag.b.dom.hd.classList.add('drag');
+        ui.wallCanvasDirty = true;
       }
       dragSheet(e);
       return;
@@ -398,7 +455,7 @@ export function bindUI() {
       CAM.y += e.clientY - PAN.ly;
       PAN.lx = e.clientX;
       PAN.ly = e.clientY;
-      applyCam();
+      scheduleCam();
       return;
     }
     if (app.mode === 'wall' && e.pointerType === 'mouse' && !ui.camAnim) tipAt(e);
@@ -443,10 +500,22 @@ export function bindUI() {
       ui.press = 0;
     }, 0); // 等 click 派发完再重画，不然按钮会在手底下被换掉
     clearTimeout(ui.holdTimer);
+    if (AGAIN) {
+      const x = AGAIN;
+      AGAIN = null;
+      if (e.type !== 'pointercancel') tapCard(x, null, TAPM, e);
+      return;
+    }
     if (PICKED) {
       const x = PICKED;
       PICKED = null;
       if (board.pop && board.pop.can && e.type !== 'pointercancel') relChoose(x);
+      return;
+    }
+    if (ui.wallMateDown) {
+      const m = ui.wallMateDown;
+      ui.wallMateDown = null;
+      if (e.type !== 'pointercancel') switchTo(m.b, m.card ? { card: m.card } : { fit: true });
       return;
     }
     if (ui.tileDrag) {
@@ -501,20 +570,24 @@ export function bindUI() {
       }
       if (tap('bg', e)) zoomInAt(e.clientX, e.clientY, e.altKey);
       else if (board.sel) {
+        shutCard();
         board.sel = null;
         scheduleRender();
       }
     }
   };
-  /* 双击一张卡：缩得小、看不清时，放大到这张；看得清就打开来改；点在图片上是看大图 */
+  /* 单击一张卡：放大并写出详情；双击：打开来改；双击图片：看大图 */
   const tapCard = (id, f, m, e) => {
-    if (!tap('c' + id, e)) board.sel = id;
-    else if (CAM.z < 0.7) focusCard(id, false);
-    else if (m) openMedia(id, m);
+    if (!tap('c' + id, e)) {
+      TAPM = m;
+      openCard(id);
+    } else if (m) openMedia(id, m);
     else if (live()) startEdit(id, f);
     board.needLayout = true;
     scheduleRender();
   };
+  let AGAIN = null,
+    TAPM = null; // 第一下点在哪张图上
   let PICKED = null;
   V_.addEventListener('pointerup', up);
   V_.addEventListener('pointercancel', up);
@@ -536,10 +609,13 @@ export function bindUI() {
       return;
     }
     if (chrome(e.target) || performance.now() - HELD < 1200) return; // 安卓按住不动也会报一次右键，别和按住拖动、按住出菜单打架
-    const c = e.target.closest('.card'),
+    const vr = vpRect(),
+      sx = e.clientX - vr.left,
+      sy = e.clientY - vr.top,
+      c = e.target.closest('.card'),
       g = e.target.closest('[data-edge]'),
       hd = e.target.closest('.frame-hd'),
-      sh = e.target.closest('.sheet'),
+      shHd = e.target.closest('.sheet-hd'),
       pl = e.target.closest('.plabel [data-nm]'),
       mt = e.target.closest('.mate'),
       pt = worldOf(e.clientX, e.clientY);
@@ -549,8 +625,12 @@ export function bindUI() {
           app.projects.find((p) => 'p:' + p.id === pl.dataset.nm),
           pt,
         );
-      else if (sh || mt) sheetMenu(app.boards[sh ? sh.dataset.b : mt.dataset.mb], pt);
-      else openMenu(pt, [{ i: 'project', t: '新项目', f: addProj }], 'wall');
+      else {
+        const wm = !shHd && !e.target.closest('.plabel, #new-proj') ? wallMateAt(sx, sy) : null;
+        const wb = wm ? wm.b : shHd ? app.boards[shHd.dataset.b] : boardAt(toU(sx, sy));
+        if (wb) sheetMenu(wb, pt);
+        else openMenu(pt, [{ i: 'project', t: '新项目', f: addProj }], 'wall');
+      }
       return;
     }
     if (!live() || (c && board.edit && board.edit.id === c.dataset.id)) return;
@@ -588,6 +668,8 @@ export function bindUI() {
     if (q('#bkto')) return backTo();
     if ((b = q('[data-br]'))) return briefDo(b.dataset.br, b.dataset.v);
     if (q('#brf')) return briefDo('open');
+    if (q('#empty-new')) return startEmptyPanel();
+    if (q('#empty-archives')) return openArchives();
     if (q('#shelf')) {
       openSwitch();
       const x = $('.sw-sh');
@@ -695,6 +777,13 @@ export function bindUI() {
     if ((b = q('[data-look]')))
       return board.pop && board.pop.look && setLook(board.pop.look, b.dataset.look, b.dataset.v);
     if (q('#btn-wall')) return app.mode === 'wall' ? switchTo(board) : goWall();
+    if (q('[data-agmore]')) {
+      ui.wallAllAgents = !ui.wallAllAgents;
+      app.wallDirty = true;
+      app.wallAt = 0;
+      wake();
+      return;
+    }
     if (q('#btn-switch')) return openSwitch();
     if (q('#ib-more')) return goWall();
     if (q('#new-proj')) return addProj();
@@ -768,6 +857,7 @@ export function bindUI() {
       board.filter = board.filter === b.dataset.leg ? null : b.dataset.leg;
       return scheduleRender();
     }
+    if (q('#btn-chat')) return openChat();
     if ((b = q('[data-dr]'))) {
       if (b.closest('#topbar') && drawerOpen() && ui.drawerTab === b.dataset.dr) closeDrawer();
       else openDrawer(b.dataset.dr);
@@ -870,9 +960,10 @@ export function bindUI() {
       };
     const ar = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k] as [number, number];
     if (!$('#intro').hidden) {
-      if (k === 'enter') hit(() => $('.intro-act .btn.on').click());
+      if (k === 'enter' && !t.closest?.('button, summary')) hit(() => $('.intro-act .btn.on')?.click());
       return;
     }
+    if ($('#panels').matches(':popover-open')) return;
     if (ui.help) {
       if (k === 'escape' || k === '?') hit(closeHelp);
       return;
@@ -914,6 +1005,7 @@ export function bindUI() {
     if (mod && k === 'k') return hit(() => openSwitch());
     if (ui.switcher && !t.isContentEditable) {
       if (k === 'escape') return hit(closeSwitch);
+      if (k === 'enter' && t.closest('button')) return;
       if (k === 'enter') return hit(() => ui.switcher.cur && goHit(ui.switcher.cur));
       if (ar && !(ar[0] && t.value)) return hit(() => moveSwitch(...ar));
       return;
@@ -955,6 +1047,7 @@ export function bindUI() {
     if (mod && k === 'z') return hit(e.shiftKey ? redoLast : undoLast);
     if (mod && k === 'd' && c && !['question', 'result', 'goal'].includes(c.kind))
       return hit(() => (c.kind === 'note' ? copyNote(board.sel) : copyCard(board.sel)));
+    if (e.altKey && e.shiftKey && ar?.[0] && !ui.tileDrag && !board.drag) return hit(() => adjacentPanel(ar[0]));
     if (e.altKey && ar) return hit(() => hop(...ar));
     if (e.altKey && /^Digit[1-9]$/.test(e.code))
       return hit(() => {
@@ -993,6 +1086,7 @@ export function bindUI() {
         else if (board.pop) closePop();
         else if (board.edit) cancelEdit();
         else if (!live()) exitHistory();
+        else if (leaveCard()) return;
         else if (board.sel || board.filter) {
           board.sel = board.filter = null;
           scheduleRender();
@@ -1017,6 +1111,8 @@ export function bindUI() {
     if (/^[1234]$/.test(k)) hit(() => openLens(LENS_KEYS[+k - 1]));
     if (k === 'g' && app.mode === 'board') hit(() => setLines(!ui.lines));
     if (k === 't') hit(() => setNotes(!ui.notes));
+    if (k === 's') hit(toggleSide);
+    if (k === 'h') hit(toggleTop);
     if (k === '?') hit(openHelp);
   });
   addEventListener('keyup', (e) => {
@@ -1038,7 +1134,7 @@ export function bindUI() {
     ui.camAnim = null;
     CAM.x = r.width / 2 - wx * CAM.z;
     CAM.y = r.height / 2 - wy * CAM.z;
-    applyCam();
+    scheduleCam();
   };
   mm.addEventListener('pointerdown', (e) => {
     MMD = true;
@@ -1058,7 +1154,11 @@ export function bindUI() {
   $('#z-fit').onclick = stepOut;
   $('#z-undo').onclick = undoLast;
   $('#z-redo').onclick = redoLast;
-  $('#btn-sim').onclick = () => setSpeed(app.speed ? 0 : 1);
+  $('#btn-sim').onclick = () => {
+    setSpeed(app.speed ? 0 : 1);
+    ui.wallCanvasDirty = true;
+    wake();
+  };
   $('#dr-close').onclick = closeDrawer;
   $('#btn-theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   $('#tl-range').addEventListener('input', (e) => {
@@ -1077,6 +1177,9 @@ export function bindUI() {
     );
   for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'resize'])
     addEventListener(ev, wake, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) wake();
+  });
   setInterval(() => {
     if (!document.hidden && STARTED_LOOP && !RAF) {
       const n = performance.now();

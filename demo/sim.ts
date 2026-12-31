@@ -1,7 +1,7 @@
 import { fileQ, raiseImpact, recOf, redoTask, stepPatch } from '../core/actions.ts';
 import { think } from '../core/answers/answer.ts';
 import { DEF, readersOf, what } from '../core/cards.ts';
-import { app, board, live, nameOf } from '../core/context.ts';
+import { app, board, boardArchived, live, nameOf } from '../core/context.ts';
 import { graphOf, isAsk } from '../core/graph.ts';
 import { asAgent, emit } from '../core/log.ts';
 import { agentOf, stanceOf } from '../core/lookup.ts';
@@ -9,8 +9,7 @@ import { mdPlain } from '../core/md.ts';
 import { overLimit } from '../core/stance.ts';
 import { isTask } from '../core/state.ts';
 import { clean, clone, last, shortT, uid } from '../core/util.ts';
-
-export const isRan = (b) => !!b && b.id.startsWith('x_r_'); // 真 agent 跑出来的记录。看它的时候，模拟的项目先停住，别来插话
+import { isRan } from '../web/samples.ts';
 
 const TICK = 2200;
 
@@ -25,7 +24,7 @@ export function after(key, a, ms, fn, clk = board.clock) {
 }
 
 export function tickSim(dt, now) {
-  if (app.live || !app.started || !live()) return;
+  if (app.live || !app.started || !live() || isRan(board) || board.emptyPanel || boardArchived(board)) return;
   for (const a of board.agentIds)
     if (!board.state.meta[a].paused) {
       board.clock[a] += dt * app.speed;

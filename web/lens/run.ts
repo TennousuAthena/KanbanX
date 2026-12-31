@@ -13,7 +13,7 @@ import { stepOf } from '../cards/view.ts';
 import { $ } from '../dom.ts';
 import { MOOD_OF } from '../mates/face.ts';
 import { putBefore } from '../ui/patch.ts';
-import { drop, show } from '../ui/show.svelte.ts';
+import { drop, show, together } from '../ui/show.svelte.ts';
 import { avatar, spent } from '../ui/views.ts';
 import { each, keyed, RANK, trail } from './lens.ts';
 
@@ -114,25 +114,27 @@ export function lensRun(host) {
   $('#lens').classList.toggle('wide', many);
   const old = Object.fromEntries([...secs.children].map((e) => [e.dataset.bid, e]));
   let at = null;
-  for (const r of rows) {
-    if (!r.length) continue;
-    const b = r[0].b;
-    let s = old[b.id];
-    delete old[b.id];
-    if (!s) {
-      s = document.createElement('section');
-      s.dataset.bid = b.id;
-      s.innerHTML = '<div class="lv-h ls-x"></div><div class="lv-g"></div>';
+  together(() => {
+    for (const r of rows) {
+      if (!r.length) continue;
+      const b = r[0].b;
+      let s = old[b.id];
+      delete old[b.id];
+      if (!s) {
+        s = document.createElement('section');
+        s.dataset.bid = b.id;
+        s.innerHTML = '<div class="lv-h ls-x"></div><div class="lv-g"></div>';
+      }
+      s.style.setProperty('--n', r.length > 4 ? Math.ceil(r.length / 2) : r.length);
+      const next = at ? at.nextSibling : secs.firstChild;
+      if (next !== s) putBefore(secs, s, next);
+      at = s;
+      show(s.firstChild, BoardLink, many ? { b: b.id, ic: bIcon(b), t: b.name, p: projOf(b).name } : null);
+      keyed(
+        s.lastChild,
+        r.sort((x, y) => RANK[x.st.state] - RANK[y.st.state]),
+      );
     }
-    s.style.setProperty('--n', r.length > 4 ? Math.ceil(r.length / 2) : r.length);
-    const next = at ? at.nextSibling : secs.firstChild;
-    if (next !== s) putBefore(secs, s, next);
-    at = s;
-    show(s.firstChild, BoardLink, many ? { b: b.id, ic: bIcon(b), t: b.name, p: projOf(b).name } : null);
-    keyed(
-      s.lastChild,
-      r.sort((x, y) => RANK[x.st.state] - RANK[y.st.state]),
-    );
-  }
+  });
   for (const k in old) drop(old[k]);
 }

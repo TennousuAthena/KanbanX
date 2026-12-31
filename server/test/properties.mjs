@@ -10,6 +10,7 @@ import { Readable } from 'node:stream';
 import { withCss } from '../daemon.mjs';
 import { mediaStore } from '../media.mjs';
 import { loadWeb } from './web.mjs';
+import { availablePanels, initialPanels, MAIN_PANEL } from '../../core/panels.ts';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 
@@ -73,7 +74,16 @@ async function prop(name, gen, fn, { runs = 250, seed = SEED } = {}) {
 const WEB = await loadWeb([
   'server/host.ts',
   'web/cards/view.ts',
-  ...['md', 'crits', 'when', 'context', 'describe'].map((f) => `core/${f}.ts`),
+  'web/drawer/file.ts',
+  'web/samples.ts',
+  'demo/index.ts',
+  'demo/runs.ts',
+  'demo/sim.ts',
+  'web/wall/wall.ts',
+  'web/panels/appearance.ts',
+  'web/panels/archives.ts',
+  'web/panels/navigation.ts',
+  ...['md', 'crits', 'when', 'context', 'describe', 'layout', 'make', 'state'].map((f) => `core/${f}.ts`),
 ]);
 const P = WEB.M,
   E = new Proxy(WEB.M, { get: (t, k) => (k === 'board' ? (id) => t.app.boards[id] : t[k]) }),
@@ -518,6 +528,246 @@ await prop(
     });
   },
   { runs: 40 },
+);
+
+await prop(
+  'Default demo preserves recorded events and looks up deliverables by run',
+  () => null,
+  () => {
+    const runs = JSON.parse(fs.readFileSync(path.join(ROOT, 'demo/real.json'), 'utf8'));
+    const { app } = ctx;
+    const { projects, boards, shelf, panels, started, live, mode, readVer } = app;
+    try {
+      Object.assign(app, {
+        projects: [],
+        boards: {},
+        shelf: {},
+        panels: initialPanels(),
+        started: true,
+        live: null,
+        mode: 'wall',
+      });
+      ctx.addDemo();
+      ctx.seedRuns();
+      const all = ctx.allBoards();
+      assert.equal(ctx.recordedView(), true);
+      assert.equal(all[0].id, ctx.runId(ctx.reportKey));
+      assert.deepEqual(all.map((b) => b.id).sort(), Object.keys(runs).map(ctx.runId).sort());
+      const reports = [];
+      let total = 0;
+      for (const [key, run] of Object.entries(runs)) {
+        const b = app.boards[ctx.runId(key)];
+        ctx.inBoard(b, () => {
+          ctx.tickSim(60000, Date.now());
+          assert.equal(b.pass, 0);
+          assert.deepEqual(
+            b.log,
+            run.log.map((e, i) => ({ ...e, i })),
+          );
+          const found = {};
+          for (const c of Object.values(b.state.cards)) {
+            if (c.kind !== 'result') continue;
+            total++;
+            if (run.name === '门店销量') {
+              const latest = run.log.filter((e) => e.id === c.id && e.patch?.out).at(-1);
+              assert.equal(c.out, latest.patch.out);
+            }
+            for (const file of c.files || []) found[file] = ctx.docOf(c, file);
+          }
+          assert.deepEqual(found, run.docs);
+          if (found['月报.md']) reports.push(found['月报.md']);
+          if (!found['讲稿.md']) assert.equal(ctx.docOf({}, '讲稿.md'), '');
+        });
+      }
+      assert.equal(total, 10);
+      assert.equal(new Set(reports).size, 2);
+      app.projects[0].boards.push('mine');
+      app.boards.mine = { id: 'mine', story: 'free' };
+      assert.equal(ctx.recordedView(), false);
+      assert.equal(ctx.hasRecordedResults(), true);
+      app.live = {};
+      assert.equal(ctx.hasRecordedResults(), false);
+    } finally {
+      Object.assign(app, { projects, boards, shelf, panels, started, live, mode, readVer });
+    }
+  },
+  { runs: 1 },
+);
+
+await prop(
+  'Board preview stays fixed after detail measurement and follows edits and folding',
+  (rng) => int(rng, 350, 1200),
+  (measured) => {
+    const b = ctx.makeBoard({ id: 'preview', name: '预览', agents: [{ id: 'a1', name: '开发' }] });
+    try {
+      ctx.inBoard(b, () => {
+        const emit = (event) => {
+          b.log.push({ by: 'a1', i: b.log.length, t: 1, ...event });
+          ctx.apply(b.view, b.log.at(-1));
+        };
+        emit({ type: 'place', card: { id: 'memo', kind: 'note', lane: 'a1', text: '会议记录' } });
+        emit({ type: 'place', card: { id: 'pin', kind: 'note', free: true, x: -200, y: 40, text: '附件' } });
+        b.P = { x: 200, y: 120 };
+        const before = ctx.tilePreview(b);
+        const expected = structuredClone(before);
+        assert.equal(before.preview.box.x, -200);
+        b.fl = before.preview.fl;
+        b.heights = { memo: measured + 20, pin: measured };
+        b.natural = { memo: measured, pin: measured };
+        b.hnRev = 1;
+        b.pos = ctx.layout(b.view);
+        b.box = ctx.layoutBounds(b.view, b, ctx.nh);
+        b.T = { x: 50, y: 70, s: 0.3 };
+        assert.notDeepEqual(b.laneBox, expected.preview.laneBox);
+        assert.equal(ctx.tilePreview(b).preview, before.preview);
+        b._foldVer = 1; // 即使缓存失效，重新计算也不依赖详情尺寸
+        assert.deepEqual(ctx.tilePreview(b), expected);
+        emit({ type: 'update', id: 'memo', patch: { text: '会议记录'.repeat(100) } });
+        const edited = ctx.tilePreview(b).preview;
+        assert.ok(edited.heights.memo > expected.preview.heights.memo);
+        assert.ok(edited.laneBox.a1.h > expected.preview.laneBox.a1.h);
+        b.shut.a1 = true;
+        b._foldVer++;
+        const folded = ctx.tilePreview(b).preview;
+        assert.equal(folded.fl.items[folded.pos.memo.in].k, 'bar');
+        assert.ok(folded.laneBox.a1.h < edited.laneBox.a1.h);
+        assert.equal(b.natural.memo, measured);
+      });
+    } finally {
+      delete ctx.app.boards[b.id];
+    }
+  },
+  { runs: 40 },
+);
+
+await prop(
+  'Panel views partition boards and archives without losing existing projects or chat',
+  (rng) => Array.from({ length: int(rng, 1, 12) }, () => int(rng, 1, 5)),
+  (counts) => {
+    const { app } = ctx;
+    const { projects, boards, shelf, panels } = app;
+    try {
+      app.projects = counts.map((n, i) => ({ id: 'p' + i, boards: Array.from({ length: n }, (_, j) => i + '-' + j) }));
+      const ids = app.projects.flatMap((p) => p.boards);
+      app.boards = Object.fromEntries(ids.map((id) => [id, { id }]));
+      app.shelf = { old: { b: { id: 'old' }, p: 'p0' } };
+      const legacy = [{ text: '上次的总览' }];
+      app.panels = initialPanels(undefined, app.projects, legacy);
+      assert.deepEqual(
+        ctx.allBoards().map((b) => b.id),
+        ids,
+      );
+      app.panels.list.push({ id: 'work', name: '工作', chat: [], active: '0-0', mode: 'wall' });
+      app.panels.current = 'work';
+      app.panels.owners.p0 = 'work';
+      app.projects.push({ id: 'new', boards: ['incoming'] });
+      app.boards.incoming = { id: 'incoming' };
+      app.panels = initialPanels(JSON.parse(JSON.stringify(app.panels)), app.projects);
+      assert.equal(ctx.currentPanel().active, '0-0');
+      assert.deepEqual(ctx.currentPanel().chat, []);
+      assert.deepEqual(
+        ctx.allBoards().map((b) => b.id),
+        app.projects[0].boards,
+      );
+      assert.deepEqual(
+        ctx.shelved().map((b) => b.id),
+        ['old'],
+      );
+      assert.equal(ctx.panelOf(app.shelf.old.b), 'work');
+      assert.equal(ctx.panelOf(app.boards.incoming), MAIN_PANEL);
+      const own = ctx.allBoards();
+      app.panels.current = MAIN_PANEL;
+      assert.deepEqual(ctx.currentPanel().chat, legacy);
+      assert.deepEqual(ctx.shelved(), []);
+      assert.deepEqual([...own, ...ctx.allBoards()], ctx.everyBoard());
+      assert.equal(ctx.everyBoard().length, ids.length + 1);
+      assert.equal(ctx.storedBoards().length, ids.length + 2);
+    } finally {
+      Object.assign(app, { projects, boards, shelf, panels });
+    }
+  },
+  { runs: 50 },
+);
+
+await prop(
+  'Restoring a panel preserves nested archives, appearance, chat and an empty project',
+  (rng) => int(rng, 1, 9),
+  (n) => {
+    const { app } = ctx;
+    const { projects, boards, shelf, panels } = app;
+    const ids = Array.from({ length: n }, (_, i) => 'demo' + i);
+    const project = { id: 'research', name: '研究', boards: ids };
+    try {
+      app.projects = [project, { id: 'empty', name: '空项目', boards: [] }];
+      app.boards = Object.fromEntries(ids.map((id) => [id, { id, name: id }]));
+      app.shelf = { paper: { b: { id: 'paper', name: '报告' }, p: project.id, i: 0, t: 100 } };
+      const old = initialPanels();
+      delete old.archivedProjects;
+      app.panels = initialPanels(old, app.projects);
+      assert.deepEqual(app.panels.archivedProjects, {});
+      app.panels.list.push({
+        id: 'lab',
+        name: '实验室',
+        chat: [{ text: '上次的讨论' }],
+        color: '#cdec18',
+        icon: 'Flask',
+        archivedAt: 300,
+        active: ids.at(-1),
+        mode: 'board',
+      });
+      app.panels.current = 'lab';
+      app.panels.owners.research = 'lab';
+      app.panels.archivedProjects.research = 200;
+      const reload = () => {
+        app.panels = initialPanels(JSON.parse(JSON.stringify(app.panels)), app.projects);
+      };
+      reload();
+      assert.equal(app.panels.current, MAIN_PANEL);
+      assert.equal(availablePanels(app.panels).length, 1);
+      assert.deepEqual(ctx.allBoards('lab'), []);
+      assert.deepEqual(ctx.localArchives(), []);
+      assert.equal(ctx.storedBoards().length, n + 1);
+      assert.ok(ctx.storedBoards().every(ctx.boardArchived));
+      const empty = ctx.panelTarget(MAIN_PANEL);
+      assert.equal(empty.emptyPanel, MAIN_PANEL);
+      assert.equal(app.boards[empty.id], undefined);
+      assert.equal(ctx.storedBoards().length, n + 1);
+      delete app.panels.list[1].archivedAt;
+      app.panels.current = 'lab';
+      reload();
+      const panel = ctx.currentPanel();
+      assert.equal(ctx.panelIcon(panel), 'Flask');
+      assert.equal(ctx.panelColor(panel), '#cdec18');
+      assert.equal(ctx.onColor(ctx.panelColor(panel)), '#000');
+      assert.equal(panel.chat[0].text, '上次的讨论');
+      assert.equal(ctx.panelTarget('lab').emptyPanel, 'lab');
+      assert.deepEqual(
+        ctx.localArchives().map((x) => x.id),
+        ['research'],
+      );
+      assert.equal(ctx.shelved().length, 0);
+      delete app.panels.archivedProjects.research;
+      reload();
+      assert.equal(ctx.panelTarget('lab').id, ids.at(-1));
+      assert.deepEqual(
+        ctx.allBoards().map((b) => b.id),
+        ids,
+      );
+      assert.deepEqual(
+        ctx.localArchives().map((x) => x.id),
+        ['paper'],
+      );
+      assert.equal(ctx.boardArchived(app.shelf.paper.b), true);
+      assert.ok(ctx.allBoards().every((b) => !ctx.boardArchived(b)));
+      assert.equal(ctx.storedBoards().length, n + 1);
+      assert.equal(ctx.panelIcon({ icon: 'unknown' }), 'Layers');
+      assert.equal(ctx.onColor('#000000'), '#fff');
+      assert.equal(ctx.panelColor({ color: 'bad' }), ctx.panelColor({}));
+    } finally {
+      Object.assign(app, { projects, boards, shelf, panels });
+    }
+  },
+  { runs: 25 },
 );
 
 console.log(`\nProperties: ${passed} passed, ${failed} failed (seed=${SEED})`);

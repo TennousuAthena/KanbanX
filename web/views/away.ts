@@ -4,7 +4,7 @@ import Moment from '../canvas/Moment.svelte';
 import Inline from '../ui/Inline.svelte';
 import { markNow } from '../../core/away.ts';
 import { oneLine, what } from '../../core/cards.ts';
-import { app, board, inBoard, later, live } from '../../core/context.ts';
+import { app, board, boardArchived, panelOf, inBoard, later, live } from '../../core/context.ts';
 import { isAsk } from '../../core/graph.ts';
 import { inboxItems } from '../../core/inbox.ts';
 import { kindInfo } from '../../core/labels.ts';
@@ -383,7 +383,15 @@ export function leftHere(r) {
 
 function markChip({ b, m }) {
   const el = $('#mkc');
-  if (!app.boards[b.id] || b.mark !== m || (b === board && app.mode === 'board') || ui.tour || innerWidth <= 760)
+  if (
+    !app.boards[b.id] ||
+    boardArchived(b) ||
+    panelOf(b) !== app.panels.current ||
+    b.mark !== m ||
+    (b === board && app.mode === 'board') ||
+    ui.tour ||
+    innerWidth <= 760
+  )
     return;
   const nm = m.id && inBoard(b, () => (board.state.cards[m.id] ? what(board.state.cards[m.id]) : ''));
   clear(el); // 输入框要从空的开始

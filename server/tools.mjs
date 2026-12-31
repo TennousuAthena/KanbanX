@@ -25,6 +25,12 @@ export const INSTRUCTIONS = `看板：用户同时负责多项工作，通过看
 const s = (description, more = {}) => ({ type: 'string', description, ...more });
 const list = (items, description) => ({ type: 'array', items, description });
 const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
+/* 看板缩小后，一张卡只剩一个图标和一个简称，两样都由 agent 填。名字和 core/icons.ts 的 CARD_ICONS 一致，check.mjs 会核对 */
+export const ICONS =
+  '数据 图表 统计 查找 实验 测试 核对 修复 代码 服务 页面 模型 连接 重复 删除 整理 归档 上传 文档 写作 演示 资料 清单 设计 图片 视频 录音 音乐 安全 权限 人员 沟通 费用 购物 票务 时间 日程 地点 路线 出行 发布 网络 语言 健康 家居 课程 灵感 重点'.split(
+    ' ',
+  );
+const icon = s('图标，选择与内容最接近的一项，相邻的卡片尽量不同。看板缩小后，卡片仅显示图标和简称', { enum: ICONS });
 const up = { _meta: { 'anthropic/alwaysLoad': true } }; // 工具不多，一上来就让它看见，省得先去找
 
 export const TOOLS = [
@@ -54,6 +60,8 @@ export const TOOLS = [
           obj(
             {
               title: s('一句话，约 10 个字。例：不得删除原图'),
+              short: s('简称，2 至 6 个字。例：保留原图'),
+              icon,
               why: s('用户说明的理由，未说明则不填。只写事项本身，不写用户不会什么'),
             },
             ['title'],
@@ -84,14 +92,15 @@ export const TOOLS = [
               title: s(
                 '需要完成的事项，15 个字以内，用户能够理解的书面语。例：将无日期的照片归入正确的月份。不要写“修改 exif.py”',
               ),
-              short: s('简称，2 至 6 个字，供其他位置引用。例：补充日期'),
+              short: s('简称，2 至 6 个字，说明做什么，看板缩小后用户据此辨认。例：补充日期'),
+              icon,
               steps: list(s('一个步骤，数个字。例：筛选无日期的照片'), '2 至 6 步，按先后排列'),
               for: s('对应目标中的哪一条标准，照抄原文'),
               after: list(s('需等待哪一项完成，填写编号或标题'), '存在先后关系时填写'),
               note: s('用户应当了解的一句补充说明，没有则不填'),
               detail: s('技术细节：涉及的文件、采用的方法。供技术人员和接手的 agent 查阅，用户默认看不到'),
             },
-            ['title', 'short'],
+            ['title', 'short', 'icon'],
           ),
           '按执行顺序排列',
         ),
@@ -123,6 +132,7 @@ export const TOOLS = [
         back_at: s('waiting 时预计得到结果的时间，例：明天下午'),
         title: s('修改标题时填写'),
         short: s('修改简称时填写'),
+        icon,
         steps: list(s('一个步骤，数个字'), '步骤有变化时填写，需列出全部步骤'),
         detail: s('技术细节：修改内容、验证方式、已知问题。接手的 agent 将据此继续'),
       },
@@ -140,7 +150,8 @@ export const TOOLS = [
       {
         task: s('产出此结果的任务，填写编号'),
         title: s('结果名称，10 个字以内。例：照片整理结果'),
-        short: s('简称，2 至 6 个字'),
+        short: s('简称，2 至 6 个字，说明是什么结果，不写“结果”。例：归类完成'),
+        icon,
         takeaway: s(
           '最重要的一句，结论在前，40 个字以内。不确定时不作绝对表述：无法判断优劣就说明无法判断，不写“没有效果”。例：三年共 8,214 张照片已全部归类，占用空间减少三分之一',
         ),
@@ -178,7 +189,7 @@ export const TOOLS = [
         detail: s('技术细节：复现方法、修改的文件、使用的命令'),
         finished: { type: 'boolean', description: '仅为阶段性结果、任务尚未完成时填写 false' },
       },
-      ['title', 'takeaway'],
+      ['title', 'short', 'icon', 'takeaway'],
     ),
   },
   {
@@ -233,7 +244,8 @@ export const TOOLS = [
     inputSchema: obj(
       {
         title: s('决定的内容，20 个字以内，用户能够理解的书面语。例：日期以拍摄时间为准，不采用文件名'),
-        short: s('简称，2 至 6 个字'),
+        short: s('简称，2 至 6 个字，说明决定的是哪件事。例：日期口径'),
+        icon,
         why: s('理由，一至两句'),
         rejected: list(s('未采用的方案，数个字'), '考虑过但未采用的方案'),
         assume: { type: 'boolean', description: '本应询问用户，但不值得打断：先按此假设执行，等待用户确认' },
@@ -249,7 +261,7 @@ export const TOOLS = [
         replaces: s('取代你此前的哪一项决策，填写编号'),
         detail: s('技术细节'),
       },
-      ['title', 'why'],
+      ['title', 'short', 'icon', 'why'],
     ),
   },
   {

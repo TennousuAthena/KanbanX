@@ -18,7 +18,6 @@
   background: none;
   cursor: pointer;
   pointer-events: auto;
-  will-change: transform;
   outline: none;
 }
 .mate .m-i {
