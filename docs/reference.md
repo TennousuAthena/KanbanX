@@ -173,4 +173,4 @@ npm start        # Start server and open browser
 
 ## Third-Party Notices
 
-Icons from [Reicon](https://reicon.dev) and agent avatars from [bloub](https://github.com/meowsora/bloub), both MIT licensed. See [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+KanbanX uses the [Apache License, Version 2.0](../LICENSE). The [third-party notices](../THIRD_PARTY_NOTICES.md) cover the MIT-licensed Reicon icons, bloub avatars, and Svelte runtime. The build embeds these licenses in `demo.html`.

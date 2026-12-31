@@ -201,4 +201,4 @@ npm start        # 启动服务并打开页面
 
 ## 第三方内容
 
-图标来自 [Reicon](https://reicon.dev)，agent 形象来自 [bloub](https://github.com/meowsora/bloub)，均为 MIT 许可，全文见 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)，同时包含在 `demo.html` 中。
+KanbanX 采用 [Apache 许可证 2.0 版](../LICENSE)。Reicon 界面图标、bloub 的 agent 形象和 Svelte 运行时保留各自的 MIT 许可，详见[第三方许可声明](../THIRD_PARTY_NOTICES.md)。构建时会将这些许可证嵌入 `demo.html`。

@@ -61,6 +61,8 @@ node server/board.mjs open
 | [设计说明](docs/design.md) | 设计原则与参考资料 |
 | [不变量与验证](docs/invariants.md) | 核心不变量、反例与自动化检验说明 |
 
-## 第三方内容
+## 许可证
 
-图标来自 [Reicon](https://reicon.dev)，agent 形象来自 [bloub](https://github.com/meowsora/bloub)，均为 MIT 许可，全文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，同时包含在 `demo.html` 中。
+KanbanX 采用 [Apache 许可证 2.0 版](LICENSE)。
+
+[Reicon](https://reicon.dev) 界面图标、[bloub](https://github.com/meowsora/bloub) 的 agent 形象和 [Svelte](https://svelte.dev) 运行时保留各自的 MIT 许可，详见[第三方许可声明](THIRD_PARTY_NOTICES.md)。离线版 `demo.html` 内含全部许可证原文。

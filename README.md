@@ -61,6 +61,8 @@ Run `npm link` to use `kanbanx` instead of `node server/board.mjs`. Replace `ins
 | [Design Notes（中文）](docs/design.md) | Design principles and research references |
 | [Invariants & Verification（中文）](docs/invariants.md) | Formal invariants, counterexamples, and automated property/model checks |
 
-## Third-Party Notices
+## License
 
-Icons from [Reicon](https://reicon.dev) and agent avatars from [bloub](https://github.com/meowsora/bloub) (both MIT). Full notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and embedded in `demo.html`.
+KanbanX is licensed under the [Apache License, Version 2.0](LICENSE).
+
+The [Reicon](https://reicon.dev) interface icons, [bloub](https://github.com/meowsora/bloub) avatars, and [Svelte](https://svelte.dev) runtime retain their MIT licenses. See [third-party notices](THIRD_PARTY_NOTICES.md). The standalone `demo.html` includes all license texts.

@@ -1,6 +1,7 @@
 {
   "name": "board",
   "version": "1.0.0",
+  "license": "Apache-2.0",
   "description": "项目看板：agent 在看板上更新进度、提交结果、提出问题；用户在页面上的回复，agent 执行过程中即可收到",
   "mcpServers": {
     "board": {
